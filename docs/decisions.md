@@ -31,11 +31,16 @@ This document explains why BriefReady follows or refines the reference stack cho
 ## 6. Consolidated Repeated Spans & Contradiction Downgrade (Phase 5)
 
 - **Context:** Testing our 10-case fixture suite (`docs/test-log.md`) revealed two real failure modes in baseline mode: repetitive long briefs emitted 40+ identical finding cards, and contradictory deadlines (`2026-05-01`, `June 20`, `July 15`, `ASAP`) still scored `deadline` as `confirmed`.
-- **Decision:** Added `occurrenceCount` consolidation in `lib/pipeline/rule-engine.ts` and deterministic timeline/budget contradiction downgrades in `lib/pipeline/gap-checker.ts`.
+- **Decision:** Added `occurrenceCount` consolidation in `backend/pipeline/rule-engine.ts` and deterministic timeline/budget contradiction downgrades in `backend/pipeline/gap-checker.ts`.
 
 ## 7. Enterprise B2B Frontend, Accessible Contrast Tuning & 5-Stage SSE Progress
 
 - **Context:** Upgraded BriefReady into an enterprise SaaS interface (inspired by calm clinical precision and clean border hairlines) using `motion@15.0.2` and `@radix-ui/react-accordion@1.3.4`.
 - **Contrast adjustment:** In Light mode (`#F7F9FC` canvas / `#FFFFFF` cards), `#69778D` (`~4.35:1`), `#4778E8` text (`3.88:1–4.1:1`), and white text on `#4778E8` (`~3.95:1`) fall below the 4.5:1 WCAG AA contrast threshold. We tuned muted copy to `#526077` (`>5.5:1`), used `#2856BD` for readable blue accent labels/hover states (`>6.0:1`), used `#101D35` / `#182B49` for dark-navy buttons with white text, kept `#4778E8` for borders/icons/focus rings, and paired status accents (`#16865D`, `#C58A25`, `#D65B62`) with high-contrast badge text (`#0E5E41`, `#85580A`, `#9B232B`) on light pastel chips.
-- **9-section brief mapping without changing `/lib/pipeline/*` core rules:** `lib/client/export.ts` deterministically projects verified `AnalyzeResponse` fields and confirmed items into the 9 Project Brief sections (`Project Overview`, `Deliverables`, `Core Features`, `Constraints`, `Timeline`, `Responsibilities`, `Technical Requirements`, `Target Audience`, `Acceptance Criteria`) while preserving `"To be confirmed"` on every unverified decision.
-- **Real 5-stage SSE telemetry:** Extended `AnalyzeStageEvent` in `lib/pipeline/orchestrator.ts` to emit `gaps` (`Identifying missing decisions...`) and `brief` (`Building project brief...`) alongside `guard`, `rules`, `llm`, and `verify`, so the UI progress indicator tracks genuine backend execution without faking timers.
+- **9-section brief mapping without changing `backend/pipeline/*` core rules:** `frontend/lib/export.ts` deterministically projects verified `AnalyzeResponse` fields and confirmed items into the 9 Project Brief sections (`Project Overview`, `Deliverables`, `Core Features`, `Constraints`, `Timeline`, `Responsibilities`, `Technical Requirements`, `Target Audience`, `Acceptance Criteria`) while preserving `"To be confirmed"` on every unverified decision.
+- **Real 5-stage SSE telemetry:** Extended `AnalyzeStageEvent` in `backend/pipeline/orchestrator.ts` to emit `gaps` (`Identifying missing decisions...`) and `brief` (`Building project brief...`) alongside `guard`, `rules`, `llm`, and `verify`, so the UI progress indicator tracks genuine backend execution without faking timers.
+
+## 8. Top-Level `backend/` and `frontend/` Separation
+
+- **Context:** Separated all server API handlers, AI adapters, deterministic NLP pipeline rules, rate limiting, data files, and Zod schemas into `backend/` while placing all UI components, browser helpers, pages, and stylesheets into `frontend/`.
+- **Integration:** Minimal files in `app/` act purely as Next.js App Router bindings (`app/api/*/route.ts` -> `@/backend/api/*`; `app/page.tsx` -> `@/frontend/pages/home`), preserving zero-latency SSR, single-command development/build, and existing Vercel compatibility.

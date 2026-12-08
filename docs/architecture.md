@@ -21,20 +21,22 @@ flowchart TD
   S6 -->|"SSE: brief -> result (JSON)"| OUT["Verified AnalyzeResponse -> Two-Pane Workspace\n(Project Brief / Checklist / Client Questions / Analysis)"]
 ```
 
-## Module Responsibilities
+## Module Responsibilities (`backend/` & `frontend/`)
 
-- **`lib/schemas/brief.ts`:** Shared Zod schemas and strict TypeScript types consumed by API routes, pipeline stages, LLM extraction, and client helpers.
-- **`lib/pipeline/input-guard.ts`:** Enforces payload hygiene, script/language detection, prompt-injection notices, and source-code notices.
-- **`lib/pipeline/rule-engine.ts` + `data/lexicon.json`:** Runs deterministic pattern extraction and consolidates identical repeated phrases with `occurrenceCount` while keeping original character offsets.
-- **`lib/llm/provider.ts`, `prompt.ts`, `extract.ts`:** Supports Anthropic, OpenAI, and Google models via environment config only; wraps user input inside escaped `<project_request>` delimiters solely in the user message turn.
-- **`lib/pipeline/quote-verifier.ts`:** Enforces the core **"no silent assumptions"** contract. Every `Confirmed` or `Unclear` quote must exist verbatim (up to whitespace, case, smart quotes, and dashes) in the cleaned source text; unverified quotes are stripped (`quote: null`) and downgraded to `Missing` with `downgradeCount` tracked numerically.
-- **`lib/pipeline/gap-checker.ts`:** Tracks 10 mandatory key decisions, downgrades conflicting timelines/budgets from `Confirmed` to `Unclear`, and detects multi-deliverable scope bundles.
-- **`lib/pipeline/orchestrator.ts` & `app/api/analyze/route.ts`:** Streams 5 verified progress stages plus final payload over Server-Sent Events (`guard` -> `rules` -> `llm` -> `verify` -> `gaps` -> `brief` -> `result`) so progress aligns strictly with real backend execution and unverified LLM text never flashes in the UI.
-- **`lib/client/export.ts` & `components/`:** Maps `AnalyzeResponse` into 9 editable Project Brief sections (`Project Overview` through `Acceptance Criteria`), 10-decision readiness checklist items with evidence citations, editable prioritised Client Questions (with `[Follow-up Answers]` re-analysis), and bidirectional `Original Request` <-> `Analysis` quote linking inside an enterprise SaaS layout.
+- **`app/` (Next.js App Router Glue):** Minimal 1-file routing wrappers connecting `/` to `frontend/pages/home.tsx` and `/api/analyze` + `/api/health` to `backend/api/*`.
+- **`backend/schemas/brief.ts`:** Shared Zod schemas and strict TypeScript types consumed by backend routes/pipeline and frontend components.
+- **`backend/pipeline/input-guard.ts`:** Enforces payload hygiene, script/language detection, prompt-injection notices, and source-code notices.
+- **`backend/pipeline/rule-engine.ts` + `backend/data/lexicon.json`:** Runs deterministic pattern extraction and consolidates identical repeated phrases with `occurrenceCount` while keeping original character offsets.
+- **`backend/llm/provider.ts`, `prompt.ts`, `extract.ts`:** Supports Anthropic, OpenAI, and Google models via environment config only; wraps user input inside escaped `<project_request>` delimiters solely in the user message turn.
+- **`backend/pipeline/quote-verifier.ts`:** Enforces the core **"no silent assumptions"** contract. Every `Confirmed` or `Unclear` quote must exist verbatim (up to whitespace, case, smart quotes, and dashes) in the cleaned source text; unverified quotes are stripped (`quote: null`) and downgraded to `Missing` with `downgradeCount` tracked numerically.
+- **`backend/pipeline/gap-checker.ts`:** Tracks 10 mandatory key decisions, downgrades conflicting timelines/budgets from `Confirmed` to `Unclear`, and detects multi-deliverable scope bundles.
+- **`backend/pipeline/orchestrator.ts` & `backend/api/analyze.ts`:** Streams 5 verified progress stages plus final payload over Server-Sent Events (`guard` -> `rules` -> `llm` -> `verify` -> `gaps` -> `brief` -> `result`) so progress aligns strictly with real backend execution and unverified LLM text never flashes in the UI.
+- **`backend/rate-limit/index.ts`:** Sliding-window `20 req/min/IP` rate limiter with Upstash Redis + in-memory fallback.
+- **`frontend/lib/*` & `frontend/components/*`:** Projects verified `AnalyzeResponse` into 9 editable Project Brief sections (`Project Overview` through `Acceptance Criteria`), 10-decision readiness checklist items with evidence citations, editable prioritised Client Questions (with `[Follow-up Answers]` re-analysis), browser-side PII masking, local `Previous Requests` history, and bidirectional `Original Request` <-> `Analysis` quote linking inside an enterprise SaaS layout.
 
 ## Privacy & Security Boundaries
 
 - **No database, no auth, no analytics:** Requests live only in request memory during processing and browser `localStorage` if saved locally in Previous Requests (which can be cleared anytime).
 - **No request-body or quote logging:** Console telemetry emits only `{ mode, downgradeCount, confirmedDecisions, warningsCount, durationMs }`.
-- **Browser-side PII redaction:** When enabled, `lib/client/redact.ts` masks emails and phone numbers locally before `fetch('/api/analyze')`.
+- **Browser-side PII redaction:** When enabled, `frontend/lib/redact.ts` masks emails and phone numbers locally before `fetch('/api/analyze')`.
 - **HTTP security headers:** `next.config.ts` applies `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and disables `X-Powered-By`.

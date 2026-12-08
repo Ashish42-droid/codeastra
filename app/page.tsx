@@ -1,9 +1,9 @@
-import { BriefWorkbench } from '@/components/brief-workbench';
-import type { QualityComparisonItem } from '@/components/quality-comparison-panel';
-import { REQUEST_EXAMPLES } from '@/lib/client/examples';
-import { runDeterministicPipeline } from '@/lib/pipeline';
+import { runDeterministicPipeline } from '@/backend/pipeline';
+import type { QualityComparisonItem } from '@/frontend/components/quality-comparison-panel';
+import { REQUEST_EXAMPLES } from '@/frontend/lib/examples';
+import { HomePage } from '@/frontend/pages/home';
 
-export default function HomePage() {
+export default function Page() {
   const comparisons: QualityComparisonItem[] = REQUEST_EXAMPLES.map((example) => {
     const result = runDeterministicPipeline(example.text);
     return {
@@ -26,5 +26,5 @@ export default function HomePage() {
     };
   });
 
-  return <BriefWorkbench comparisons={comparisons} />;
+  return <HomePage comparisons={comparisons} />;
 }

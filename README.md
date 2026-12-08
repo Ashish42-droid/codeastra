@@ -16,7 +16,7 @@ Turn one unstructured client project request (email, chat message, or rough note
 - **Radix UI & Motion:** `@radix-ui/react-tabs`, `@radix-ui/react-switch`, `@radix-ui/react-hover-card`, `@radix-ui/react-accordion`, and `motion` (`prefers-reduced-motion` aware).
 - **Browser-side PII redaction:** Toggle **Redact emails and phone numbers** to mask email addresses and phone numbers locally in your browser before anything is sent to `/api/analyze`.
 - **Deterministic vs. AI execution:**
-  - When `LLM_API_KEY` (or a provider-specific key) is **not** set, BriefReady runs **100% locally** on Next.js using the deterministic rule engine (`data/lexicon.json` + regex checks) with zero external API calls.
+  - When `LLM_API_KEY` (or a provider-specific key) is **not** set, BriefReady runs **100% locally** on Next.js using the deterministic rule engine (`backend/data/lexicon.json` + regex checks) with zero external API calls.
   - When an LLM provider key **is** configured, the sanitized request text (post optional redaction) is forwarded solely in the user turn inside `<project_request>` delimiters to that configured provider (`anthropic`, `openai`, or `google`) to extract structured requirements, and automatically falls back to deterministic rules on timeout (`10s`) or error.
 
 ## Quickstart (Local Development)
@@ -57,13 +57,9 @@ pnpm build          # Next.js optimized production build
 ## Project Structure
 
 ```text
-app/                  Next.js App Router pages, layout, globals CSS, and /api routes
-components/           Accessible split-pane UI, Radix Tabs/Switch/HoverCard, comparison & print sheet
-data/lexicon.json     71 deterministic vague-term rules (why_vague, what_to_ask, category)
-lib/pipeline/         10-stage pure TS pipeline (guard -> rules -> verify -> merge -> gaps -> brief/questions)
-lib/llm/              Provider-agnostic Vercel AI SDK structured extraction & prompt isolation
-lib/rate-limit/       20 req/min/IP sliding-window limiter (Upstash Redis + in-memory fallback)
-lib/client/           Browser-side PII redaction, highlight segmenter, examples, and exports
+app/                  Minimal Next.js App Router entrypoints bridging / -> frontend/ and /api/* -> backend/
+backend/              All server API handlers (api/), AI adapters (llm/), NLP pipeline (pipeline/), rate-limit/, schemas/, data/
+frontend/             All React UI components (components/), browser utilities (lib/), pages/, styles/
 tests/unit/           Vitest test suites + 10 varied edge-case fixtures
 tests/e2e/            Playwright workflow, mobile, dark mode, print CSS, and axe accessibility specs
 docs/                 architecture.md, decisions.md, and test-log.md

@@ -5,12 +5,12 @@ import {
   buildEditedPlainText,
   createEditableBriefState,
   formatAllQuestionsMessage,
-} from '@/lib/client/export';
-import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/lib/client/follow-up';
-import { buildHighlightedSegments } from '@/lib/client/highlight';
-import { redactSensitiveInfo } from '@/lib/client/redact';
-import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/lib/pipeline/brief-generator';
-import { runDeterministicPipeline } from '@/lib/pipeline';
+} from '@/frontend/lib/export';
+import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/frontend/lib/follow-up';
+import { buildHighlightedSegments } from '@/frontend/lib/highlight';
+import { redactSensitiveInfo } from '@/frontend/lib/redact';
+import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/brief-generator';
+import { runDeterministicPipeline } from '@/backend/pipeline';
 
 describe('client redaction, highlighting, and export helpers', () => {
   it('redacts emails and phones while preserving dates, budgets, and reference URLs', () => {

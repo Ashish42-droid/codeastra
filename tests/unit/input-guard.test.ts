@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardInput, MAX_INPUT_CHARS } from '@/lib/pipeline/input-guard';
+import { guardInput, MAX_INPUT_CHARS } from '@/backend/pipeline/input-guard';
 
 describe('input-guard', () => {
   it('accepts, trims, and normalizes newlines on valid English input', () => {

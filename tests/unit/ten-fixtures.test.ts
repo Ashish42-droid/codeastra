@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runAnalyzePipeline } from '@/lib/pipeline';
+import { runAnalyzePipeline } from '@/backend/pipeline';
 import { TEN_VARIED_REQUESTS } from '@/tests/fixtures/requests';
 
 describe('10 varied request fixtures (Phase 5 hardened rules-only benchmark)', () => {

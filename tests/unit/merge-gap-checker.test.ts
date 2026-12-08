@@ -5,8 +5,8 @@ import {
   mergeFindings,
   runDeterministicPipeline,
   runRuleEngine,
-} from '@/lib/pipeline';
-import type { VerifiedItem } from '@/lib/schemas/brief';
+} from '@/backend/pipeline';
+import type { VerifiedItem } from '@/backend/schemas/brief';
 
 describe('merge & gap-checker', () => {
   it('produces all expected Missing key decisions for "Build a modern website quickly"', () => {

@@ -5,8 +5,8 @@ import {
   getLlmConfigSummary,
   resolveLanguageModel,
   type StructuredCallFn,
-} from '@/lib/llm';
-import { runAnalyzePipeline, type AnalyzeStageEvent } from '@/lib/pipeline';
+} from '@/backend/llm';
+import { runAnalyzePipeline, type AnalyzeStageEvent } from '@/backend/pipeline';
 
 describe('LLM extraction, provider config & pipeline resilience', () => {
   const originalEnv = { ...process.env };

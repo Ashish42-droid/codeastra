@@ -9,8 +9,8 @@ import {
   MAX_CLIENT_QUESTIONS,
   runDeterministicPipeline,
   TBC_TEXT,
-} from '@/lib/pipeline';
-import type { Category, VerifiedItem } from '@/lib/schemas/brief';
+} from '@/backend/pipeline';
+import type { Category, VerifiedItem } from '@/backend/schemas/brief';
 
 describe('brief-generator, question-generator & clarity-score invariants', () => {
   it('keeps unresolved brief fields as "To be confirmed" and prioritizes questions on sample input', () => {

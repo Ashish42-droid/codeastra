@@ -17,7 +17,7 @@ Per competition General Rules 5-7 and Submission Integrity guidelines, this file
 
 ## 2. Templates & Boilerplate
 
-- No third-party app templates, UI kits, or pre-built brief analyzers were copied. All `package.json`, TypeScript, ESLint, Vitest, Playwright, CI, lexicon, `/lib/pipeline`, `/lib/llm`, `/lib/rate-limit`, `/lib/client`, `/components`, and `/app` modules were written specifically for BriefReady inside the official build window.
+- No third-party app templates, UI kits, or pre-built brief analyzers were copied. All `package.json`, TypeScript, ESLint, Vitest, Playwright, CI, `/backend` (`api/`, `data/lexicon.json`, `llm/`, `pipeline/`, `rate-limit/`, `schemas/`), `/frontend` (`components/`, `lib/`, `pages/`, `styles/`), and `/app` entrypoints were written specifically for BriefReady inside the official build window.
 
 ## 3. AI Tools & Assistance
 

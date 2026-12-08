@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { verifyQuotes } from '@/lib/pipeline/quote-verifier';
-import type { LlmExtractionItem } from '@/lib/schemas/brief';
+import { verifyQuotes } from '@/backend/pipeline/quote-verifier';
+import type { LlmExtractionItem } from '@/backend/schemas/brief';
 
 describe('quote-verifier', () => {
   it('keeps an exact verbatim quote and maps exact original offsets', () => {

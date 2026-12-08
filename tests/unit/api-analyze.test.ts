@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnalyzeResponseSchema } from '@/lib/schemas/brief';
-import { resetInMemoryRateLimit } from '@/lib/rate-limit';
-import * as llmExtract from '@/lib/llm/extract';
+import { AnalyzeResponseSchema } from '@/backend/schemas/brief';
+import { resetInMemoryRateLimit } from '@/backend/rate-limit';
+import * as llmExtract from '@/backend/llm/extract';
 import { GET as getHealth } from '@/app/api/health/route';
 import { POST as postAnalyze } from '@/app/api/analyze/route';
 

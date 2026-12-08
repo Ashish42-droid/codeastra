@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLexiconEntries, runRuleEngine } from '@/lib/pipeline/rule-engine';
+import { getLexiconEntries, runRuleEngine } from '@/backend/pipeline/rule-engine';
 
 describe('lexicon & rule-engine', () => {
   it('loads at least 60 valid unique entries from lexicon.json', () => {
