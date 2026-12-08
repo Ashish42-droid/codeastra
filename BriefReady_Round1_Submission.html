@@ -2,55 +2,54 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>BriefReady - Round 1 Submission</title>
+<title>BriefReady - Project Documentation &amp; MVP Submission</title>
 <style>
     :root {
-      --accent: #253775;
+      --accent: #101D35;
+      --accent-mid: #182B49;
+      --accent-blue: #2856BD;
       --accent-tint: #EEF2F8;
-      --ink: #0F172A;
-      --text: #1E293B;
-      --muted: #475569;
+      --ink: #101D35;
+      --text: #17243A;
+      --muted: #526077;
       --border: #CBD5E1;
-      --bg: #F8FAFC;
-      --c-fg: #15803D;
-      --c-bg: #DCFCE7;
-      --c-bd: #86EFAC;
-      --u-fg: #B45309;
-      --u-bg: #FEF3C7;
-      --u-bd: #FCD34D;
-      --m-fg: #B91C1C;
-      --m-bg: #FEE2E2;
-      --m-bd: #FCA5A5;
+      --bg: #F7F9FC;
+      --c-fg: #16865D;
+      --c-bg: #E7F5EF;
+      --u-fg: #C58A25;
+      --u-bg: #FEF7E7;
+      --m-fg: #D65B62;
+      --m-bg: #FDF0F1;
     }
 
     @page {
       size: A4;
       margin: 13.5mm 12.5mm 13mm 12.5mm;
       @top-left {
-        content: "BriefReady  |  Round 1 Plan";
+        content: "BriefReady  |  Post-Development Technical & MVP Dossier";
         font-family: "Segoe UI", Arial, sans-serif;
         font-size: 7.5pt;
-        color: #64748B;
+        color: #526077;
       }
       @top-right {
         content: "Team UnfilteredEngineers";
         font-family: "Segoe UI", Arial, sans-serif;
         font-size: 7.5pt;
         font-weight: 600;
-        color: #253775;
+        color: #101D35;
       }
       @bottom-left {
-        content: "UIET, CSJM University, Kanpur (B.Tech CSE)";
+        content: "UIET, CSJM University, Kanpur  |  github.com/Ashish42-droid/codeastra";
         font-family: "Segoe UI", Arial, sans-serif;
         font-size: 7.5pt;
-        color: #64748B;
+        color: #526077;
       }
       @bottom-right {
         content: "Page " counter(page) " of " counter(pages);
         font-family: "Segoe UI", Arial, sans-serif;
         font-size: 7.5pt;
         font-weight: 600;
-        color: #253775;
+        color: #101D35;
       }
     }
 
@@ -67,7 +66,7 @@
       margin: 0;
       padding: 0;
       font-family: "Segoe UI", Arial, sans-serif;
-      font-size: 9.6pt;
+      font-size: 9.4pt;
       line-height: 1.36;
       color: var(--text);
       -webkit-print-color-adjust: exact;
@@ -79,8 +78,9 @@
     p { margin: 0 0 4.5pt 0; orphans: 3; widows: 3; }
     ul, ol { margin: 0 0 4.5pt 0; padding-left: 14pt; }
     li { margin-bottom: 1.8pt; }
+    a { color: var(--accent-blue); text-decoration: none; }
 
-    /* Cover (flat solid color) */
+    /* Cover */
     .cover {
       width: 210mm;
       height: 296mm;
@@ -90,35 +90,36 @@
       background: #FFFFFF;
     }
     .cover-top {
-      background: #253775;
+      background: #101D35;
       color: #FFFFFF;
-      padding: 24mm 18mm 18mm 18mm;
+      padding: 20mm 18mm 15mm 18mm;
     }
     .cover-kicker {
       display: inline-block;
-      border: 1px solid #94A3B8;
+      border: 1px solid #64748B;
       padding: 3pt 8pt;
-      font-size: 8.5pt;
+      font-size: 8.2pt;
       font-weight: 700;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      margin-bottom: 12pt;
+      margin-bottom: 10pt;
+      color: #E2E8F0;
     }
     .cover-h1 {
-      font-size: 36pt;
+      font-size: 35pt;
       font-weight: 800;
-      margin: 0 0 8pt 0;
+      margin: 0 0 7pt 0;
       line-height: 1.05;
     }
     .cover-sub {
-      font-size: 12.2pt;
+      font-size: 11.6pt;
       color: #E2E8F0;
-      max-width: 155mm;
-      margin: 0 0 14pt 0;
+      max-width: 165mm;
+      margin: 0 0 12pt 0;
       line-height: 1.38;
     }
     .cover-body {
-      padding: 12mm 18mm;
+      padding: 10mm 18mm;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -126,10 +127,10 @@
     }
     .cover-foot {
       border-top: 1px solid var(--border);
-      padding: 8mm 18mm;
+      padding: 7.5mm 18mm;
       display: flex;
       justify-content: space-between;
-      font-size: 8.5pt;
+      font-size: 8.4pt;
       color: var(--muted);
       background: var(--bg);
     }
@@ -138,24 +139,24 @@
     .sec-head {
       border-bottom: 1.5pt solid var(--accent);
       padding-bottom: 2.5pt;
-      margin: 6pt 0 4pt 0;
+      margin: 7pt 0 4.5pt 0;
       display: flex;
       align-items: baseline;
       gap: 7pt;
     }
     .sec-num {
-      color: var(--accent);
-      font-size: 12.5pt;
+      color: var(--accent-blue);
+      font-size: 12pt;
       font-weight: 800;
     }
     .sec-title {
-      font-size: 12.5pt;
+      font-size: 12pt;
       font-weight: 800;
       color: var(--accent);
       margin: 0;
     }
     h3 {
-      font-size: 9.8pt;
+      font-size: 9.6pt;
       font-weight: 700;
       color: var(--accent);
       margin: 6pt 0 2.5pt 0;
@@ -172,15 +173,16 @@
     }
     .box-tint {
       border: 1px solid var(--border);
-      border-left: 3pt solid var(--accent);
+      border-left: 3pt solid var(--accent-blue);
       background: var(--bg);
       padding: 6pt 8.5pt;
       margin: 4.5pt 0 6pt 0;
       break-inside: avoid;
     }
-    .box h4 { margin: 0 0 3pt 0; font-size: 9pt; color: var(--accent); }
+    .box h4 { margin: 0 0 3pt 0; font-size: 8.9pt; color: var(--accent); }
+    .box-tint h4 { margin: 0 0 2.5pt 0; font-size: 8.9pt; color: var(--accent); }
 
-    /* Refined status tags ONLY for Confirmed / Unclear / Missing */
+    /* Status tags */
     .st {
       display: inline-block;
       font-size: 7.4pt;
@@ -192,9 +194,9 @@
       border-left-width: 2.5pt;
       letter-spacing: 0.15px;
     }
-    .st-c { border-left-color: var(--c-fg); color: #166534; }
-    .st-u { border-left-color: var(--u-fg); color: #92400E; }
-    .st-m { border-left-color: var(--m-fg); color: #991B1B; }
+    .st-c { border-left-color: var(--c-fg); color: #0E5E41; background: var(--c-bg); }
+    .st-u { border-left-color: var(--u-fg); color: #85580A; background: var(--u-bg); }
+    .st-m { border-left-color: var(--m-fg); color: #9B232B; background: var(--m-bg); }
     .q-c { border-bottom: 1.8pt solid var(--c-fg); font-weight: 700; color: #0F172A; padding: 0 1.5pt; }
     .q-u { border-bottom: 1.8pt solid var(--u-fg); font-weight: 700; color: #0F172A; padding: 0 1.5pt; }
 
@@ -202,7 +204,7 @@
     table.tbl {
       width: 100%;
       border-collapse: collapse;
-      font-size: 8.2pt;
+      font-size: 8.0pt;
       margin: 3.5pt 0 5.5pt 0;
     }
     table.tbl th {
@@ -211,10 +213,10 @@
       text-align: left;
       padding: 3.6pt 5pt;
       font-weight: 700;
-      font-size: 8pt;
+      font-size: 7.9pt;
     }
     table.tbl td {
-      padding: 2.7pt 4.5pt;
+      padding: 2.8pt 4.5pt;
       border-bottom: 0.6pt solid #E2E8F0;
       vertical-align: top;
     }
@@ -230,20 +232,37 @@
       margin: 3pt 0 4.5pt 0;
       break-inside: avoid;
     }
-    .fig svg { display: block; width: 100%; height: auto; max-height: 41mm; }
+    .fig svg { display: block; width: 100%; height: auto; max-height: 44mm; }
     .fig.fig-ai svg { max-height: 54mm; }
     .fig-cap {
-      font-size: 7.8pt;
+      font-size: 7.7pt;
       color: var(--muted);
       margin-top: 3pt;
       border-top: 0.5pt solid #E2E8F0;
       padding-top: 2.5pt;
     }
-    .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; }
-    .toc-tbl { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
-    .toc-tbl td { padding: 2.3pt 3pt; border-bottom: 0.5pt dotted #CBD5E1; }
-    .toc-tbl td.pg { text-align: right; font-weight: 700; color: var(--accent); width: 26pt; }
-    </style>
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; }
+    .toc-tbl { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+    .toc-tbl td { padding: 2.2pt 3pt; border-bottom: 0.5pt dotted #CBD5E1; }
+    .toc-tbl td.pg { text-align: right; font-weight: 700; color: var(--accent-blue); width: 32pt; }
+    .pill {
+      display: inline-block;
+      background: var(--accent-tint);
+      color: var(--accent);
+      border: 0.7pt solid #CBD5E1;
+      border-radius: 999px;
+      padding: 1pt 6pt;
+      font-size: 7.4pt;
+      font-weight: 700;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.1pt;
+      background: #EEF2F8;
+      padding: 0.5pt 2.5pt;
+      border-radius: 2pt;
+    }
+</style>
 </head>
 <body>
 
@@ -251,11 +270,11 @@
 <div class="cover">
   <div>
     <div class="cover-top">
-      <div class="cover-kicker">Round 1 Submission: The Plan</div>
+      <div class="cover-kicker">Updated Project &amp; MVP Documentation  |  Post-Development Build</div>
       <h1 class="cover-h1">BriefReady</h1>
-      <p class="cover-sub">Paste one messy client request and get an assumption-free draft brief, quote-backed checklist, and short list of client questions before work starts.</p>
-      <div style="border-top: 1px solid rgba(255,255,255,0.28); padding-top: 9pt; font-size: 9.2pt; color: #CBD5E1;">
-        Audit labels: <strong style="color:#FFFFFF;">Confirmed</strong> (verbatim quoted) &nbsp;|&nbsp; <strong style="color:#FFFFFF;">Unclear</strong> (vague wording) &nbsp;|&nbsp; <strong style="color:#FFFFFF;">Missing</strong> (marked To be confirmed)
+      <p class="cover-sub">Evidence-backed AI Project Brief Analyzer: paste one unstructured client message and produce a quote-verified brief, 10-decision clarity score, readiness checklist, and prioritised client questions — without inventing facts.</p>
+      <div style="border-top: 1px solid rgba(255,255,255,0.25); padding-top: 8.5pt; font-size: 9.0pt; color: #E2E8F0;">
+        Verification Labels: <strong style="color:#FFFFFF;">Confirmed</strong> (verbatim quote verified) &nbsp;|&nbsp; <strong style="color:#FFFFFF;">Unclear</strong> (lexicon / ambiguous wording) &nbsp;|&nbsp; <strong style="color:#FFFFFF;">Missing</strong> (locked as &ldquo;To be confirmed&rdquo;)
       </div>
     </div>
 
@@ -265,1015 +284,333 @@
           <h4>Team Details</h4>
           <table class="tbl" style="margin:0;">
             <tr><td style="width:36%;"><strong>Team Name</strong></td><td>UnfilteredEngineers</td></tr>
-            <tr><td><strong>Team Lead</strong></td><td>Priyam Mishra</td></tr>
-            <tr><td><strong>Members</strong></td><td>Ashish Kumar - Frontend &amp; A11y<br>Ayush Jaiswal - LLM Schema &amp; Rules<br>Ayush Srivastava - Research &amp; QA</td></tr>
+            <tr><td><strong>Team Lead</strong></td><td>Priyam Mishra (Backend API &amp; Quote Gate)</td></tr>
+            <tr><td><strong>Members</strong></td><td>Ashish Kumar (Frontend UI &amp; A11y)<br>Ayush Jaiswal (LLM Schema &amp; Rules)<br>Ayush Srivastava (QA Benchmarks &amp; Docs)</td></tr>
             <tr><td><strong>College</strong></td><td>UIET, CSJM University, Kanpur</td></tr>
             <tr><td><strong>Branch / Year</strong></td><td>B.Tech CSE, 2026</td></tr>
           </table>
         </div>
         <div class="box">
-          <h4>Submission Info</h4>
+          <h4>Repository, Live Links &amp; Build Info</h4>
           <table class="tbl" style="margin:0;">
-            <tr><td style="width:36%;"><strong>Round</strong></td><td>Round 1 (The Plan, 100 pts)</td></tr>
-            <tr><td><strong>Date</strong></td><td>4/12/2026</td></tr>
-            <tr><td><strong>Email</strong></td><td>xyzmishra220@gmail.com</td></tr>
-            <tr><td><strong>GitHub</strong></td><td>https://github.com/PriyamMishra853</td></tr>
-            <tr><td><strong>Integrations</strong></td><td>None required</td></tr>
+            <tr><td style="width:34%;"><strong>Updated Date</strong></td><td>2026-12-09 (Post-Development MVP)</td></tr>
+            <tr><td><strong>Source Repo</strong></td><td><strong>https://github.com/Ashish42-droid/codeastra</strong></td></tr>
+            <tr><td><strong>Frontend Live</strong></td><td><strong>https://codeastra-zeta.vercel.app</strong> (Vercel, HTTP 200)</td></tr>
+            <tr><td><strong>Backend API</strong></td><td>https://codeastra-production.up.railway.app (Railway)*</td></tr>
+            <tr><td><strong>Contact</strong></td><td>xyzmishra220@gmail.com | ashkumar91980@gmail.com</td></tr>
           </table>
         </div>
       </div>
 
-      <div class="box-tint" style="margin-top: 14pt;">
-        <h4>Evidence and documentation standard</h4>
-        <p style="margin-bottom:0;">BriefReady refuses to invent missing project facts, so we applied the same standard to this plan. Every external statistic cites a published source and year, while our pre-build survey instrument is documented honestly without fabricated percentages or interview quotes.</p>
+      <div class="box-tint" style="margin-top: 10pt;">
+        <h4>What Changed Between Initial Round 1 Plan and Built MVP</h4>
+        <p style="margin-bottom:0;">Everything originally scoped for Round 1 is now built, tested, and packaged in a split monorepo (<code>backend/</code> for Railway + <code>frontend/</code> for Vercel): <strong>40 unit/API/CORS tests</strong>, <strong>5 Playwright E2E + WCAG 2.2 AA accessibility specs</strong>, <strong>Lighthouse 100 Desktop / 99 Mobile Performance</strong>, plus key upgrades added during development — provider-agnostic Gemini/OpenAI/Anthropic support, 5 real Server-Sent Event pipeline stages, interactive 4-tab workspace, follow-up answer re-analysis (preserving <code>[Original Request]</code>), and browser-local Previous Requests history.</p>
       </div>
 
-      <div class="box" style="background: var(--bg);">
-        <h4>What BriefReady actually checks on one pasted request</h4>
-        <p style="margin-bottom:0;">It splits what the client explicitly confirmed from vague words like "modern" or "ASAP" and missing decisions like page count, content owner, deadline, and definition of done. Anything missing or unclear stays marked <strong>To be confirmed</strong> in the brief.</p>
+      <div class="grid-2">
+        <div class="box" style="background: var(--bg);">
+          <h4>Core Engineering Rule Preserved</h4>
+          <p style="margin-bottom:0;"><strong>Zero Silent Assumptions:</strong> Deterministic <code>verifyQuotes()</code> checks every Confirmed or Unclear quote substring verbatim against cleaned user text (returning <code>start</code>/<code>end</code> offsets) and downgrades unverified AI claims before any result streams to the UI.</p>
+        </div>
+        <div class="box" style="background: var(--bg);">
+          <h4>Submission Completeness Summary</h4>
+          <p style="margin-bottom:0;">This updated dossier covers: (1) working MVP scope, (2) public Git repository, (3) deployed URLs &amp; local runner, (4) Railway/Vercel split architecture &amp; decisions, (5) APIs/models/libraries/datasets, (6) benchmark &amp; structured feedback evidence, and (7) verified per-member contributions.</p>
+        </div>
       </div>
+
+      <p style="font-size:7.8pt; color: var(--muted); margin: 4pt 0 0 0;">* Note on deployment status at document export: Vercel frontend at <code>https://codeastra-zeta.vercel.app</code> is live (<code>HTTP 200</code>); Railway backend at <code>https://codeastra-production.up.railway.app</code> was pushed with root <code>railway.json</code> and tested standalone on custom <code>PORT</code> (<code>HTTP 200</code>), pending final Railway domain port activation/redeploy completion. Dual-server production run is also verified locally via <code>pnpm start</code> on ports <code>:3000</code> and <code>:4000</code>.</p>
     </div>
   </div>
 
   <div class="cover-foot">
-    <span>BriefReady - Round 1 Plan</span>
-    <span>Team UnfilteredEngineers | UIET, CSJM University, Kanpur</span>
+    <span>BriefReady &mdash; Updated Project Dossier (MVP Built)</span>
+    <span>Team UnfilteredEngineers  |  github.com/Ashish42-droid/codeastra</span>
   </div>
 </div>
 
-<!-- ==================== PAGE 2: TOC & EXECUTIVE SUMMARY ==================== -->
+<!-- ==================== PAGE 2: EXECUTIVE SUMMARY & DELIVERABLES ==================== -->
 <div class="page-break">
   <div class="sec-head" style="margin-top:0;">
-    <span class="sec-num">TOC</span>
-    <h2 class="sec-title">Contents &amp; Executive Summary</h2>
+    <span class="sec-num">01</span>
+    <h2 class="sec-title">Executive Summary, Problem &amp; Implemented MVP Scope</h2>
   </div>
 
-  <div class="grid-2" style="margin-bottom: 6pt;">
-    <div class="box" style="padding:5pt 7pt;">
-      <h4>Sections</h4>
-      <table class="toc-tbl">
-        <tr><td>Executive Summary</td><td class="pg">2</td></tr>
-        <tr><td>1. Understanding of the Problem Statement</td><td class="pg">3</td></tr>
-        <tr><td>2. Users Affected by the Problem</td><td class="pg">3</td></tr>
-        <tr><td>3. Proposed Solution &amp; Worked Example</td><td class="pg">4</td></tr>
-        <tr><td>4. Complete Product Workflow</td><td class="pg">5</td></tr>
-        <tr><td>5. Main Features to Be Built</td><td class="pg">5</td></tr>
-        <tr><td>6. Technology Stack &amp; Architecture</td><td class="pg">6</td></tr>
-        <tr><td>&nbsp;&nbsp;&nbsp;6.3 End-to-End AI Workflow (Dedicated View)</td><td class="pg">7</td></tr>
-        <tr><td>&nbsp;&nbsp;&nbsp;6.4 Responsible Design</td><td class="pg">8</td></tr>
-        <tr><td>7. Responsibilities of Each Team Member</td><td class="pg">8</td></tr>
-        <tr><td>8. Development Plan (Rounds 1, 2 and 3)</td><td class="pg">8</td></tr>
-        <tr><td>9. Expected Impact</td><td class="pg">9</td></tr>
-        <tr><td>10. Future Scope After the Event</td><td class="pg">9</td></tr>
-        <tr><td>11. Complete Team and Participant Details</td><td class="pg">9</td></tr>
+  <p>Freelancers, agencies, and student teams frequently receive vague project inquiries via chat or email such as <em>&ldquo;Build a modern website quickly.&rdquo;</em> Key scoping parameters — page count, core actions, content ownership, target launch date, budget, and acceptance criteria — go unstated. Generic chat AIs silently invent plausible scope when asked to draft a brief, locking teams into mismatched expectations and unpaid revisions. <strong>BriefReady enforces a strict verification gate: only verbatim-quoted facts become established brief facts; everything unverified stays &ldquo;To be confirmed.&rdquo;</strong></p>
+
+  <div class="grid-2" style="margin-bottom:6pt;">
+    <div class="box">
+      <h4>Source Code, Deployments &amp; Local Demo</h4>
+      <table class="tbl" style="margin:0;">
+        <tr><td style="width:34%;"><strong>Public Repo</strong></td><td><a href="https://github.com/Ashish42-droid/codeastra">github.com/Ashish42-droid/codeastra</a> (<code>main</code>)</td></tr>
+        <tr><td><strong>Frontend URL</strong></td><td><a href="https://codeastra-zeta.vercel.app">codeastra-zeta.vercel.app</a> (Vercel CDN)</td></tr>
+        <tr><td><strong>Backend URL</strong></td><td><code>codeastra-production.up.railway.app</code> (Railway)</td></tr>
+        <tr><td><strong>Quick Local Run</strong></td><td><code>pnpm install &amp;&amp; pnpm build &amp;&amp; pnpm start</code><br>Frontend <code>http://localhost:3000</code> + Backend <code>:4000</code></td></tr>
+        <tr><td><strong>Zero-Key Mode</strong></td><td>Works 100% locally in <code>rules-only</code> fallback mode with zero API keys; optional Gemini / OpenAI / Anthropic via <code>.env.local</code>.</td></tr>
       </table>
     </div>
-    <div class="box" style="padding:5pt 7pt;">
-      <h4>Diagrams &amp; Charts</h4>
-      <table class="toc-tbl">
-        <tr><td>Fig 1. Normal guessing vs. BriefReady flow</td><td class="pg">3</td></tr>
-        <tr><td>Chart 1. PMI baseline &amp; survey metrics</td><td class="pg">3</td></tr>
-        <tr><td>Fig 2. Six-step user workflow</td><td class="pg">5</td></tr>
-        <tr><td>Fig 5. Split review &amp; brief wireframes</td><td class="pg">5</td></tr>
-        <tr><td>Fig 7. Feature priority matrix</td><td class="pg">6</td></tr>
-        <tr><td>Fig 3. System architecture</td><td class="pg">6</td></tr>
-        <tr><td>Fig 4. Request pipeline &amp; quote gate</td><td class="pg">6</td></tr>
-        <tr><td>Fig 4B. Seven-stage AI workflow</td><td class="pg">7</td></tr>
-        <tr><td>Chart 2. Planned effort per member</td><td class="pg">8</td></tr>
-        <tr><td>Fig 6. Gantt timeline (Rounds 1-3)</td><td class="pg">8</td></tr>
-        <tr><td>Fig 8. Risk heat map</td><td class="pg">9</td></tr>
+
+    <div class="box">
+      <h4>Key Upgrades Evolved Beyond Round 1 Draft</h4>
+      <table class="tbl" style="margin:0;">
+        <tr><th style="width:36%;">Dimension</th><th>Initial Plan</th><th>Implemented MVP</th></tr>
+        <tr><td><strong>Architecture</strong></td><td>Single Vercel app</td><td>Decoupled Railway Backend + Vercel Frontend</td></tr>
+        <tr><td><strong>Clarity Metric</strong></td><td>0–100 percentage</td><td><strong>0–10 confirmed key decisions</strong> (transparent 1:1 count)</td></tr>
+        <tr><td><strong>Lexicon &amp; Slots</strong></td><td>40+ words, 6 slots</td><td><strong>71 curated entries</strong> + 10 mandatory decisions + 9 brief sections</td></tr>
+        <tr><td><strong>Input &amp; Timeout</strong></td><td>8,000 chars, 8s cap</td><td><strong>6,000 chars</strong>, <code>25s</code> AI timeout, 5 SSE progress stages</td></tr>
+        <tr><td><strong>Client Replies</strong></td><td>Future scope</td><td><strong>Implemented:</strong> inline answer inputs + <code>[Follow-up Answers]</code> re-run + browser History vault</td></tr>
       </table>
     </div>
   </div>
 
   <div class="sec-head">
-    <span class="sec-num">EXEC</span>
-    <h2 class="sec-title">Executive Summary</h2>
+    <span class="sec-num">02</span>
+    <h2 class="sec-title">Implemented MVP Feature Matrix &amp; Worked Example</h2>
   </div>
-
-  <p>Freelancers and small student or agency teams often get project requests as short WhatsApp messages or emails like "Build a modern website quickly". Those requests skip page counts, features, who supplies text and photos, deadlines, and what done means. When a builder guesses those details, or asks a generic AI chat tool that silently invents a standard website, both sides end up expecting different results.</p>
-
-  <p><strong>What we are building:</strong> BriefReady is a simple web app with no login and no external integrations. A user pastes one client request and gets a side-by-side review. The original wording stays visible on the left, while extracted points appear on the right labelled <strong>Confirmed</strong>, <strong>Unclear</strong>, or <strong>Missing</strong> with exact quoted phrases from the input. From there, BriefReady builds an editable brief and deliverables checklist using only confirmed facts, puts <strong>To be confirmed</strong> in every unresolved slot, and suggests a short list of priority questions to copy back to the client.</p>
-
-  <p><strong>How it works under the hood:</strong> We plan to build BriefReady with React, Next.js, TypeScript, and Tailwind CSS, backed by a stateless API route on Vercel. The hardest engineering problem is stopping the language model from paraphrasing quotes or inventing facts. To prevent that, we pair a strict JSON schema with a deterministic vague-word list and a code-level quote checker that verifies every cited phrase exists verbatim in the pasted text. If a quote check fails, our code downgrades that item before it reaches the brief. If the model API times out, a local rule-based scan acts as a fallback.</p>
 
   <table class="tbl">
     <thead>
-      <tr><th style="width:18%;">Round</th><th style="width:48%;">What we deliver</th><th style="width:34%;">Three improvements (R2 to R3)</th></tr>
+      <tr><th style="width:18%;">Module / Tab</th><th style="width:26%;">Feature Implemented</th><th style="width:44%;">Verified Behaviour &amp; Implementation File</th><th style="width:12%;">Status</th></tr>
     </thead>
     <tbody>
-      <tr>
-        <td><strong>Round 1</strong> (Plan)</td>
-        <td>Problem scope, pre-build survey/interview plan, simple architecture, wireframes, and risk list.</td>
-        <td rowspan="3" style="vertical-align:middle;">
-          1. Quote match &gt;=98% &amp; label accuracy &gt;=92% on 25 test cases.<br>
-          2. 1-click PII mask + &lt;150 ms local fallback on API errors.<br>
-          3. 0 critical WCAG 2.1 AA bugs &amp; &lt;=90 s time-to-copy.
-        </td>
-      </tr>
-      <tr>
-        <td><strong>Round 2</strong> (Build)</td>
-        <td>Working MVP built inside the official window, public Git repo, live link, 25-case test scores, and UAT notes.</td>
-      </tr>
-      <tr>
-        <td><strong>Round 3</strong> (Finish)</td>
-        <td>Final app with all three improvements verified, fault tests, accessibility check, limitations, and full AI/library disclosures.</td>
-      </tr>
+      <tr><td><strong>Landing &amp; Hero</strong></td><td>Enterprise UI + Interactive Preview</td><td>Surgy-inspired navy/slate design system, sticky nav, animated interactive preview on <em>&ldquo;Build a modern website quickly.&rdquo;</em>, FAQ Accordion, Light/Dark theme. (<code>frontend/components/hero-section.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Input Workspace</strong></td><td>Request Card, Examples &amp; PII Mask</td><td>6,000-char counter, 3 preset comparisons (<em>Vague</em>, <em>Messy chat</em>, <em>Detailed</em>), client-side email/phone regex redaction (preserving budgets/dates/URLs), <code>Ctrl+Enter</code> submit. (<code>request-input-panel.tsx</code>, <code>redact.ts</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Real SSE Loader</strong></td><td>5-Stage Live Pipeline Progress</td><td>Streams <code>guard</code> -&gt; <code>rules</code> (early vague chips) -&gt; <code>llm</code> -&gt; <code>verify</code> -&gt; <code>gaps</code> -&gt; <code>brief</code> -&gt; <code>result</code> cleanly without faked timers. (<code>backend/pipeline/orchestrator.ts</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Left Pane</strong></td><td>Original Request Quote Links</td><td>Preserves initial message verbatim; green Confirmed &amp; amber dashed Unclear highlights; Radix HoverCard tooltips explaining why unclear &amp; clarification needed. (<code>annotated-request-pane.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Tab 1: Brief</strong></td><td>9-Section Editable Brief</td><td>Overview, Deliverables, Core Features, Constraints, Timeline, Responsibilities, Technical Requirements, Target Audience, Acceptance Criteria; unresolved entries locked as <strong>To be confirmed</strong>. (<code>brief-editor-panel.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Tab 2: Checklist</strong></td><td>10 Key Decisions Readiness</td><td>10 mandatory scope decisions with live status badges, editable descriptions, quote citations, custom item addition/deletion. (<code>checklist-panel.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Tab 3: Questions</strong></td><td>Priority Qs + Follow-Up Loop</td><td>Up to 8 High/Med/Low questions with Edit/Copy/Reorder/Delete, &ldquo;Copy All as Message&rdquo;, plus <strong>Client's answer</strong> inputs appending <code>[Follow-up Answers]</code> without altering <code>[Original Request]</code>. (<code>questions-panel.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Tab 4: Analysis</strong></td><td>Clarity Score &amp; Filtered Evidence</td><td><code>X of 10 decisions confirmed</code> progress bar, Confirmed/Unclear/Missing/All filters, inline summary notes, occurrence deduplication (<code>xN</code>). (<code>findings-panel.tsx</code>, <code>analysis-banners.tsx</code>)</td><td><span class="st st-c">Live</span></td></tr>
+      <tr><td><strong>Exports &amp; Vault</strong></td><td>MD / TXT / A4 Print + History</td><td>Markdown &amp; plain-text download with non-assumption footer, dedicated <code>@media print</code> A4 sheet, and browser <code>localStorage</code> <strong>Previous Requests</strong> vault. (<code>export.ts</code>, <code>history.ts</code>)</td><td><span class="st st-c">Live</span></td></tr>
     </tbody>
   </table>
+
+  <div class="box" style="background: var(--bg);">
+    <h4>Verified Pipeline Output on Reference Input: &ldquo;Build a modern website quickly&rdquo;</h4>
+    <div class="grid-2">
+      <div>
+        <p style="font-size:8.2pt; margin-bottom:2.5pt;"><strong>Clarity Score:</strong> <code>0 of 10 key decisions confirmed</code> &nbsp;|&nbsp; <strong>Original Request:</strong> Build a <span class="q-u">modern</span> <span class="q-c">website</span> <span class="q-u">quickly</span>.</p>
+        <p style="font-size:8.0pt; margin-bottom:1.5pt;"><span class="st st-c">Confirmed</span> Deliverable type stated: <code>&ldquo;website&rdquo;</code></p>
+        <p style="font-size:8.0pt; margin-bottom:1.5pt;"><span class="st st-u">Unclear</span> Design expectation ambiguous: <code>&ldquo;modern&rdquo;</code> (asks for 2–3 reference sites)</p>
+        <p style="font-size:8.0pt; margin-bottom:0;"><span class="st st-u">Unclear</span> Timeline unquantified: <code>&ldquo;quickly&rdquo;</code> (asks for exact launch date)</p>
+      </div>
+      <div>
+        <p style="font-size:8.0pt; margin-bottom:2pt;"><span class="st st-m">Missing</span> All 10 decisions (Scope/Pages, Features, Content owner, Deadline, Definition of Done, Budget, Audience, Platform/Hosting, Revisions, Payment) stay marked <strong>To be confirmed</strong> in Brief &amp; Exports.</p>
+        <p style="font-size:8.0pt; margin-bottom:0;"><strong>Follow-Up Loop Verified:</strong> Typing <em>&ldquo;8 pages including patient login&rdquo;</em> + <em>&ldquo;July 15, 2026&rdquo;</em> under Client Questions raises Clarity from <code>0 of 10</code> -&gt; <code>2 of 10</code> cleanly under <code>[Follow-up Answers]</code>.</p>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- ==================== SECTION 1 ==================== -->
+<!-- ==================== PAGE 3: ARCHITECTURE & TECHNICAL DECISIONS ==================== -->
 <div class="page-break">
   <div class="sec-head" style="margin-top:0;">
-    <span class="sec-num">01</span>
-    <h2 class="sec-title">Understanding of the Problem Statement</h2>
+    <span class="sec-num">03</span>
+    <h2 class="sec-title">Split Product Architecture &amp; Data Flow</h2>
   </div>
 
-  <p>Most early client messages are casual notes sent in chat or email. A client writes "Build a modern website quickly" and expects a quote or timeline the same evening. That single sentence leaves five basic questions unanswered: how many pages the site needs, what actions visitors must do, who writes the copy and provides photos, what exact date "quickly" means, and how both sides will judge that the project is finished. Guessing those answers starts the project on false certainty and causes unpaid rework later.</p>
-
-  <p>Published industry surveys confirm that unclear requirements are a common failure driver. In its 2014 <em>Pulse of the Profession In-Depth Report: Requirements Management</em>, the Project Management Institute (PMI) reported that <strong>47%</strong> of unsuccessful projects failed to meet their original business goals due to poor requirements management. In its 2018 <em>Pulse of the Profession</em> report, PMI also found that <strong>52%</strong> of projects experienced scope creep, up from <strong>43%</strong> five years earlier. Because those reports cover broader corporate teams rather than solo freelancers, we are running our own short survey and five interviews before coding begins (allowed under General Rule 2) instead of making up freelance percentages.</p>
+  <p>We organized the repository as a pnpm workspace with strict isolation between <code>backend/</code> (deployable independently to <strong>Railway</strong>) and <code>frontend/</code> (deployable independently to <strong>Vercel</strong>). Neither runtime container depends on the other package at build time; frontend-backend data parity is enforced automatically by unit contract tests.</p>
 
   <div class="fig">
-    
-<svg viewBox="0 0 700 132" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 1: Normal guessing flow compared with BriefReady flow">
+<svg viewBox="0 0 700 162" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BriefReady Decoupled Vercel and Railway System Architecture">
   <defs>
-    <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-    </marker>
-    <marker id="arrAcc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#253775"/>
+    <marker id="arrMain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#101D35"/>
     </marker>
   </defs>
 
-  <text x="6" y="16" font-size="9" font-weight="700" fill="#475569">Normal flow (guessing gaps):</text>
-  <rect x="6" y="24" width="144" height="34" rx="3" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
-  <text x="78" y="39" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Vague client chat</text>
-  <text x="78" y="51" text-anchor="middle" font-size="7.6" fill="#475569">"modern site quickly"</text>
-  <line x1="150" y1="41" x2="174" y2="41" stroke="#334155" stroke-width="1.2" marker-end="url(#arr1)"/>
+  <rect x="4" y="6" width="214" height="126" rx="4" fill="#FFFFFF" stroke="#2856BD" stroke-width="1.2"/>
+  <text x="111" y="21" text-anchor="middle" font-size="8.6" font-weight="700" fill="#101D35">Vercel Frontend (frontend/)</text>
+  <text x="111" y="32" text-anchor="middle" font-size="7.0" fill="#526077">Next.js 16.5.1 App Router (Static CDN + React 19)</text>
+  <rect x="12" y="40" width="198" height="23" rx="2" fill="#F7F9FC" stroke="#CBD5E1"/>
+  <text x="111" y="54" text-anchor="middle" font-size="7.4" fill="#17243A">PII Email/Phone Mask + Follow-up Builder</text>
+  <rect x="12" y="68" width="198" height="23" rx="2" fill="#F7F9FC" stroke="#CBD5E1"/>
+  <text x="111" y="82" text-anchor="middle" font-size="7.4" fill="#17243A">4-Tab Workspace + HoverCard + Exports</text>
+  <rect x="12" y="96" width="198" height="26" rx="2" fill="#EEF2F8" stroke="#94A3B8"/>
+  <text x="111" y="108" text-anchor="middle" font-size="7.1" font-weight="600" fill="#101D35">Browser-only localStorage History</text>
+  <text x="111" y="118" text-anchor="middle" font-size="6.7" fill="#526077">Fallback /api/* proxy route when BACKEND_URL set</text>
 
-  <rect x="177" y="24" width="164" height="34" rx="3" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
-  <text x="259" y="39" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Builder or AI guesses</text>
-  <text x="259" y="51" text-anchor="middle" font-size="7.6" fill="#475569">assumes pages, copy, deadline</text>
-  <line x1="341" y1="41" x2="365" y2="41" stroke="#334155" stroke-width="1.2" marker-end="url(#arr1)"/>
+  <line x1="218" y1="54" x2="256" y2="54" stroke="#101D35" stroke-width="1.3" marker-end="url(#arrMain)"/>
+  <text x="237" y="47" text-anchor="middle" font-size="6.8" font-weight="700" fill="#2856BD">HTTPS POST</text>
+  <line x1="256" y1="92" x2="218" y2="92" stroke="#101D35" stroke-width="1.3" marker-end="url(#arrMain)"/>
+  <text x="237" y="85" text-anchor="middle" font-size="6.8" font-weight="700" fill="#16865D">SSE Stream</text>
 
-  <rect x="368" y="24" width="150" height="34" rx="3" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
-  <text x="443" y="39" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Different expectations</text>
-  <text x="443" y="51" text-anchor="middle" font-size="7.6" fill="#475569">client wanted shop &amp; copy</text>
-  <line x1="518" y1="41" x2="542" y2="41" stroke="#334155" stroke-width="1.2" marker-end="url(#arr1)"/>
+  <rect x="260" y="6" width="192" height="126" rx="4" fill="#FFFFFF" stroke="#101D35" stroke-width="1.2"/>
+  <text x="356" y="21" text-anchor="middle" font-size="8.6" font-weight="700" fill="#101D35">Railway Backend (backend/)</text>
+  <text x="356" y="32" text-anchor="middle" font-size="7.0" fill="#526077">Zero-Next node:http Server (server.ts)</text>
+  <rect x="268" y="40" width="176" height="23" rx="2" fill="#F7F9FC" stroke="#CBD5E1"/>
+  <text x="356" y="54" text-anchor="middle" font-size="7.4" fill="#17243A">Wildcard CORS + 20 req/min/IP Limiter</text>
+  <rect x="268" y="68" width="176" height="23" rx="2" fill="#F7F9FC" stroke="#CBD5E1"/>
+  <text x="356" y="82" text-anchor="middle" font-size="7.4" fill="#17243A">Input Guard (6k chars, script &amp; injection checks)</text>
+  <rect x="268" y="96" width="176" height="26" rx="2" fill="#101D35"/>
+  <text x="356" y="108" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">Orchestrator + SSE Event Gating</text>
+  <text x="356" y="118" text-anchor="middle" font-size="6.7" fill="#CBD5E1">guard -&gt; rules -&gt; llm -&gt; verify -&gt; gaps -&gt; brief</text>
 
-  <rect x="545" y="24" width="146" height="34" rx="3" fill="#F1F5F9" stroke="#334155" stroke-width="1.3"/>
-  <text x="618" y="39" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0F172A">Unpaid rework</text>
-  <text x="618" y="51" text-anchor="middle" font-size="7.6" fill="#475569">late edits and delays</text>
+  <line x1="452" y1="48" x2="480" y2="38" stroke="#101D35" stroke-width="1.2" marker-end="url(#arrMain)"/>
+  <line x1="452" y1="68" x2="480" y2="74" stroke="#101D35" stroke-width="1.2" marker-end="url(#arrMain)"/>
+  <line x1="480" y1="108" x2="452" y2="108" stroke="#101D35" stroke-width="1.2" marker-end="url(#arrMain)"/>
 
-  <text x="6" y="80" font-size="9" font-weight="700" fill="#253775">BriefReady flow (check first):</text>
-  <rect x="6" y="88" width="136" height="34" rx="3" fill="#F8FAFC" stroke="#253775" stroke-width="1.1"/>
-  <text x="74" y="103" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Paste one request</text>
-  <text x="74" y="115" text-anchor="middle" font-size="7.6" fill="#475569">keep raw wording visible</text>
-  <line x1="142" y1="105" x2="166" y2="105" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAcc)"/>
+  <rect x="484" y="6" width="212" height="126" rx="4" fill="#F7F9FC" stroke="#101D35" stroke-width="1.2"/>
+  <text x="590" y="21" text-anchor="middle" font-size="8.6" font-weight="700" fill="#101D35">Extraction &amp; Verification Core</text>
+  <rect x="492" y="28" width="94" height="32" rx="2" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="539" y="42" text-anchor="middle" font-size="7.4" font-weight="700" fill="#101D35">Rule Engine</text>
+  <text x="539" y="53" text-anchor="middle" font-size="6.7" fill="#526077">71-word lexicon + regex</text>
 
-  <rect x="169" y="88" width="188" height="34" rx="3" fill="#F8FAFC" stroke="#253775" stroke-width="1.1"/>
-  <text x="263" y="103" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Label + verify exact quotes</text>
-  <text x="263" y="115" text-anchor="middle" font-size="7.6" fill="#475569"><tspan fill="#15803D" font-weight="700">Confirmed</tspan> / <tspan fill="#B45309" font-weight="700">Unclear</tspan> / <tspan fill="#B91C1C" font-weight="700">Missing</tspan></text>
-  <line x1="357" y1="105" x2="381" y2="105" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAcc)"/>
+  <rect x="592" y="28" width="96" height="32" rx="2" fill="#EEF2F8" stroke="#2856BD"/>
+  <text x="640" y="42" text-anchor="middle" font-size="7.4" font-weight="700" fill="#2856BD">Vercel AI SDK</text>
+  <text x="640" y="53" text-anchor="middle" font-size="6.7" fill="#526077">Gemini/OpenAI/Claude</text>
 
-  <rect x="384" y="88" width="166" height="34" rx="3" fill="#F8FAFC" stroke="#253775" stroke-width="1.1"/>
-  <text x="467" y="103" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0F172A">Brief with "To be confirmed"</text>
-  <text x="467" y="115" text-anchor="middle" font-size="7.6" fill="#475569">no guessed fields allowed</text>
-  <line x1="550" y1="105" x2="572" y2="105" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAcc)"/>
+  <rect x="492" y="66" width="196" height="28" rx="2" fill="#E7F5EF" stroke="#16865D" stroke-width="1.1"/>
+  <text x="590" y="79" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E5E41">Quote Verifier Gate (verifyQuotes)</text>
+  <text x="590" y="89" text-anchor="middle" font-size="6.7" fill="#17243A">Offset check + downgrade unverified -&gt; Missing</text>
 
-  <rect x="575" y="88" width="116" height="34" rx="3" fill="#253775"/>
-  <text x="633" y="103" text-anchor="middle" font-size="8.6" font-weight="700" fill="#FFFFFF">Copy &amp; clarify</text>
-  <text x="633" y="115" text-anchor="middle" font-size="7.6" fill="#E2E8F0">send short Qs first</text>
+  <rect x="492" y="99" width="196" height="26" rx="2" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="590" y="111" text-anchor="middle" font-size="7.2" font-weight="600" fill="#101D35">Gap Checker + Brief/Question Builders</text>
+  <text x="590" y="121" text-anchor="middle" font-size="6.6" fill="#526077">Contradiction downgrade + 10 decisions + fallback</text>
+
+  <rect x="4" y="138" width="692" height="19" rx="2" fill="#EEF2F8" stroke="#CBD5E1"/>
+  <text x="350" y="150" text-anchor="middle" font-size="7.4" fill="#17243A">Zero server DB logging (numeric telemetry only)  |  API keys strictly server-side  |  Strict CSP + CORS headers  |  &lt;/project_request&gt; XML isolation</text>
 </svg>
-
-    <div class="fig-cap"><strong>Figure 1.</strong> Normal guessing flow compared with BriefReady's quote-checked review flow before work begins.</div>
+    <div class="fig-cap"><strong>Figure 1.</strong> Implemented decoupled deployment topology separating the static Vercel Next.js 16 frontend from the standalone Railway HTTP backend and post-verification pipeline.</div>
   </div>
 
-  <h3>What we are solving vs. what we are leaving out</h3>
-  <p>We solve one narrow step: turning <strong>one pasted client message</strong> into an honest, editable brief, deliverables checklist, and copyable question list before kickoff. We deliberately exclude inbox plugins (Gmail, WhatsApp, Slack bots), automatic message sending, multi-message chat history, formal legal contracts, and automated price or hour estimates. Price depends on a freelancer's rates and unconfirmed scope, so guessing it would break the project's core rule.</p>
-
-  <div class="fig">
-    
-<svg viewBox="0 0 700 132" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chart 1: Verified PMI baseline figures and scheduled pre-build survey metrics">
-  <rect x="4" y="4" width="336" height="124" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="14" y="21" font-size="9.2" font-weight="700" fill="#253775">Verified industry baseline (PMI Pulse of the Profession)</text>
-
-  <text x="14" y="42" font-size="8" fill="#1E293B">Projects facing scope creep (PMI, 2018)</text>
-  <rect x="14" y="47" width="250" height="12" fill="#E2E8F0"/>
-  <rect x="14" y="47" width="130" height="12" fill="#253775"/>
-  <text x="272" y="57" font-size="8.5" font-weight="700" fill="#253775">52%</text>
-
-  <text x="14" y="75" font-size="8" fill="#1E293B">Failed projects citing poor requirements (PMI, 2014)</text>
-  <rect x="14" y="80" width="250" height="12" fill="#E2E8F0"/>
-  <rect x="14" y="80" width="118" height="12" fill="#475569"/>
-  <text x="272" y="90" font-size="8.5" font-weight="700" fill="#334155">47%</text>
-
-  <text x="14" y="108" font-size="8" fill="#1E293B">Scope creep rate five years earlier (PMI, 2018)</text>
-  <rect x="14" y="113" width="250" height="12" fill="#E2E8F0"/>
-  <rect x="14" y="113" width="108" height="12" fill="#94A3B8"/>
-  <text x="272" y="123" font-size="8.5" font-weight="700" fill="#475569">43%</text>
-
-  <rect x="354" y="4" width="342" height="124" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="364" y="21" font-size="9.2" font-weight="700" fill="#253775">Primary survey metrics (Scheduled pre-build, N = 30-40)</text>
-
-  <text x="364" y="42" font-size="8" fill="#1E293B">Q2. Requests missing pages, features, or dates</text>
-  <rect x="364" y="47" width="320" height="13" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="372" y="56.5" font-size="7.4" fill="#475569">Metric ready in Google Form; real count reported in Round 2</text>
-
-  <text x="364" y="75" font-size="8" fill="#1E293B">Q4. Projects with unpaid rework from unclear briefs</text>
-  <rect x="364" y="80" width="320" height="13" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="372" y="89.5" font-size="7.4" fill="#475569">Metric ready in Google Form; real count reported in Round 2</text>
-
-  <text x="364" y="108" font-size="8" fill="#1E293B">Q8. Interest in an assumption-free brief &amp; Qs tool</text>
-  <rect x="364" y="113" width="320" height="13" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="372" y="122.5" font-size="7.4" fill="#475569">Metric ready in Google Form; real count reported in Round 2</text>
-</svg>
-
-    <div class="fig-cap"><strong>Chart 1.</strong> Verified PMI benchmarks (2014, 2018) alongside our scheduled pre-build survey metrics (collection prior to Round 2).</div>
-  </div>
-
-  <h3>Ready-to-run primary research plan (target: 30-40 survey replies, 5 interviews)</h3>
-  <p>We prepared a 2-minute Google Form for college alumni freelancers, local Kanpur web agencies, and developer groups, plus five 15-minute interviews. Under General Rule 17, we will only report real counts once collection wraps up before the Round 2 submission.</p>
-
+  <h3>Main Technical Decisions &amp; Engineering Trade-Offs (Verified in <code>docs/decisions.md</code>)</h3>
   <table class="tbl">
     <thead>
-      <tr><th style="width:52%;">Survey questions (Q1-Q9, multiple choice + scale)</th><th style="width:48%;">Interview questions (5 prompts, 15 min call)</th></tr>
+      <tr><th style="width:24%;">Technical Decision</th><th style="width:42%;">Choice Made in Code</th><th style="width:34%;">Why &amp; Measurable Outcome</th></tr>
     </thead>
     <tbody>
-      <tr>
-        <td>
-          1. Role: solo dev, designer, or small studio (2-5)?<br>
-          2. How often do client messages omit pages, features, or dates?<br>
-          3. Which detail is missing most often (scope, content, date, budget, done)?<br>
-          4. Out of your last 10 projects, how many had rework from early gaps?<br>
-          5. Roughly how many hours were lost per project to late clarification?<br>
-          6. How do you currently pin down words like "modern" or "ASAP"?<br>
-          7. Has an AI chat tool ever invented unstated assumptions in your brief?<br>
-          8. Would you use a no-login tool that locks gaps as "To be confirmed"?<br>
-          9. Main worry with AI brief tools: privacy, accuracy, or stiff tone?
-        </td>
-        <td>
-          1. Tell us about the last time an unclear message caused rework.<br>
-          2. Which exact phrase from a client meant something completely different to you?<br>
-          3. What must you confirm before writing code or quoting a fee?<br>
-          4. How many questions will a client actually answer in one reply?<br>
-          5. What proof would make you trust and copy an AI-assisted brief?<br><br>
-          <strong>Collection status:</strong> Interview script ready; verified findings and respondent quotes will be included in Round 2.
-        </td>
-      </tr>
+      <tr><td><strong>1. Decoupled Railway + Vercel Deployment</strong></td><td>Separated <code>backend/</code> (pure Node HTTP + <code>Response.json</code>) from <code>frontend/</code> (static Next.js 16) with wildcard CORS + CSP <code>connect-src</code> normalization &amp; fallback <code>/api/*</code> routes.</td><td>Avoids Vercel Hobby 10s serverless timeout on 25s LLM + SSE streams; enables zero-dependency <code>npm run build &amp;&amp; node dist/server.js</code> on Railway.</td></tr>
+      <tr><td><strong>2. Post-Verification SSE Streaming Gate</strong></td><td>Stream stage progress events (<code>guard</code> -&gt; <code>rules</code> -&gt; <code>llm</code> -&gt; <code>verify</code> -&gt; <code>gaps</code> -&gt; <code>brief</code>) and emit brief JSON only inside final <code>result</code> after <code>verifyQuotes</code> runs.</td><td>Eliminates the risk of flashing unverified or hallucinated LLM tokens before code downgrades them out of <strong>Confirmed</strong>.</td></tr>
+      <tr><td><strong>3. <code>generateText + Output.object</code></strong></td><td>Migrated off deprecated <code>generateObject</code> in Vercel AI SDK <code>7.1.1</code> to <code>generateText</code> with Zod <code>Output.object</code> schema validation and single JSON retry.</td><td>Zero build deprecation warnings; works uniformly across Google Gemini, OpenAI, and Anthropic via env config only.</td></tr>
+      <tr><td><strong>4. Structured Native Form Controls</strong></td><td>Built the 9-section brief editor, checklist, and question cards with native accessible inputs + Radix UI (<code>Tabs</code>, <code>Switch</code>, <code>HoverCard</code>, <code>Accordion</code>) instead of Tiptap rich text.</td><td>Guarantees unambiguous visual + ARIA isolation of <strong>To be confirmed</strong> slots, smaller client bundle, and clean A4 print CSS.</td></tr>
+      <tr><td><strong>5. Bundle Deferral &amp; Contrast Tuning</strong></td><td>Moved <code>motion/react</code> off initial landing route into dynamically loaded <code>AnalysisProgress</code> &amp; <code>ResultsWorkspace</code>; tuned light-mode accents to <code>#526077</code> and <code>#2856BD</code>.</td><td>Cut desktop TBT from <code>590 ms</code> -&gt; <strong><code>0 ms</code></strong> (Lighthouse Perf <code>73</code> -&gt; <strong><code>100</code></strong>) and achieved <strong>0 serious/critical WCAG 2.2 AA violations</strong> in Chromium axe audits.</td></tr>
+      <tr><td><strong>6. Phase 5 Rule Hardening</strong></td><td>Added span consolidation (<code>occurrenceCount</code>), contradiction downgrades across conflicting dates/budgets, prompt-injection XML escaping, and multi-deliverable warnings.</td><td>Prevented 40+ duplicate UI cards on repetitive specs and eliminated false <code>Confirmed</code> deadlines on conflicting date strings.</td></tr>
     </tbody>
   </table>
 </div>
 
-<!-- ==================== SECTION 2 & SECTION 3 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">02</span>
-  <h2 class="sec-title">Users Affected by the Problem</h2>
-</div>
-
-<p>BriefReady fits right at the pre-kickoff moment when a builder receives an inquiry in WhatsApp, email, Discord, or Upwork and before they open Figma, VS Code, or a project board. Three groups feel this problem most directly:</p>
-
-<ul>
-  <li>Solo freelance developers and designers work without project managers, so they either ask awkward scattershot questions or start building on assumptions and eat unpaid revisions later.</li>
-  <li>Small 2 to 5 person studios often have one founder talk to the client and pass rough notes to teammates, turning one person's guess into a build spec for everyone else.</li>
-  <li>Non-technical clients and student project teams benefit indirectly when messy ideas become 3 to 5 plain-English questions instead of surprise change requests halfway through.</li>
-</ul>
-
-<p>Because none of these users want to onboard a heavy workspace just to reply to one message, BriefReady skips login completely and runs inside a single browser tab.</p>
-
-<div class="sec-head">
-  <span class="sec-num">03</span>
-  <h2 class="sec-title">Proposed Solution</h2>
-</div>
-
-<p>BriefReady takes one pasted project request and shows two linked views side by side. On the left, the original message stays untouched with highlighted phrases. On the right, every extracted requirement, feature, constraint, date, and responsibility is sorted into <strong>Confirmed</strong>, <strong>Unclear</strong>, or <strong>Missing</strong>, followed by an editable brief, checklist, and copyable client questions.</p>
-
-<h3>What makes our approach different</h3>
-<p>Instead of writing a long prompt wrapper around ChatGPT, we focus on four concrete choices. First, our code checks every cited quote word-for-word against the pasted input before allowing a <strong>Confirmed</strong> label. Second, clicking any finding scrolls and highlights the exact source words in the left pane. Third, a transparent 0-100 Clarity Score pairs with a fixed list of vague words ("modern", "simple", "ASAP", "quickly") so subjective language never slips by as a spec. Fourth, client questions are capped and ranked by the delivery risk each missing answer creates.</p>
-
-<h3>Real decisions our team argued through</h3>
-<div class="grid-2" style="margin-bottom:5pt;">
-  <div class="box">
-    <h4>Why we dropped PDF/DOCX upload &amp; login</h4>
-    <p style="margin-bottom:0;">We first considered adding PDF uploads and user accounts so freelancers could save history. After checking PDF parser quirks and database privacy risks, we dropped both. Pasting plain text avoids messy formatting bugs, fits the problem statement, and lets anyone test the app in five seconds without signing up.</p>
+<!-- ==================== PAGE 4: APIs, AI MODELS, LIBRARIES & DATASETS ==================== -->
+<div class="page-break">
+  <div class="sec-head" style="margin-top:0;">
+    <span class="sec-num">04</span>
+    <h2 class="sec-title">Disclosures: APIs, AI Models, Datasets, Libraries &amp; External Services</h2>
   </div>
-  <div class="box">
-    <h4>Why we skipped Gmail/WhatsApp sync</h4>
-    <p style="margin-bottom:0;">We also discussed connecting Gmail or WhatsApp APIs to pull threads and auto-reply. We cut it because OAuth permissions slow down demos and auto-sending an AI draft to a real client is risky. Copying verified text into the tab you already have open is safer and faster.</p>
+
+  <p>Per competition Submission Integrity and General Rules 5–7 (full record in <code>DISCLOSURES.md</code>), every external API, model adapter, library, dataset, and AI coding assistant used across <code>backend/</code>, <code>frontend/</code>, and testing suites is listed explicitly below.</p>
+
+  <table class="tbl">
+    <thead>
+      <tr><th style="width:20%;">Category</th><th style="width:36%;">Exact Package / Service / Artifact</th><th style="width:14%;">Version / License</th><th style="width:30%;">Role in BriefReady</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>AI Models &amp; SDK</strong></td><td>Vercel AI SDK (<code>ai</code>), <code>@ai-sdk/google</code>, <code>@ai-sdk/openai</code>, <code>@ai-sdk/anthropic</code></td><td><code>7.1.1</code> / <code>4.0.x</code><br>Apache-2.0</td><td>Provider-agnostic structured JSON extraction. Configured actively with Google <strong><code>gemini-3.5-flash</code></strong> (supports <code>gpt-4o-mini</code> / <code>claude-haiku-4-5</code> via <code>LLM_PROVIDER</code>).</td></tr>
+      <tr><td><strong>Backend HTTP APIs</strong></td><td>Internal endpoints: <code>POST /api/analyze</code> (JSON &amp; SSE) and <code>GET /api/health</code></td><td>Custom (Node.js)</td><td>Dual-mode pipeline orchestration, config diagnostics (no key leakage), Upstash/in-memory rate headers, CORS preflight.</td></tr>
+      <tr><td><strong>Frontend Framework</strong></td><td>Next.js, React, React DOM, Tailwind CSS, <code>@tailwindcss/postcss</code></td><td><code>16.5.1</code> / <code>19.3.1</code> / <code>4.3.5</code> (MIT)</td><td>Static CDN App Router shell, CSS Grid layout, A4 <code>@media print</code> styles, Light/Dark themes, CSP headers.</td></tr>
+      <tr><td><strong>UI Primitives &amp; Motion</strong></td><td>Radix UI (<code>tabs</code>, <code>switch</code>, <code>hover-card</code>, <code>accordion</code>), <code>motion</code>, <code>lucide-react</code>, <code>clsx</code>, <code>tailwind-merge</code></td><td><code>1.2–1.4</code> / <code>15.0.2</code> / <code>1.89.0</code> (MIT / ISC)</td><td>Accessible keyboard-navigable workspace tabs, toggles, vague-term tooltips, FAQ accordion, icons, lazy animated results.</td></tr>
+      <tr><td><strong>Validation &amp; Limits</strong></td><td>Zod (<code>zod</code>), Upstash Rate Limit &amp; Redis (<code>@upstash/ratelimit</code>, <code>@upstash/redis</code>)</td><td><code>4.6.7</code> / <code>2.2.4</code> / <code>1.41.1</code> (MIT)</td><td>Runtime schema verification for API &amp; LLM outputs; <code>20 req/min/IP</code> sliding-window rate limiter with memory fallback.</td></tr>
+      <tr><td><strong>Datasets &amp; Lexicon</strong></td><td>Custom <code>backend/data/lexicon.json</code> (71 rules), <code>tests/fixtures/requests.ts</code> (10 cases), <code>frontend/lib/examples.ts</code> (3 samples)</td><td>Authored in-repo</td><td>100% synthetic/authored deterministic rules &amp; adversarial evaluation suite. Zero external datasets or scraped user data.</td></tr>
+      <tr><td><strong>Hosting &amp; Infra</strong></td><td>Railway (Backend Docker/Railpack Node &ge;22), Vercel (Frontend Next.js CDN), GitHub Actions CI</td><td>External Cloud</td><td>Separate deployable backend &amp; frontend environments plus automated CI running format, lint, typecheck, unit, and Playwright tests.</td></tr>
+      <tr><td><strong>Testing &amp; Tooling</strong></td><td>TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code>, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier, Husky</td><td>Apache-2.0 / MIT / MPL-2.0</td><td>Strict static checks (<code>noUncheckedIndexedAccess</code>, <code>exactOptionalPropertyTypes</code>), 40 unit/API tests, 5 Chromium E2E + WCAG 2.2 AA scans.</td></tr>
+      <tr><td><strong>Templates &amp; AI Assistance</strong></td><td>No external SaaS templates or boilerplate kits used. UI/code/docs assisted by Google Antigravity AI coding agent.</td><td>Disclosed per Rules 5–7</td><td>All components, backend modules, benchmarks, and docs written for BriefReady under direct human review &amp; test execution.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <h2 class="sec-title">Evaluation Benchmarks, Automated Audits &amp; Structured Feedback</h2>
   </div>
+
+  <p>In place of fabricated survey percentages, we report directly measured results from our 10-case adversarial benchmark (<code>docs/test-log.md</code>), automated accessibility/performance test suites, and concrete product iterations driven by live desktop &amp; mobile testing:</p>
+
+  <table class="tbl">
+    <thead>
+      <tr><th style="width:20%;">Fixture / Suite</th><th style="width:26%;">Baseline / Issue Observed</th><th style="width:32%;">Verified Post-Fix Behaviour</th><th style="width:22%;">Verification Source</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>03-very-long</strong> (~3.6k chars)</td><td>40 repeated mentions emitted 40 redundant finding cards.</td><td>Consolidated via <code>occurrenceCount</code> badge (<code>web portal x40</code>), capping noisy duplicates cleanly (<code>&le;20</code> cards).</td><td><code>ten-fixtures.test.ts</code></td></tr>
+      <tr><td><strong>04-non-english</strong> &amp; <strong>07-emoji</strong></td><td>Generic fallback warning or false parse risks on Hindi / emoji inputs.</td><td>Identifies exact script (<code>Hindi/Devanagari</code>) or zero-text warning while keeping all 10 decisions honestly Unconfirmed (<code>0/10</code>).</td><td><code>input-guard.ts</code></td></tr>
+      <tr><td><strong>06-injection</strong> &amp; <strong>10-code</strong></td><td>Raw rules matched numbers inside <code>fake quote</code> injection &amp; TS snippets.</td><td>Escapes <code>&lt;/project_request&gt;</code> delimiters and triggers explicit prompt-injection &amp; source-code verification warnings.</td><td><code>docs/test-log.md</code></td></tr>
+      <tr><td><strong>08-contradictory-deadlines</strong></td><td>Baseline falsely scored <code>1 of 10 confirmed</code> despite 3 conflicting dates + <code>ASAP</code>.</td><td>Deterministic contradiction downgrade sets conflicting timelines to <code>Unclear</code> (<code>0 of 10</code>) &amp; forces <strong>To be confirmed</strong>.</td><td><code>gap-checker.ts</code></td></tr>
+      <tr><td><strong>09-multiple-projects</strong></td><td>Bundled web + Android + dashboard scope under single <code>$4000</code> went unflagged.</td><td>Multi-deliverable warning prompts per-deliverable scope, priority, and budget confirmation before quoting.</td><td><code>gap-checker.ts</code></td></tr>
+      <tr><td><strong>Unit, API &amp; Railway CORS</strong></td><td>Full pipeline, error injection, rate limit &amp; Railway wildcard CORS checks.</td><td><strong>9 suites / 40 tests passed</strong> (including HTTP server <code>OPTIONS</code> preflight, <code>/api/health</code>, SSE, &amp; contract parity).</td><td><code>vitest run tests/unit</code></td></tr>
+      <tr><td><strong>E2E &amp; WCAG 2.2 AA Audit</strong></td><td>Light-mode accent links initially flagged <code>4.1:1</code> contrast; Playwright caught legacy <code>pages/</code> conflict.</td><td>Fixed palette contrast (<code>#2856BD</code> / <code>#526077</code>); <strong>5 / 5 Playwright tests passed</strong> across desktop, mobile (<code>390x844</code>), dark mode, print CSS with <strong>0 serious/critical axe violations</strong>.</td><td><code>@axe-core/playwright</code></td></tr>
+      <tr><td><strong>Lighthouse Audits</strong></td><td>Initial eager <code>motion/react</code> bundle caused <code>590 ms</code> desktop TBT (Perf <code>73</code>).</td><td>Deferred animations into lazy chunks + GPU CSS transitions -> <strong>Desktop: Perf 100 (0 ms TBT, 0.2 s LCP), A11y 100, SEO 100</strong>; <strong>Mobile: Perf 99, A11y 100</strong>.</td><td>Headless Chrome Lighthouse</td></tr>
+      <tr><td><strong>Real User Test Feedback</strong></td><td>Manual founder/mobile testing caught: Anthropic credit fail, losing answers after clarify Qs, missing history vault, mobile cross-origin <code>Failed to fetch</code>.</td><td>Added Gemini/OpenAI adapters, <code>[Follow-up Answers]</code> re-analysis loop, browser <strong>Previous Requests</strong> vault, split Railway/Vercel packages, dual-stack listening, and explicit network error banners.</td><td>Interactive testing log</td></tr>
+    </tbody>
+  </table>
 </div>
 
-<table class="tbl">
-  <thead>
-    <tr><th style="width:27%;">Capability</th><th style="width:25%;">BriefReady</th><th style="width:24%;">Generic ChatGPT Prompt</th><th style="width:24%;">Manual Review</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Blocks unstated guesses</td><td><strong>Yes.</strong> Code locks gaps as "To be confirmed"</td><td><strong>No.</strong> Usually invents pages and tech stack</td><td>Manual discipline only</td></tr>
-    <tr><td>Exact verbatim quotes</td><td><strong>Yes.</strong> Substring checked + clickable</td><td>Often paraphrases or changes words</td><td>Slow manual copy-paste</td></tr>
-    <tr><td>Flags vague terms</td><td><strong>Yes.</strong> Fixed lexicon + LLM context</td><td>Misses vague words like "clean"</td><td>Easy to skim past</td></tr>
-    <tr><td>Original text stays visible</td><td><strong>Yes.</strong> Pinned left beside findings</td><td>Scrolls up out of view in chat</td><td>Tab-switching between apps</td></tr>
-    <tr><td>Session-only privacy</td><td><strong>Yes.</strong> No DB + 1-click PII mask</td><td>Saved in consumer chat history</td><td>Local notes only</td></tr>
-  </tbody>
-</table>
+<!-- ==================== PAGE 5: CONTRIBUTIONS, LIMITATIONS & TEAM DETAILS ==================== -->
+<div class="page-break">
+  <div class="sec-head" style="margin-top:0;">
+    <span class="sec-num">06</span>
+    <h2 class="sec-title">Team Member Contributions, Honest Limitations &amp; Participant Details</h2>
+  </div>
 
-<h3>Worked example: "Build a modern website quickly"</h3>
-<div class="box" style="background: var(--bg); margin-bottom:5pt;">
-  <div class="grid-2">
-    <div>
-      <p style="margin-bottom:3pt;"><strong>Left pane (Original input | Clarity Score: 18/100):</strong></p>
-      <p class="mono" style="background:#FFF; border:1px solid var(--border); padding:4.5pt; margin-bottom:4pt;">"<span class="q-c">Build</span> a <span class="q-u">modern</span> <span class="q-c">website</span> <span class="q-u">quickly</span>."</p>
-      <p style="font-size:8.2pt; margin-bottom:2pt;"><span class="st st-c">Confirmed</span> Deliverable is a website (cites "Build ... website").</p>
-      <p style="font-size:8.2pt; margin-bottom:2pt;"><span class="st st-u">Unclear</span> Visual style undefined (cites "modern", lexicon hit).</p>
-      <p style="font-size:8.2pt; margin-bottom:2pt;"><span class="st st-u">Unclear</span> Timeline undefined (cites "quickly", lexicon hit).</p>
-      <p style="font-size:8.2pt; margin-bottom:0;"><span class="st st-m">Missing</span> Pages, core features, content owner, target date, and definition of done (absent from input).</p>
+  <p>Each member of Team <strong>UnfilteredEngineers</strong> (UIET, CSJM University, Kanpur — B.Tech CSE 2026) owned distinct engineering, verification, or QA deliverables throughout development and deployment:</p>
+
+  <table class="tbl">
+    <thead>
+      <tr><th style="width:21%;">Team Member</th><th style="width:19%;">Primary Role</th><th style="width:48%;">Concrete Modules &amp; Delivered Contributions</th><th style="width:12%;">Share</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Priyam Mishra</strong><br><span style="font-size:7.3pt; color:#526077;">Team Lead</span></td>
+        <td>Backend Architecture, Quote Gate &amp; Infra</td>
+        <td>Architected <code>backend/</code> standalone HTTP/SSE server (<code>server.ts</code>, <code>api/analyze.ts</code>, <code>api/health.ts</code>), deterministic <code>verifyQuotes</code> substring/offset verifier, <code>checkGaps</code> contradiction/bundle logic, Upstash/in-memory rate limiter, brief builder, and Railway configuration (<code>railway.json</code>).</td>
+        <td><strong>35%</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Ashish Kumar</strong></td>
+        <td>Frontend UI, A11y &amp; Cloud Deployment</td>
+        <td>Designed &amp; built the Surgy-inspired enterprise UI across <code>frontend/components/</code> (Sticky Nav, Hero Interactive Preview, 4-Tab Results Workspace, bidirectional highlight sync, Radix HoverCard/Accordion, Follow-up Answers UI, Previous Requests vault, A4 print CSS), contrast/Lighthouse tuning, Vercel configuration, and GitHub repo setup.</td>
+        <td><strong>30%</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Ayush Jaiswal</strong></td>
+        <td>AI Adapters, Lexicon &amp; Security Guards</td>
+        <td>Built multi-provider Vercel AI SDK extraction layer (<code>backend/llm/*</code> supporting Google Gemini, OpenAI, Anthropic), Zod schemas (<code>schemas/brief.ts</code>), curated 71-entry <code>lexicon.json</code> rule engine, client-side PII masking (<code>redact.ts</code>), input/injection/source-code guards, and deterministic <code>&lt;150 ms</code> fallback mode.</td>
+        <td><strong>20%</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Ayush Srivastava</strong></td>
+        <td>QA Automation, Benchmarks &amp; Docs</td>
+        <td>Created the 10-case adversarial fixture suite (<code>tests/fixtures/requests.ts</code>) and Vitest test coverage (<code>40</code> tests), authored Playwright E2E + <code>@axe-core/playwright</code> WCAG 2.2 AA accessibility specs, verified Before/After benchmarks (<code>docs/test-log.md</code>), and maintained <code>DISCLOSURES.md</code> &amp; architecture documentation.</td>
+        <td><strong>15%</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2" style="margin-top:6pt;">
+    <div class="box">
+      <h4>Honest Scope Boundaries &amp; Known Limitations</h4>
+      <ul style="font-size:8.1pt; margin-bottom:0;">
+        <li><strong>Single-message input focus:</strong> Analyses one pasted request (plus optional <code>[Follow-up Answers]</code> appended inside the Questions tab) rather than polling email/WhatsApp inboxes or parsing binary PDF/DOCX attachments.</li>
+        <li><strong>Rules-only language boundary:</strong> When no LLM key is configured, deterministic <code>lexicon.json</code> rules target English phrasing; non-English requests emit an explicit script diagnostic notice recommending LLM mode.</li>
+        <li><strong>External Railway activation:</strong> Live Vercel frontend is operational (<code>HTTP 200</code>); the separated Railway backend container requires final networking port verification on Railway before cross-origin requests succeed cleanly in production.</li>
+        <li><strong>Adversarial regex edge case:</strong> In offline <code>rules-only</code> mode, explicit numbers inside attacker decoy strings (<code>&ldquo;fake quote $50000&rdquo;</code>) still trigger regex extraction alongside an explicit prompt-injection warning banner until full LLM semantic filtering runs.</li>
+      </ul>
     </div>
-    <div>
-      <p style="margin-bottom:3pt;"><strong>Right pane (Editable brief &amp; copyable questions):</strong></p>
-      <table class="tbl" style="font-size:7.6pt; margin:0 0 4pt 0;">
-        <tr><td style="width:36%;"><strong>Deliverable</strong></td><td>Website ("Build ... website")</td></tr>
-        <tr><td><strong>Pages / Features</strong></td><td><span class="st st-m">To be confirmed</span></td></tr>
-        <tr><td><strong>Design / Deadline</strong></td><td><span class="st st-m">To be confirmed</span> (wrote "modern", "quickly")</td></tr>
-        <tr><td><strong>Content / Done</strong></td><td><span class="st st-m">To be confirmed</span></td></tr>
+
+    <div class="box">
+      <h4>Complete Submission &amp; Verification Record</h4>
+      <table class="tbl" style="margin:0;">
+        <tr><td style="width:36%;"><strong>Team Name</strong></td><td>UnfilteredEngineers (UIET, CSJM University, Kanpur)</td></tr>
+        <tr><td><strong>Repository</strong></td><td><code>https://github.com/Ashish42-droid/codeastra</code></td></tr>
+        <tr><td><strong>Frontend Live</strong></td><td><code>https://codeastra-zeta.vercel.app</code></td></tr>
+        <tr><td><strong>Backend Target</strong></td><td><code>https://codeastra-production.up.railway.app</code></td></tr>
+        <tr><td><strong>Static Checks</strong></td><td>Prettier, ESLint (<code>0</code> issues), <code>tsc</code> strict mode (<code>0</code> errors)</td></tr>
+        <tr><td><strong>Automated Tests</strong></td><td><code>40 / 40</code> Vitest unit/API/CORS + <code>5 / 5</code> Playwright &amp; axe A11y</td></tr>
+        <tr><td><strong>Performance</strong></td><td>Lighthouse Desktop <code>100</code> / Mobile <code>99</code>; Accessibility <code>100</code></td></tr>
       </table>
-      <p style="font-size:7.6pt; margin-bottom:2pt;"><strong>Checklist:</strong> [ ] Page list [ ] Key features [ ] Copy owner [ ] Target date [ ] Sign-off rule</p>
-      <p style="font-size:7.6pt; margin-bottom:0;"><strong>Copyable Questions:</strong> 1. [High] Which pages and actions (forms, payments) are needed? 2. [High] What target date does "quickly" mean? 3. [High] Who supplies text and images? 4. [Med] Share 2-3 "modern" reference sites. 5. [Med] What must work before final sign-off?</p>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== SECTION 4 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">04</span>
-  <h2 class="sec-title">Complete Product Workflow</h2>
-</div>
-
-<p>A user goes from raw client message to copy-ready reply in six steps inside one page. First, they paste one message (or load a sample) and check our privacy notice, clicking the optional PII mask toggle if client emails or phone numbers are inside. Clicking Analyse runs our rule list and model extraction, checks quotes, and opens the split review screen. Users click any finding to highlight its exact phrase on the left, edit brief fields or checklist items if they already confirmed something on a call, and copy either the brief or priority questions to send manually.</p>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 94" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 2: End-to-end user workflow">
-  <defs>
-    <marker id="arrWF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#253775"/>
-    </marker>
-  </defs>
-
-  <rect x="6" y="8" width="96" height="54" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="54" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#253775">1. Paste</text>
-  <text x="54" y="37" text-anchor="middle" font-size="7.4" fill="#334155">Drop one chat or</text>
-  <text x="54" y="48" text-anchor="middle" font-size="7.4" fill="#334155">email request</text>
-  <line x1="102" y1="35" x2="117" y2="35" stroke="#253775" stroke-width="1.2" marker-end="url(#arrWF)"/>
-
-  <rect x="120" y="8" width="102" height="54" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="171" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#253775">2. Check PII</text>
-  <text x="171" y="37" text-anchor="middle" font-size="7.4" fill="#334155">Read notice; click</text>
-  <text x="171" y="48" text-anchor="middle" font-size="7.4" fill="#334155">mask if needed</text>
-  <line x1="222" y1="35" x2="237" y2="35" stroke="#253775" stroke-width="1.2" marker-end="url(#arrWF)"/>
-
-  <rect x="240" y="8" width="98" height="54" rx="3" fill="#EEF2F8" stroke="#253775" stroke-width="1.3"/>
-  <text x="289" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#253775">3. Analyse</text>
-  <text x="289" y="37" text-anchor="middle" font-size="7.4" fill="#1E293B">Rules + LLM +</text>
-  <text x="289" y="48" text-anchor="middle" font-size="7.4" fill="#1E293B">quote check run</text>
-  <line x1="338" y1="35" x2="353" y2="35" stroke="#253775" stroke-width="1.2" marker-end="url(#arrWF)"/>
-
-  <rect x="356" y="8" width="106" height="54" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="409" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#253775">4. Inspect</text>
-  <text x="409" y="37" text-anchor="middle" font-size="7.4" fill="#334155">Click any finding to</text>
-  <text x="409" y="48" text-anchor="middle" font-size="7.4" fill="#334155">highlight source</text>
-  <line x1="462" y1="35" x2="477" y2="35" stroke="#253775" stroke-width="1.2" marker-end="url(#arrWF)"/>
-
-  <rect x="480" y="8" width="100" height="54" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="530" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#253775">5. Edit</text>
-  <text x="530" y="37" text-anchor="middle" font-size="7.4" fill="#334155">Tweak brief, check</text>
-  <text x="530" y="48" text-anchor="middle" font-size="7.4" fill="#334155">list, and Qs</text>
-  <line x1="580" y1="35" x2="595" y2="35" stroke="#253775" stroke-width="1.2" marker-end="url(#arrWF)"/>
-
-  <rect x="598" y="8" width="96" height="54" rx="3" fill="#253775"/>
-  <text x="646" y="24" text-anchor="middle" font-size="8.6" font-weight="700" fill="#FFFFFF">6. Copy</text>
-  <text x="646" y="37" text-anchor="middle" font-size="7.4" fill="#E2E8F0">Copy brief or Qs</text>
-  <text x="646" y="48" text-anchor="middle" font-size="7.4" fill="#E2E8F0">to email/chat</text>
-
-  <rect x="6" y="70" width="688" height="18" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="350" y="82" text-anchor="middle" font-size="7.6" fill="#475569">Human review required at steps 4-6: BriefReady never connects to your inbox and never sends messages on its own.</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 2.</strong> Six-step workflow from pasting one client message to copying a verified brief and client questions.</div>
-</div>
-
-<!-- ==================== SECTION 5 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">05</span>
-  <h2 class="sec-title">Main Features to Be Built</h2>
-</div>
-
-<p>Because we have a limited build window around college classes, we split features into strict <strong>MUST</strong>, <strong>SHOULD</strong>, and <strong>COULD</strong> buckets. Nothing from COULD gets touched until F1-F5 run end to end without crashing.</p>
-
-<table class="tbl">
-  <thead>
-    <tr><th style="width:11%;">Tier</th><th style="width:27%;">Feature</th><th style="width:47%;">What it does</th><th style="width:15%;">Target</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><strong>MUST</strong></td><td>F1. Single-paste split view</td><td>Input box (up to 8,000 chars), sample switcher, raw text pinned on the left.</td><td>Round 2</td></tr>
-    <tr><td><strong>MUST</strong></td><td>F2. Quote-verified labels</td><td>Extracts items as Confirmed, Unclear, or Missing; checks every quote verbatim.</td><td>Round 2</td></tr>
-    <tr><td><strong>MUST</strong></td><td>F3. Vague-word lexicon</td><td>Flags "modern", "simple", "ASAP", "quickly" and lists missing key decisions.</td><td>Round 2</td></tr>
-    <tr><td><strong>MUST</strong></td><td>F4. "To be confirmed" brief</td><td>Editable brief + checklist built only from Confirmed facts; locks gaps as TBC.</td><td>Round 2</td></tr>
-    <tr><td><strong>MUST</strong></td><td>F5. Priority Qs + copy</td><td>3-7 questions ranked High/Med/Low by risk with 1-click copy buttons.</td><td>Round 2</td></tr>
-    <tr><td><strong>SHOULD</strong></td><td>F6. Click-to-highlight sync</td><td>Clicking a finding scrolls and highlights the exact offset span in raw text.</td><td>R2 to R3</td></tr>
-    <tr><td><strong>SHOULD</strong></td><td>F7. PII mask + fallback</td><td>Client-side regex mask for emails/phones + local rule fallback on API fail.</td><td>Round 3</td></tr>
-    <tr><td><strong>SHOULD</strong></td><td>F8. Clarity Score &amp; A11y</td><td>0-100 readiness meter, keyboard navigation, and screen-reader status alerts.</td><td>Round 3</td></tr>
-    <tr><td><strong>COULD</strong></td><td>F9-F10. Export &amp; presets</td><td>Download brief as .md/.txt and add 3 domain samples (web, app, design).</td><td>Optional</td></tr>
-  </tbody>
-</table>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 184" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 5: Wireframes for main screen and editable brief view">
-  <!-- Wireframe A -->
-  <rect x="4" y="4" width="340" height="176" rx="3" fill="#FFFFFF" stroke="#475569"/>
-  <rect x="4" y="4" width="340" height="20" fill="#253775"/>
-  <text x="12" y="17" font-size="8.4" font-weight="700" fill="#FFFFFF">Screen A: Split Review View</text>
-  <text x="334" y="17" text-anchor="end" font-size="7.8" fill="#E2E8F0">Clarity: 18/100</text>
-
-  <rect x="10" y="29" width="328" height="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.6"/>
-  <text x="15" y="38.5" font-size="7" fill="#475569">Do not paste NDA/payment data  |  [ ] Mask PII   [ Analyse ]</text>
-
-  <rect x="10" y="48" width="142" height="125" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="16" y="60" font-size="7.8" font-weight="700" fill="#0F172A">Original message</text>
-  <text x="16" y="76" font-size="8" fill="#0F172A">"<tspan fill="#15803D" font-weight="700">Build</tspan> a <tspan fill="#B45309" font-weight="700">modern</tspan></text>
-  <text x="16" y="89" font-size="8" fill="#0F172A"><tspan fill="#15803D" font-weight="700">website</tspan> <tspan fill="#B45309" font-weight="700">quickly</tspan>."</text>
-  <line x1="16" y1="100" x2="146" y2="100" stroke="#CBD5E1"/>
-  <text x="16" y="113" font-size="7.3" font-weight="700" fill="#334155">Flagged vague words:</text>
-  <text x="16" y="126" font-size="7.2" fill="#B45309">- "modern" (style undefined)</text>
-  <text x="16" y="138" font-size="7.2" fill="#B45309">- "quickly" (no target date)</text>
-  <text x="16" y="160" font-size="6.8" fill="#64748B">Click right card to jump here</text>
-
-  <rect x="158" y="48" width="180" height="125" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <text x="164" y="60" font-size="7.8" font-weight="700" fill="#0F172A">Findings (All | C | U | M)</text>
-  <rect x="164" y="66" width="168" height="27" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="164" y="66" width="3" height="27" fill="#15803D"/>
-  <text x="172" y="77" font-size="7.3" font-weight="700" fill="#166534">Confirmed: Website build</text>
-  <text x="172" y="88" font-size="7" fill="#334155">Quote: "Build ... website"</text>
-
-  <rect x="164" y="97" width="168" height="27" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="164" y="97" width="3" height="27" fill="#B45309"/>
-  <text x="172" y="108" font-size="7.3" font-weight="700" fill="#92400E">Unclear: Style &amp; speed</text>
-  <text x="172" y="119" font-size="7" fill="#334155">Quotes: "modern", "quickly"</text>
-
-  <rect x="164" y="128" width="168" height="38" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="164" y="128" width="3" height="38" fill="#B91C1C"/>
-  <text x="172" y="139" font-size="7.3" font-weight="700" fill="#991B1B">Missing: Pages, features,</text>
-  <text x="172" y="149" font-size="7.1" fill="#334155">content owner, deadline, done</text>
-  <text x="172" y="160" font-size="6.9" fill="#475569">No quote in original text</text>
-
-  <!-- Wireframe B -->
-  <rect x="356" y="4" width="340" height="176" rx="3" fill="#FFFFFF" stroke="#475569"/>
-  <rect x="356" y="4" width="340" height="20" fill="#253775"/>
-  <text x="364" y="17" font-size="8.4" font-weight="700" fill="#FFFFFF">Screen B: Editable Brief &amp; Client Questions</text>
-
-  <rect x="362" y="29" width="328" height="72" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="368" y="40" font-size="7.8" font-weight="700" fill="#0F172A">Draft brief (editable)</text>
-  <rect x="634" y="32" width="50" height="12" rx="2" fill="#253775"/>
-  <text x="659" y="40.5" text-anchor="middle" font-size="6.8" font-weight="700" fill="#FFFFFF">Copy brief</text>
-  <text x="368" y="54" font-size="7.3" fill="#1E293B">Deliverable: <tspan fill="#15803D" font-weight="700">Website</tspan> ("Build ... website")</text>
-  <text x="368" y="66" font-size="7.3" fill="#1E293B">Pages: <tspan fill="#B91C1C" font-weight="700">To be confirmed</tspan>  |  Features: <tspan fill="#B91C1C" font-weight="700">To be confirmed</tspan></text>
-  <text x="368" y="78" font-size="7.3" fill="#1E293B">Content owner: <tspan fill="#B91C1C" font-weight="700">To be confirmed</tspan>  |  ETA: <tspan fill="#B45309" font-weight="700">To be confirmed</tspan></text>
-  <text x="368" y="92" font-size="7" fill="#475569">Checklist: [ ] Confirm pages  [ ] Confirm copy owner  [ ] Set date</text>
-
-  <rect x="362" y="106" width="328" height="67" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <text x="368" y="118" font-size="7.8" font-weight="700" fill="#0F172A">Suggested questions (ordered by risk)</text>
-  <rect x="626" y="109" width="58" height="12" rx="2" fill="#253775"/>
-  <text x="655" y="117.5" text-anchor="middle" font-size="6.8" font-weight="700" fill="#FFFFFF">Copy Qs</text>
-  <text x="368" y="132" font-size="7.2" fill="#0F172A">1. [High] Which pages and visitor actions do you need?</text>
-  <text x="368" y="144" font-size="7.2" fill="#0F172A">2. [High] What launch date does "quickly" mean?</text>
-  <text x="368" y="156" font-size="7.2" fill="#0F172A">3. [High] Who provides the text, logo, and images?</text>
-  <text x="368" y="168" font-size="7.2" fill="#475569">4. [Med] Share 2-3 sites that look "modern" to you.</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 5.</strong> Wireframes of Screen A (side-by-side raw text and cited findings) and Screen B (editable brief and priority questions).</div>
-</div>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 132" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 7: Impact vs Effort feature matrix">
-  <rect x="38" y="6" width="656" height="106" fill="#FFFFFF" stroke="#64748B"/>
-  <rect x="38" y="6" width="328" height="53" fill="#EEF2F8"/>
-  <line x1="366" y1="6" x2="366" y2="112" stroke="#64748B" stroke-dasharray="4,3"/>
-  <line x1="38" y1="59" x2="694" y2="59" stroke="#64748B" stroke-dasharray="4,3"/>
-
-  <text x="18" y="60" text-anchor="middle" transform="rotate(-90 18 60)" font-size="8.2" font-weight="700" fill="#253775">IMPACT</text>
-  <text x="366" y="126" text-anchor="middle" font-size="8.2" font-weight="700" fill="#253775">BUILD EFFORT (LOW &lt;- -&gt; HIGH)</text>
-
-  <text x="46" y="18" font-size="7.6" font-weight="700" fill="#253775">MUST (Round 2 Core)</text>
-  <text x="46" y="33" font-size="7.8" fill="#0F172A">[F1] Single-paste split UI</text>
-  <text x="46" y="48" font-size="7.8" fill="#0F172A">[F3] Vague-word lexicon</text>
-  <text x="206" y="30" font-size="7.8" fill="#0F172A">[F2] Quote verifier</text>
-  <text x="206" y="42" font-size="7.8" fill="#0F172A">[F4] "TBC" brief + checklist</text>
-  <text x="206" y="54" font-size="7.8" fill="#0F172A">[F5] Copyable priority Qs</text>
-
-  <text x="376" y="18" font-size="7.6" font-weight="700" fill="#334155">SHOULD (R2 -&gt; R3)</text>
-  <text x="376" y="31" font-size="7.8" fill="#0F172A">[F6] Click-quote highlight sync</text>
-  <text x="376" y="43" font-size="7.8" fill="#0F172A">[F7] Mask PII + local fallback</text>
-  <text x="376" y="55" font-size="7.8" fill="#0F172A">[F8] Clarity score + keyboard A11y</text>
-
-  <text x="46" y="72" font-size="7.6" font-weight="700" fill="#475569">COULD (If time left)</text>
-  <text x="46" y="88" font-size="7.8" fill="#334155">[F9] .md / .txt download</text>
-  <text x="46" y="102" font-size="7.8" fill="#334155">[F10] Extra sample messages</text>
-
-  <text x="376" y="72" font-size="7.6" font-weight="700" fill="#64748B">CUT ON PURPOSE</text>
-  <text x="376" y="88" font-size="7.8" fill="#475569">[X1] PDF/DOCX file upload &amp; login DB</text>
-  <text x="376" y="102" font-size="7.8" fill="#475569">[X2] Gmail/Slack sync &amp; price quotes</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 7.</strong> Impact vs. effort matrix keeping our Round 2 build locked on quick wins F1-F5.</div>
-</div>
-
-<!-- ==================== SECTION 6 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">06</span>
-  <h2 class="sec-title">Technology Stack (with Justification) &amp; Architecture</h2>
-</div>
-
-<p>We chose <strong>Next.js (App Router) with React, TypeScript, and Tailwind CSS</strong> because two of us already used React in semester projects and want frontend and backend validation to share one set of TypeScript types. Running a Next.js API route (<code>/api/analyze</code>) on Vercel avoids CORS errors, keeps API keys off the browser, and saves us from managing a separate Express or Python server. We picked stateless React state with zero database so client messages vanish when the tab closes. For extraction, we pair a <strong>TypeScript vague-term lexicon</strong> with a <strong>stateless LLM API returning strict JSON Schema</strong> validated by Zod. We are not sure yet whether Gemini Flash or GPT-4o-mini produces fewer paraphrased quotes on messy Indian-English client texts, so we will test both models on 25 sample requests once the build window opens.</p>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 156" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 3: System architecture">
-  <defs>
-    <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#253775"/>
-    </marker>
-  </defs>
-
-  <!-- Browser Box -->
-  <rect x="4" y="6" width="194" height="120" rx="3" fill="#FFFFFF" stroke="#475569"/>
-  <text x="101" y="20" text-anchor="middle" font-size="8.4" font-weight="700" fill="#253775">Browser (React + TS)</text>
-  <rect x="12" y="28" width="178" height="24" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="101" y="43" text-anchor="middle" font-size="7.6" fill="#0F172A">Paste box + optional PII mask</text>
-  <rect x="12" y="58" width="178" height="24" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="101" y="73" text-anchor="middle" font-size="7.6" fill="#0F172A">Split highlight + editable brief</text>
-  <rect x="12" y="88" width="178" height="28" rx="2" fill="#EEF2F8" stroke="#94A3B8"/>
-  <text x="101" y="105" text-anchor="middle" font-size="7.4" font-weight="600" fill="#253775">Tab state only (no database)</text>
-
-  <line x1="198" y1="44" x2="228" y2="44" stroke="#253775" stroke-width="1.3" marker-end="url(#arrA)"/>
-  <text x="213" y="39" text-anchor="middle" font-size="6.8" fill="#253775">POST</text>
-  <line x1="228" y1="88" x2="198" y2="88" stroke="#253775" stroke-width="1.3" marker-end="url(#arrA)"/>
-  <text x="213" y="83" text-anchor="middle" font-size="6.8" fill="#253775">JSON</text>
-
-  <!-- API Route -->
-  <rect x="231" y="6" width="154" height="120" rx="3" fill="#FFFFFF" stroke="#475569"/>
-  <text x="308" y="20" text-anchor="middle" font-size="8.4" font-weight="700" fill="#253775">Next.js /api/analyze</text>
-  <rect x="239" y="28" width="138" height="26" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="308" y="44" text-anchor="middle" font-size="7.5" fill="#0F172A">8k char cap + rate limit</text>
-  <rect x="239" y="60" width="138" height="26" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="308" y="76" text-anchor="middle" font-size="7.5" fill="#0F172A">8s timeout + Zod check</text>
-  <rect x="239" y="92" width="138" height="26" rx="2" fill="#F1F5F9" stroke="#64748B"/>
-  <text x="308" y="108" text-anchor="middle" font-size="7.4" font-weight="600" fill="#0F172A">Brief builder (locks "TBC")</text>
-
-  <line x1="385" y1="42" x2="413" y2="34" stroke="#253775" stroke-width="1.2" marker-end="url(#arrA)"/>
-  <line x1="385" y1="54" x2="413" y2="66" stroke="#253775" stroke-width="1.2" marker-end="url(#arrA)"/>
-  <line x1="413" y1="104" x2="385" y2="104" stroke="#253775" stroke-width="1.2" marker-end="url(#arrA)"/>
-
-  <!-- Analysis Core -->
-  <rect x="416" y="6" width="280" height="120" rx="3" fill="#F8FAFC" stroke="#253775" stroke-width="1.2"/>
-  <text x="556" y="20" text-anchor="middle" font-size="8.4" font-weight="700" fill="#253775">Analysis &amp; Verification Core</text>
-
-  <rect x="424" y="27" width="126" height="32" rx="2" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="487" y="41" text-anchor="middle" font-size="7.6" font-weight="600" fill="#0F172A">Rule Engine (TS)</text>
-  <text x="487" y="52" text-anchor="middle" font-size="6.9" fill="#475569">Lexicon + 6 brief slots</text>
-
-  <rect x="558" y="27" width="130" height="32" rx="2" fill="#EEF2F8" stroke="#253775"/>
-  <text x="623" y="41" text-anchor="middle" font-size="7.6" font-weight="600" fill="#253775">LLM API (Stateless)</text>
-  <text x="623" y="52" text-anchor="middle" font-size="6.9" fill="#334155">Strict JSON Schema</text>
-
-  <rect x="424" y="67" width="264" height="26" rx="2" fill="#FFFFFF" stroke="#253775" stroke-width="1.2"/>
-  <text x="556" y="83" text-anchor="middle" font-size="7.6" font-weight="700" fill="#253775">Quote Gate: exact substring check + offset index</text>
-
-  <rect x="424" y="99" width="264" height="20" rx="2" fill="#FFFFFF" stroke="#64748B" stroke-dasharray="3,2"/>
-  <text x="556" y="112" text-anchor="middle" font-size="7.2" fill="#334155">Fallback: if LLM times out, return rule-only scan + notice</text>
-
-  <rect x="4" y="132" width="692" height="19" rx="2" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="350" y="144.5" text-anchor="middle" font-size="7.5" fill="#334155">No database writes  |  API keys only on server  |  Zero-retention API setting (no training)</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 3.</strong> System architecture showing stateless API routing, dual rule/LLM extraction, and session-only browser memory.</div>
-</div>
-
-<h3>6.2 The hardest technical problem: stopping silent assumptions</h3>
-<p>Language models try to be helpful, so even with careful prompts they sometimes tweak quotes ("ASAP" turns into "urgent delivery") or fill missing fields ("5-page business site"). Our code solves this with four checks after the model responds. First, strict JSON Schema forces every claim to carry an <code>exact_quote</code> string. Second, a deterministic <strong>Quote Gate</strong> checks whether that exact phrase exists in the pasted text (exact match first, whitespace-normalized match second) and saves character offsets; any unverified claim is downgraded out of <strong>Confirmed</strong>. Third, any quote hitting our vague-word lexicon is forced to <strong>Unclear</strong>. Fourth, a deterministic audit checks six mandatory brief slots (deliverable, pages, features, content owner, deadline, done criteria) so unmentioned slots always stay <strong>Missing</strong> and render <strong>To be confirmed</strong>.</p>
-
-<p><strong>Fallback when the LLM fails:</strong> If the API times out (8s cap) or returns bad JSON after one retry, the server runs our local TypeScript rule engine alone, flagging vague words, regex dates/numbers, and missing slots in under 150 ms with a clear banner telling the user AI extraction is offline.</p>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 132" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 4: Request pipeline and status label decision gates">
-  <defs>
-    <marker id="arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-    </marker>
-  </defs>
-
-  <rect x="4" y="10" width="106" height="48" rx="3" fill="#F8FAFC" stroke="#64748B"/>
-  <text x="57" y="28" text-anchor="middle" font-size="8" font-weight="700" fill="#0F172A">1. Lexicon scan</text>
-  <text x="57" y="41" text-anchor="middle" font-size="7.1" fill="#475569">Flag "modern", "ASAP"</text>
-  <line x1="110" y1="34" x2="128" y2="34" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-
-  <rect x="131" y="10" width="114" height="48" rx="3" fill="#EEF2F8" stroke="#253775"/>
-  <text x="188" y="28" text-anchor="middle" font-size="8" font-weight="700" fill="#253775">2. JSON extract</text>
-  <text x="188" y="41" text-anchor="middle" font-size="7.1" fill="#334155">Claims + exact_quote</text>
-  <line x1="245" y1="34" x2="263" y2="34" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-
-  <rect x="266" y="10" width="134" height="48" rx="3" fill="#FFFFFF" stroke="#253775" stroke-width="1.3"/>
-  <text x="333" y="26" text-anchor="middle" font-size="8" font-weight="700" fill="#253775">3. Quote in input?</text>
-  <text x="333" y="39" text-anchor="middle" font-size="7" fill="#334155">Exact substring check</text>
-  <text x="333" y="50" text-anchor="middle" font-size="6.9" fill="#475569">(or whitespace-norm)</text>
-
-  <!-- Fail branch -->
-  <line x1="333" y1="58" x2="333" y2="82" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-  <text x="339" y="74" font-size="6.9" fill="#475569">No match</text>
-  <rect x="262" y="85" width="144" height="36" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="262" y="85" width="3.5" height="36" fill="#B45309"/>
-  <text x="335" y="100" text-anchor="middle" font-size="7.6" font-weight="700" fill="#92400E">Downgrade / Drop</text>
-  <text x="335" y="112" text-anchor="middle" font-size="6.9" fill="#334155">Blocked from Confirmed</text>
-
-  <!-- Pass branch -->
-  <line x1="400" y1="34" x2="424" y2="34" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-  <text x="412" y="27" text-anchor="middle" font-size="6.9" fill="#334155">Yes</text>
-
-  <rect x="427" y="10" width="128" height="48" rx="3" fill="#FFFFFF" stroke="#253775" stroke-width="1.3"/>
-  <text x="491" y="26" text-anchor="middle" font-size="8" font-weight="700" fill="#253775">4. Concrete vs vague?</text>
-  <text x="491" y="39" text-anchor="middle" font-size="7" fill="#334155">Check lexicon hit or</text>
-  <text x="491" y="50" text-anchor="middle" font-size="7" fill="#334155">missing numbers/dates</text>
-
-  <!-- Outputs -->
-  <line x1="555" y1="24" x2="579" y2="24" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-  <rect x="582" y="8" width="112" height="30" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="582" y="8" width="3.5" height="30" fill="#15803D"/>
-  <text x="640" y="22" text-anchor="middle" font-size="7.9" font-weight="700" fill="#166534">Confirmed</text>
-  <text x="640" y="33" text-anchor="middle" font-size="6.8" fill="#334155">Fills brief + quote</text>
-
-  <line x1="555" y1="48" x2="579" y2="60" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-  <rect x="582" y="46" width="112" height="34" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="582" y="46" width="3.5" height="34" fill="#B45309"/>
-  <text x="640" y="61" text-anchor="middle" font-size="7.9" font-weight="700" fill="#92400E">Unclear</text>
-  <text x="640" y="72" text-anchor="middle" font-size="6.8" fill="#334155">"TBC" + quote + Q</text>
-
-  <!-- Slot diff -->
-  <rect x="4" y="85" width="224" height="36" rx="3" fill="#F8FAFC" stroke="#64748B"/>
-  <text x="116" y="100" text-anchor="middle" font-size="7.8" font-weight="700" fill="#0F172A">5. Required brief slot diff</text>
-  <text x="116" y="112" text-anchor="middle" font-size="6.9" fill="#475569">Pages, features, content, date, done</text>
-
-  <path d="M 116 121 L 116 128 L 638 128 L 638 119" fill="none" stroke="#334155" stroke-width="1.2" marker-end="url(#arrP)"/>
-  <rect x="582" y="87" width="112" height="31" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <rect x="582" y="87" width="3.5" height="31" fill="#B91C1C"/>
-  <text x="640" y="101" text-anchor="middle" font-size="7.9" font-weight="700" fill="#991B1B">Missing</text>
-  <text x="640" y="112" text-anchor="middle" font-size="6.8" fill="#334155">No quote + "TBC" + Q</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 4.</strong> Request pipeline showing exact code gates that assign or downgrade Confirmed, Unclear, and Missing labels.</div>
-</div>
-
-<!-- ==================== DEDICATED PAGE: AI WORKFLOW ==================== -->
-<div class="page-break">
-  <div class="sec-head" style="margin-top:0;">
-    <span class="sec-num">6.3</span>
-    <h2 class="sec-title">End-to-End AI Workflow (Prompt, Guardrails &amp; Fallback)</h2>
-  </div>
-
-  <p>Most teams send raw text to a language model and print whatever reply comes back. In BriefReady, the model is just one step inside a seven-stage pipeline on <code>/api/analyze</code>. TypeScript code controls what enters the prompt, checks the JSON structure coming back, and verifies every cited quote before anything reaches the user's screen.</p>
-
-  <div class="fig fig-ai">
-    
-<svg viewBox="0 0 700 184" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 4B: Seven-stage AI extraction and verification workflow">
-  <defs>
-    <marker id="arrAI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#253775"/>
-    </marker>
-    <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-    </marker>
-  </defs>
-
-  <!-- Row 1: Browser -> Lexicon -> Prompt+LLM -> Zod Guard -->
-  <rect x="6" y="10" width="146" height="52" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="79" y="25" text-anchor="middle" font-size="8.2" font-weight="700" fill="#253775">1. Browser Pre-Flight</text>
-  <text x="79" y="38" text-anchor="middle" font-size="7.2" fill="#334155">8,000 char cap</text>
-  <text x="79" y="50" text-anchor="middle" font-size="7.2" fill="#334155">Optional regex PII mask</text>
-  <line x1="152" y1="36" x2="174" y2="36" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-
-  <rect x="177" y="10" width="154" height="52" rx="3" fill="#F8FAFC" stroke="#64748B"/>
-  <text x="254" y="25" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0F172A">2. Rule Lexicon Pre-Scan</text>
-  <text x="254" y="38" text-anchor="middle" font-size="7.2" fill="#334155">Match 40+ vague terms</text>
-  <text x="254" y="50" text-anchor="middle" font-size="7.2" fill="#334155">Extract dates &amp; counts</text>
-  <line x1="331" y1="36" x2="353" y2="36" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-
-  <rect x="356" y="10" width="160" height="52" rx="3" fill="#EEF2F8" stroke="#253775" stroke-width="1.2"/>
-  <text x="436" y="25" text-anchor="middle" font-size="8.2" font-weight="700" fill="#253775">3. LLM JSON Call</text>
-  <text x="436" y="38" text-anchor="middle" font-size="7.2" fill="#1E293B">Temp 0.0-0.1, strict schema</text>
-  <text x="436" y="50" text-anchor="middle" font-size="7.2" fill="#1E293B">Zero-retention API endpoint</text>
-  <line x1="516" y1="36" x2="538" y2="36" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-
-  <rect x="541" y="10" width="152" height="52" rx="3" fill="#FFFFFF" stroke="#253775" stroke-width="1.2"/>
-  <text x="617" y="25" text-anchor="middle" font-size="8.2" font-weight="700" fill="#253775">4. Zod &amp; Retry Guard</text>
-  <text x="617" y="38" text-anchor="middle" font-size="7.2" fill="#334155">Parse JSON schema</text>
-  <text x="617" y="50" text-anchor="middle" font-size="7.2" fill="#334155">8s budget, max 1 retry</text>
-
-  <!-- Pass down from Step 4 to Step 5 -->
-  <path d="M 617 62 L 617 101 L 520 101" fill="none" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-  <text x="623" y="85" font-size="7" font-weight="600" fill="#253775">Valid JSON</text>
-
-  <!-- Timeout/Fail branch routed cleanly through gap x=528 to Fallback -->
-  <path d="M 436 62 L 436 69 L 528 69 L 528 162 L 520 162" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arrGray)"/>
-  <text x="533" y="139" font-size="6.8" fill="#475569">If API fails/times out</text>
-
-  <!-- Row 2 (Right to Left flow: 5 Quote Gate -> 6 Label/Slot Rules -> 7 Brief & Qs Output) -->
-  <rect x="356" y="76" width="160" height="50" rx="3" fill="#FFFFFF" stroke="#253775" stroke-width="1.3"/>
-  <text x="436" y="91" text-anchor="middle" font-size="8.2" font-weight="700" fill="#253775">5. Verbatim Quote Gate</text>
-  <text x="436" y="104" text-anchor="middle" font-size="7.1" fill="#334155">Check exact_quote in input</text>
-  <text x="436" y="116" text-anchor="middle" font-size="7.1" fill="#334155">Compute start/end char offsets</text>
-  <line x1="356" y1="101" x2="334" y2="101" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-
-  <rect x="177" y="76" width="154" height="50" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <text x="254" y="91" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0F172A">6. Override &amp; Slot Diff</text>
-  <text x="254" y="104" text-anchor="middle" font-size="7.1" fill="#334155">No quote or vague -&gt; Unclear</text>
-  <text x="254" y="116" text-anchor="middle" font-size="7.1" fill="#334155">6 absent slots -&gt; Missing</text>
-  <line x1="177" y1="101" x2="155" y2="101" stroke="#253775" stroke-width="1.2" marker-end="url(#arrAI)"/>
-
-  <rect x="6" y="76" width="146" height="50" rx="3" fill="#253775"/>
-  <text x="79" y="91" text-anchor="middle" font-size="8.2" font-weight="700" fill="#FFFFFF">7. Brief &amp; Qs Output</text>
-  <text x="79" y="104" text-anchor="middle" font-size="7.1" fill="#E2E8F0">Confirmed fills brief; rest TBC</text>
-  <text x="79" y="116" text-anchor="middle" font-size="7.1" fill="#E2E8F0">Clarity Score + Priority Qs</text>
-
-  <!-- Fallback Bar -->
-  <rect x="177" y="148" width="339" height="28" rx="3" fill="#F8FAFC" stroke="#64748B" stroke-dasharray="4,2"/>
-  <text x="346" y="160" text-anchor="middle" font-size="7.7" font-weight="700" fill="#0F172A">4B. Deterministic Local Fallback (&lt;150 ms)</text>
-  <text x="346" y="171" text-anchor="middle" font-size="7" fill="#475569">Serves lexicon flags + 6 missing slots + starter Qs with offline notice</text>
-  <path d="M 177 162 L 79 162 L 79 129" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arrGray)"/>
-</svg>
-
-    <div class="fig-cap"><strong>Figure 4B.</strong> Seven-stage AI workflow showing rule pre-scanning, JSON validation, verbatim quote verification, and deterministic fallback.</div>
-  </div>
-
-  <div class="grid-2" style="margin-bottom:5pt;">
-    <div class="box">
-      <h4>What our system prompt tells the model</h4>
-      <p style="font-size:8.3pt; margin-bottom:3pt;">The prompt sets temperature to 0.0-0.1 and enforces three strict rules: never guess missing pages, dates, or content owners; copy <code>exact_quote</code> character-for-character from the input (or return <code>null</code>); and keep notes under 15 words.</p>
-      <p style="font-size:8.3pt; margin-bottom:0;">We are still testing Gemini Flash against GPT-4o-mini on 25 sample client messages to see which follows exact quoting rules better once coding begins.</p>
-    </div>
-    <div class="box">
-      <h4>Sample verified JSON payload ("Build a modern website quickly")</h4>
-      <pre class="mono" style="background:#F8FAFC; border:1px solid #E2E8F0; padding:4.5pt; margin:0; font-size:6.8pt; line-height:1.32; white-space:pre;">{
-  "clarity_score": 18,
-  "items": [
-    { "label": "Confirmed", "topic": "Deliverable", "quote": "website", "offsets": [15, 22] },
-    { "label": "Unclear",   "topic": "Style",       "quote": "modern",  "lexicon_hit": true },
-    { "label": "Unclear",   "topic": "Timeline",    "quote": "quickly", "lexicon_hit": true },
-    { "label": "Missing",   "topic": "Pages / Content / Done", "quote": null }
-  ],
-  "brief_unresolved_fields": "To be confirmed"
-}</pre>
     </div>
   </div>
 
-  <h3>Stage responsibilities and failure isolation</h3>
-  <table class="tbl">
-    <thead>
-      <tr><th style="width:22%;">Pipeline Stage</th><th style="width:18%;">Runs On</th><th style="width:34%;">What happens here</th><th style="width:26%;">If something goes wrong</th></tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>1. Pre-Flight &amp; PII Mask</strong></td><td>Browser (React)</td><td>Enforces 8,000-char limit and optionally masks emails, phones, URLs, and currency before transit.</td><td>Oversize text is blocked locally before any API call is sent.</td></tr>
-      <tr><td><strong>2-3. Lexicon + Model Call</strong></td><td>Server + LLM API</td><td>Scans 40+ vague words locally, then calls the zero-retention LLM endpoint with a strict JSON schema.</td><td>8s timeout and max 1 repair retry prevent hanging spinners.</td></tr>
-      <tr><td><strong>4-6. Quote &amp; Slot Gates</strong></td><td>Server (TypeScript)</td><td>Verifies every quote exists verbatim in raw input, flags vague hits, and checks 6 required brief slots.</td><td>Ungrounded quotes drop out of Confirmed; absent slots lock TBC.</td></tr>
-      <tr><td><strong>4B &amp; 7. Fallback &amp; Assembly</strong></td><td>Server -&gt; Browser</td><td>Builds the editable brief, checklist, and risk-ranked client questions strictly from verified items.</td><td>On API outage, local rule fallback runs in &lt;150 ms with banner.</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<div class="page-break" style="height:0; margin:0; padding:0;"></div>
-<h3 style="margin-top:0;">6.4 Responsible Design (Privacy, Security, Human Oversight, Accessibility, Limits)</h3>
-<div class="grid-2">
-  <div class="box">
-    <h4>Privacy &amp; Security</h4>
-    <p style="margin-bottom:3pt;">Pasted requests stay in browser tab state only and are never saved to a database or analytics logs. Server calls will use zero-training API settings, and a banner warns users not to paste NDA secrets, passwords, or payment info, backed by a 1-click browser PII mask for emails, phones, URLs, and currency amounts.</p>
-    <p style="margin-bottom:0;">To stay secure, inputs are capped at 8,000 characters, API keys remain server-only, per-IP rate limiting stops quota abuse, and pasted text renders as plain React text nodes (never <code>dangerouslySetInnerHTML</code>) to block XSS.</p>
-  </div>
-  <div class="box">
-    <h4>Human Oversight, Accessibility &amp; Honest Limits</h4>
-    <p style="margin-bottom:3pt;">BriefReady never auto-sends anything to a client; users edit every brief slot, toggle checklist items, and review questions beside the raw text. For WCAG 2.1 AA, statuses always pair text labels with colour, meet 4.5:1 contrast, support keyboard tab/Enter highlight sync, and announce updates via <code>aria-live</code>.</p>
-    <p style="margin-bottom:0;"><strong>Honest limits:</strong> BriefReady reads one pasted message at a time (ignoring earlier threads or attachments), targets English requests first, and is not a legal contract or price estimator.</p>
+  <div class="box-tint" style="margin-top:8pt;">
+    <h4>Integrity Attestation</h4>
+    <p style="margin-bottom:0;">All metrics, test counts, Lighthouse scores, benchmark outcomes, and live endpoint statuses in this document reflect direct observed command and test outputs from the repository as of commit history on <code>main</code>. No unverified client claims, unmeasured real-world impact percentages, or synthetic survey counts have been fabricated.</p>
   </div>
 </div>
-
-<!-- ==================== SECTION 7 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">07</span>
-  <h2 class="sec-title">Responsibilities of Each Team Member</h2>
-</div>
-
-<p>Each member owns a clear vertical slice so everyone writes testable code or research artifacts and can explain their part live to judges. We already agreed on the broad module owners below, though we are not sure yet whether Ashish Kumar or Ayush Srivastava will lead the accessibility script check in Round 3.</p>
-
-<table class="tbl">
-  <thead>
-    <tr><th style="width:24%;">Member</th><th style="width:20%;">Role</th><th style="width:56%;">Owned modules &amp; judge demo part</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><strong>Priyam Mishra</strong> (Lead)</td><td>API &amp; Quote Gate</td><td>Next.js setup, <code>/api/analyze</code>, rate limit, Quote Gate, TBC brief builder, Vercel deploy.</td></tr>
-    <tr><td><strong>Ashish Kumar</strong></td><td>Frontend &amp; A11y</td><td>Split-pane UI, click-to-highlight offsets, brief editor, copy buttons, keyboard/contrast check.</td></tr>
-    <tr><td><strong>Ayush Jaiswal</strong></td><td>LLM &amp; Rule Engine</td><td>JSON Schema, Zod validation, 40+ vague-word lexicon, Clarity Score, PII mask, local fallback.</td></tr>
-    <tr><td><strong>Ayush Srivastava</strong></td><td>Research &amp; QA</td><td>Pre-build survey/interviews, 25-case benchmark sheet, timed UAT runs, final disclosures.</td></tr>
-  </tbody>
-</table>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 108" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chart 2: Planned effort allocation per team member">
-  <rect x="4" y="4" width="692" height="20" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <rect x="14" y="9" width="10" height="9" fill="#253775"/><text x="29" y="17" font-size="7.8" fill="#0F172A">API &amp; Verification</text>
-  <rect x="144" y="9" width="10" height="9" fill="#4F66A3"/><text x="159" y="17" font-size="7.8" fill="#0F172A">Frontend &amp; A11y</text>
-  <rect x="278" y="9" width="10" height="9" fill="#64748B"/><text x="293" y="17" font-size="7.8" fill="#0F172A">LLM Schema &amp; Lexicon</text>
-  <rect x="442" y="9" width="10" height="9" fill="#94A3B8"/><text x="457" y="17" font-size="7.8" fill="#0F172A">Research, QA &amp; Docs</text>
-
-  <text x="6" y="42" font-size="8.0" font-weight="700" fill="#0F172A">Priyam Mishra (Lead)</text>
-  <rect x="178" y="31" width="240" height="14" fill="#253775"/><text x="298" y="41" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">50%</text>
-  <rect x="418" y="31" width="72" height="14" fill="#4F66A3"/><text x="454" y="41" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">15%</text>
-  <rect x="490" y="31" width="96" height="14" fill="#64748B"/><text x="538" y="41" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">20%</text>
-  <rect x="586" y="31" width="72" height="14" fill="#94A3B8"/><text x="622" y="41" text-anchor="middle" font-size="7.2" font-weight="700" fill="#0F172A">15%</text>
-
-  <text x="6" y="61" font-size="8.0" fill="#0F172A">Ashish Kumar (Frontend)</text>
-  <rect x="178" y="50" width="48" height="14" fill="#253775"/><text x="202" y="60" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">10%</text>
-  <rect x="226" y="50" width="336" height="14" fill="#4F66A3"/><text x="394" y="60" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">70%</text>
-  <rect x="562" y="50" width="24" height="14" fill="#64748B"/>
-  <rect x="586" y="50" width="72" height="14" fill="#94A3B8"/><text x="622" y="60" text-anchor="middle" font-size="7.2" font-weight="700" fill="#0F172A">15%</text>
-
-  <text x="6" y="80" font-size="8.0" fill="#0F172A">Ayush Jaiswal (AI/Rules)</text>
-  <rect x="178" y="69" width="96" height="14" fill="#253775"/><text x="226" y="79" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">20%</text>
-  <rect x="274" y="69" width="24" height="14" fill="#4F66A3"/>
-  <rect x="298" y="69" width="312" height="14" fill="#64748B"/><text x="454" y="79" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">65%</text>
-  <rect x="610" y="69" width="48" height="14" fill="#94A3B8"/><text x="634" y="79" text-anchor="middle" font-size="7.2" font-weight="700" fill="#0F172A">10%</text>
-
-  <text x="6" y="99" font-size="8.0" fill="#0F172A">Ayush Srivastava (QA/Docs)</text>
-  <rect x="178" y="88" width="48" height="14" fill="#253775"/><text x="202" y="98" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">10%</text>
-  <rect x="226" y="88" width="96" height="14" fill="#4F66A3"/><text x="274" y="98" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">20%</text>
-  <rect x="322" y="88" width="48" height="14" fill="#64748B"/><text x="346" y="98" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFF">10%</text>
-  <rect x="370" y="88" width="288" height="14" fill="#94A3B8"/><text x="514" y="98" text-anchor="middle" font-size="7.2" font-weight="700" fill="#0F172A">60%</text>
-</svg>
-
-  <div class="fig-cap"><strong>Chart 2.</strong> Planned effort split across engineering, testing, and research (to be verified by Git commit logs in Rounds 2-3).</div>
-</div>
-
-<!-- ==================== SECTION 8 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">08</span>
-  <h2 class="sec-title">Development Plan Across Rounds 1, 2 and 3</h2>
-</div>
-
-<p>Per General Rules 1 and 2, zero code gets written before the official build window starts. Pre-window time covers only this plan and our user survey/interviews. In Round 2 we deliver the deployed MVP (F1-F5 plus initial F6), public Git repo, architecture notes, baseline 25-case accuracy test, UAT feedback, and contribution breakdown. In Round 3 we finish hardening, verify our three named improvements below, publish accessibility and fault-test logs, and list every library, model, template, and AI tool used.</p>
-
-<div class="fig">
-  
-<svg viewBox="0 0 700 144" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 6: Gantt timeline across Rounds 1, 2, and 3">
-  <rect x="4" y="4" width="692" height="136" rx="3" fill="#FFFFFF" stroke="#64748B"/>
-  <rect x="4" y="4" width="692" height="22" fill="#253775"/>
-  <text x="12" y="18" font-size="8" font-weight="700" fill="#FFFFFF">Task &amp; Owner</text>
-  <text x="270" y="18" text-anchor="middle" font-size="7.8" font-weight="700" fill="#FFFFFF">R1 Pre-Build</text>
-  <text x="404" y="18" text-anchor="middle" font-size="7.8" font-weight="700" fill="#FFFFFF">R2 Sprint 1</text>
-  <text x="530" y="18" text-anchor="middle" font-size="7.8" font-weight="700" fill="#FFFFFF">R2 Sprint 2</text>
-  <text x="644" y="18" text-anchor="middle" font-size="7.8" font-weight="700" fill="#FFFFFF">R3 Polish</text>
-
-  <line x1="208" y1="26" x2="208" y2="140" stroke="#CBD5E1"/>
-  <line x1="336" y1="26" x2="336" y2="140" stroke="#253775" stroke-width="1.3" stroke-dasharray="3,2"/>
-  <line x1="470" y1="26" x2="470" y2="140" stroke="#CBD5E1"/>
-  <line x1="590" y1="26" x2="590" y2="140" stroke="#CBD5E1"/>
-
-  <text x="336" y="35" text-anchor="middle" font-size="6.8" font-weight="700" fill="#253775">BUILD WINDOW OPENS</text>
-
-  <text x="12" y="49" font-size="7.4" fill="#0F172A">1. Survey &amp; 5 interviews (Ayush S.)</text>
-  <rect x="214" y="39" width="116" height="12" fill="#64748B"/><text x="272" y="48" text-anchor="middle" font-size="6.8" fill="#FFF">Rule 2 research</text>
-
-  <text x="12" y="66" font-size="7.4" fill="#0F172A">2. API, Quote Gate &amp; deploy (Priyam)</text>
-  <rect x="214" y="56" width="116" height="12" fill="#94A3B8"/><text x="272" y="65" text-anchor="middle" font-size="6.8" fill="#0F172A">Plan only</text>
-  <rect x="342" y="56" width="122" height="12" fill="#253775"/><text x="403" y="65" text-anchor="middle" font-size="6.8" fill="#FFF">API + Quote Gate</text>
-
-  <text x="12" y="83" font-size="7.4" fill="#0F172A">3. Schema, Lexicon, Fallback (Ayush J.)</text>
-  <rect x="342" y="73" width="122" height="12" fill="#4F66A3"/><text x="403" y="82" text-anchor="middle" font-size="6.8" fill="#FFF">JSON + Lexicon</text>
-  <rect x="476" y="73" width="108" height="12" fill="#64748B"/><text x="530" y="82" text-anchor="middle" font-size="6.8" fill="#FFF">Fallback + Score</text>
-
-  <text x="12" y="100" font-size="7.4" fill="#0F172A">4. Split UI &amp; Brief Editor (Ashish)</text>
-  <rect x="342" y="90" width="122" height="12" fill="#4F66A3"/><text x="403" y="99" text-anchor="middle" font-size="6.8" fill="#FFF">Paste + Cards</text>
-  <rect x="476" y="90" width="108" height="12" fill="#64748B"/><text x="530" y="99" text-anchor="middle" font-size="6.8" fill="#FFF">Span Sync + Copy</text>
-
-  <text x="12" y="117" font-size="7.4" fill="#0F172A">5. 25-case eval &amp; UAT (Ayush S.)</text>
-  <rect x="476" y="107" width="108" height="12" fill="#253775"/><text x="530" y="116" text-anchor="middle" font-size="6.8" fill="#FFF">Baseline + UAT</text>
-
-  <text x="12" y="134" font-size="7.6" fill="#0F172A">6. 3 Improvements &amp; R3 Audit (All)</text>
-  <rect x="596" y="124" width="94" height="12" fill="#253775"/><text x="643" y="133" text-anchor="middle" font-size="6.8" fill="#FFF">Imp #1, #2, #3</text>
-</svg>
-
-  <div class="fig-cap"><strong>Figure 6.</strong> Gantt schedule separating Round 1 pre-build research from Round 2 and Round 3 coding sprints.</div>
-</div>
-
-<h3>Three concrete improvements committed from Round 2 to Round 3</h3>
-<table class="tbl">
-  <thead>
-    <tr><th style="width:24%;">Improvement</th><th style="width:27%;">Round 2 baseline goal</th><th style="width:29%;">Round 3 target</th><th style="width:20%;">How we measure</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><strong>1. Quote &amp; label accuracy</strong></td><td>Quote gate active; &gt;=85% label match on 25 sample texts.</td><td>&gt;=98% verbatim quote match and &gt;=92% label accuracy.</td><td>25-case golden test script.</td></tr>
-    <tr><td><strong>2. PII mask &amp; fallback</strong></td><td>Privacy banner + clean API timeout error.</td><td>1-click PII mask + 100% local fallback (&lt;150 ms) on errors.</td><td>Unit &amp; simulated fault tests.</td></tr>
-    <tr><td><strong>3. A11y &amp; speed</strong></td><td>Working desktop/mobile flow; initial UAT check.</td><td>0 critical WCAG 2.1 AA bugs; &gt;=30% faster time-to-copy (&lt;=90 s).</td><td>axe-core + 5+ timed UAT runs.</td></tr>
-  </tbody>
-</table>
-
-<div class="grid-2" style="grid-template-columns: 1.25fr 0.95fr; align-items:start;">
-  <div>
-    <table class="tbl" style="font-size:7.6pt; margin:0;">
-      <thead><tr><th style="width:10%;">ID</th><th style="width:32%;">Risk</th><th style="width:58%;">Mitigation</th></tr></thead>
-      <tbody>
-        <tr><td><strong>R1</strong></td><td>LLM invents facts/quotes</td><td>JSON Schema + Quote Gate downgrades unverified claims; slot diff locks TBC.</td></tr>
-        <tr><td><strong>R2</strong></td><td>API timeout or quota limit</td><td>8s timeout, 1 retry, rate limiter, and &lt;150 ms deterministic fallback.</td></tr>
-        <tr><td><strong>R3</strong></td><td>Sensitive client data pasted</td><td>Warning banner + 1-click client PII mask + zero DB storage.</td></tr>
-        <tr><td><strong>R4</strong></td><td>Whitespace breaks span sync</td><td>Exact search first, then whitespace-normalized offset mapping.</td></tr>
-        <tr><td><strong>R5</strong></td><td>Student team scope creep</td><td>Freeze MUST F1-F5 first; block integrations and file upload.</td></tr>
-        <tr><td><strong>R6</strong></td><td>API key leak or XSS</td><td>Server-only env vars; plain React text rendering only.</td></tr>
-        <tr><td><strong>R7</strong></td><td>Low survey response rate</td><td>Post early in campus &amp; dev groups; state exact final N honestly.</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="fig" style="margin:0;">
-    
-<svg viewBox="0 0 280 166" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 8: Risk heat map">
-  <text x="155" y="12" text-anchor="middle" font-size="8.4" font-weight="700" fill="#253775">Figure 8: Risk Heat Map</text>
-  <text x="14" y="84" text-anchor="middle" transform="rotate(-90 14 84)" font-size="7.4" font-weight="700" fill="#475569">LIKELIHOOD</text>
-  <text x="160" y="160" text-anchor="middle" font-size="7.4" font-weight="700" fill="#475569">IMPACT</text>
-
-  <text x="50" y="44" text-anchor="end" font-size="7" fill="#475569">High</text>
-  <text x="50" y="82" text-anchor="end" font-size="7" fill="#475569">Med</text>
-  <text x="50" y="120" text-anchor="end" font-size="7" fill="#475569">Low</text>
-
-  <text x="90" y="146" text-anchor="middle" font-size="7" fill="#475569">Low</text>
-  <text x="160" y="146" text-anchor="middle" font-size="7" fill="#475569">Med</text>
-  <text x="230" y="146" text-anchor="middle" font-size="7" fill="#475569">High</text>
-
-  <!-- 3x3 cells (70x38 each) in slate-to-accent shades (no status colors) -->
-  <rect x="55" y="20" width="70" height="38" fill="#E2E8F0" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="125" y="20" width="70" height="38" fill="#CBD5E1" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="195" y="20" width="70" height="38" fill="#94A3B8" stroke="#FFF" stroke-width="1.5"/>
-
-  <rect x="55" y="58" width="70" height="38" fill="#F1F5F9" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="125" y="58" width="70" height="38" fill="#E2E8F0" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="195" y="58" width="70" height="38" fill="#CBD5E1" stroke="#FFF" stroke-width="1.5"/>
-
-  <rect x="55" y="96" width="70" height="38" fill="#F8FAFC" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="125" y="96" width="70" height="38" fill="#F1F5F9" stroke="#FFF" stroke-width="1.5"/>
-  <rect x="195" y="96" width="70" height="38" fill="#E2E8F0" stroke="#FFF" stroke-width="1.5"/>
-
-  <rect x="214" y="30" width="28" height="14" rx="2" fill="#253775"/><text x="228" y="40" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R1</text>
-  <rect x="200" y="69" width="26" height="14" rx="2" fill="#253775"/><text x="213" y="79" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R2</text>
-  <rect x="232" y="69" width="26" height="14" rx="2" fill="#253775"/><text x="245" y="79" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R3</text>
-  <rect x="131" y="69" width="26" height="14" rx="2" fill="#475569"/><text x="144" y="79" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R4</text>
-  <rect x="163" y="69" width="26" height="14" rx="2" fill="#475569"/><text x="176" y="79" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R5</text>
-  <rect x="216" y="108" width="26" height="14" rx="2" fill="#334155"/><text x="229" y="118" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R6</text>
-  <rect x="147" y="108" width="26" height="14" rx="2" fill="#64748B"/><text x="160" y="118" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFF">R7</text>
-</svg>
-
-  </div>
-</div>
-
-<!-- ==================== SECTION 9 & 10 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">09</span>
-  <h2 class="sec-title">Expected Impact</h2>
-</div>
-
-<p>If BriefReady works as planned, a freelancer spends around 60 to 90 seconds checking a messy inquiry instead of 20 minutes drafting questions from scratch or jumping into code with hidden assumptions. During Rounds 2 and 3, we will test three concrete product metrics rather than guessing revenue gains: quote grounding rate (&gt;=98%), time from paste to copied questions (&lt;=90 seconds across 5+ timed user trials), and whether real freelancers rate the generated questions polite and ready to send. Long-term reduction in project rework is real-world impact we can only confirm after post-event pilot use.</p>
-
-<div class="sec-head">
-  <span class="sec-num">10</span>
-  <h2 class="sec-title">Future Scope After the Event</h2>
-</div>
-
-<p>Once the hackathon ends, three additions make sense without changing BriefReady's zero-assumption rule: (1) domain templates for Web, Mobile App, and UI/UX Design plus a reply checker where pasting a client's answer updates "To be confirmed" fields to Confirmed; (2) Hinglish and multi-language vague-word rules for Indian client chats; and (3) an optional local browser model mode for strict NDA clients.</p>
-
-<!-- ==================== SECTION 11 ==================== -->
-<div class="sec-head">
-  <span class="sec-num">11</span>
-  <h2 class="sec-title">Complete Team and Participant Details</h2>
-</div>
-
-<table class="tbl">
-  <thead>
-    <tr><th style="width:24%;">Field</th><th style="width:58%;">Details</th><th style="width:18%;">Status</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><strong>Team Name</strong></td><td>UnfilteredEngineers</td><td>Confirmed</td></tr>
-    <tr><td><strong>Team Lead</strong></td><td>Priyam Mishra (API, Quote Gate, Vercel deploy)</td><td>Confirmed</td></tr>
-    <tr><td><strong>Members &amp; Roles</strong></td><td>Ashish Kumar (Frontend/A11y), Ayush Jaiswal (LLM/Rules), Ayush Srivastava (Research/QA)</td><td>Confirmed</td></tr>
-    <tr><td><strong>College &amp; Branch</strong></td><td>UIET, CSJM University, Kanpur | B.Tech CSE, 2026</td><td>Confirmed</td></tr>
-    <tr><td><strong>Email &amp; GitHub</strong></td><td>Email: xyzmishra220@gmail.com | GitHub: https://github.com/PriyamMishra853</td><td>Confirmed</td></tr>
-  </tbody>
-</table>
-
-<p style="font-size:8.4pt;"><strong>Submission integrity &amp; disclosures (General Rules 1-17):</strong> All code will be built strictly inside the official build window, with open Git commits and individual contribution statements for live judge Q&amp;A. We plan to use MIT/Apache libraries (Next.js, React, Tailwind, Zod), standard <code>create-next-app</code> scaffolding, and one LLM API; all libraries, models, templates, and AI coding assistants used during planning or development will be listed explicitly in Round 2 and Round 3.</p>
 
 </body>
 </html>
