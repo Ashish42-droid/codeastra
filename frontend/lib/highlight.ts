@@ -1,4 +1,4 @@
-import type { VagueTermHit, VerifiedItem } from '@/backend/schemas/brief';
+import type { VagueTermHit, VerifiedItem } from './brief-contract';
 
 export interface HighlightSegment {
   id: string;

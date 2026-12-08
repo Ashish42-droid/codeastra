@@ -3,8 +3,8 @@ import type {
   KeyDecisionId,
   QuestionPriority,
   VerifiedItem,
-} from '@/backend/schemas/brief';
-import { KEY_DECISIONS } from '@/backend/pipeline/gap-checker';
+} from '../schemas/brief';
+import { KEY_DECISIONS } from './gap-checker';
 
 export const MAX_CLIENT_QUESTIONS = 8;
 

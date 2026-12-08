@@ -2,9 +2,9 @@
 
 import { Plus, Quote, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { StatusBadge } from '@/frontend/components/status-badge';
-import { cn } from '@/frontend/lib/cn';
-import type { EditableChecklistDecision } from '@/frontend/lib/export';
+import { StatusBadge } from '@/components/status-badge';
+import { cn } from '@/lib/cn';
+import type { EditableChecklistDecision } from '@/lib/export';
 
 interface ChecklistPanelProps {
   items: readonly EditableChecklistDecision[];

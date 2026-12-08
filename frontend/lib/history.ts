@@ -1,4 +1,4 @@
-import type { FollowUpAnswer } from '@/frontend/lib/follow-up';
+import type { FollowUpAnswer } from './follow-up';
 
 export interface SavedRequestEntry {
   id: string;

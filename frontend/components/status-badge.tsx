@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-react';
-import { cn } from '@/frontend/lib/cn';
-import type { Label, QuestionPriority } from '@/backend/schemas/brief';
+import { cn } from '@/lib/cn';
+import type { Label, QuestionPriority } from '@/lib/brief-contract';
 
 interface StatusBadgeProps {
   label: Label;

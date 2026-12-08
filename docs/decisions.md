@@ -40,7 +40,10 @@ This document explains why BriefReady follows or refines the reference stack cho
 - **9-section brief mapping without changing `backend/pipeline/*` core rules:** `frontend/lib/export.ts` deterministically projects verified `AnalyzeResponse` fields and confirmed items into the 9 Project Brief sections (`Project Overview`, `Deliverables`, `Core Features`, `Constraints`, `Timeline`, `Responsibilities`, `Technical Requirements`, `Target Audience`, `Acceptance Criteria`) while preserving `"To be confirmed"` on every unverified decision.
 - **Real 5-stage SSE telemetry:** Extended `AnalyzeStageEvent` in `backend/pipeline/orchestrator.ts` to emit `gaps` (`Identifying missing decisions...`) and `brief` (`Building project brief...`) alongside `guard`, `rules`, `llm`, and `verify`, so the UI progress indicator tracks genuine backend execution without faking timers.
 
-## 8. Top-Level `backend/` and `frontend/` Separation
+## 8. Standalone Railway Backend (`backend/`) & Vercel Frontend (`frontend/`) Separation
 
-- **Context:** Separated all server API handlers, AI adapters, deterministic NLP pipeline rules, rate limiting, data files, and Zod schemas into `backend/` while placing all UI components, browser helpers, pages, and stylesheets into `frontend/`.
-- **Integration:** Minimal files in `app/` act purely as Next.js App Router bindings (`app/api/*/route.ts` -> `@/backend/api/*`; `app/page.tsx` -> `@/frontend/pages/home`), preserving zero-latency SSR, single-command development/build, and existing Vercel compatibility.
+- **Context:** Split the project into two completely independent deployable packages under pnpm workspaces (`backend/` and `frontend/`) so Railway builds only `backend/` (`Root Directory = backend`) and Vercel builds only `frontend/` (`Root Directory = frontend`) with zero cross-folder runtime imports.
+- **Decisions:**
+  - Replaced `NextResponse.json` in `backend/api/*.ts` with standard Web `Response.json` and added `backend/server.ts` (zero-dependency `node:http` server with CORS via `FRONTEND_URL` and live SSE streaming on `PORT`).
+  - Added self-contained `frontend/lib/brief-contract.ts` + `frontend/lib/api.ts` (`NEXT_PUBLIC_API_URL`) + dynamic CSP `connect-src` / optional `BACKEND_URL` rewrite support in `frontend/next.config.ts`.
+  - Locked parity between `frontend/lib/brief-contract.ts` / `frontend/lib/examples.ts` and `backend/pipeline` via automated Vitest sync assertions in `tests/unit/client-helpers.test.ts`.

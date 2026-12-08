@@ -2,8 +2,8 @@
 
 import { Check, Loader2 } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
-import { cn } from '@/frontend/lib/cn';
-import type { VagueTermHit } from '@/backend/schemas/brief';
+import { cn } from '@/lib/cn';
+import type { VagueTermHit } from '@/lib/brief-contract';
 
 export type LoadingStageKey = 'guard' | 'rules' | 'llm' | 'verify' | 'gaps' | 'brief';
 

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ArrowUpRight, CheckCircle2, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '@/frontend/lib/cn';
+import { cn } from '@/lib/cn';
 
 interface InteractiveHeroPreviewProps {
   onLoadSample: () => void;

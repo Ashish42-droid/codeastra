@@ -2,8 +2,8 @@
 
 import { ArrowDown, ArrowUp, Check, Copy, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { PriorityBadge } from '@/frontend/components/status-badge';
-import type { ClientQuestion } from '@/backend/schemas/brief';
+import { PriorityBadge } from '@/components/status-badge';
+import type { ClientQuestion } from '@/lib/brief-contract';
 
 interface QuestionsPanelProps {
   questions: readonly ClientQuestion[];

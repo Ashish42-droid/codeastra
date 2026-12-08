@@ -1,8 +1,7 @@
-import { NextResponse } from 'next/server';
-import { guardInput } from '@/backend/pipeline/input-guard';
-import { runAnalyzePipeline, type AnalyzeStageEvent } from '@/backend/pipeline/orchestrator';
-import { checkRateLimit, getClientIp } from '@/backend/rate-limit';
-import { AnalyzeRequestSchema } from '@/backend/schemas/brief';
+import { guardInput } from '../pipeline/input-guard';
+import { runAnalyzePipeline, type AnalyzeStageEvent } from '../pipeline/orchestrator';
+import { checkRateLimit, getClientIp } from '../rate-limit';
+import { AnalyzeRequestSchema } from '../schemas/brief';
 
 const MAX_BODY_BYTES = 24 * 1024;
 
@@ -15,7 +14,7 @@ function baseSecurityHeaders(): Record<string, string> {
 }
 
 function errorJson(message: string, status: number, extraHeaders: Record<string, string> = {}) {
-  return NextResponse.json(
+  return Response.json(
     { error: message },
     {
       status,
@@ -78,7 +77,7 @@ export async function POST(request: Request) {
       if (!outcome.ok) {
         return errorJson(outcome.error, 400, rateHeaders);
       }
-      return NextResponse.json(outcome.response, {
+      return Response.json(outcome.response, {
         status: 200,
         headers: {
           ...baseSecurityHeaders(),

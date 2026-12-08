@@ -1,4 +1,4 @@
-import { BRIEF_EXPORT_FOOTER, KEY_DECISION_LABELS, TBC_TEXT } from '@/backend/pipeline/constants';
+import { BRIEF_EXPORT_FOOTER, KEY_DECISION_LABELS, TBC_TEXT } from './brief-contract';
 import type {
   AnalyzeResponse,
   ClaritySummary,
@@ -6,7 +6,7 @@ import type {
   KeyDecisionId,
   Label,
   VerifiedItem,
-} from '@/backend/schemas/brief';
+} from './brief-contract';
 
 export type BriefSectionKey =
   | 'overview'

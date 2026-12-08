@@ -1,4 +1,4 @@
-import type { KeyDecisionId, KeyDecisionStatus, VerifiedItem } from '@/backend/schemas/brief';
+import type { KeyDecisionId, KeyDecisionStatus, VerifiedItem } from '../schemas/brief';
 
 export interface KeyDecisionSpec {
   key: KeyDecisionId;

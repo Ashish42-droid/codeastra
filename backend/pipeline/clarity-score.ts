@@ -1,4 +1,4 @@
-import type { ClaritySummary, KeyDecisionStatus } from '@/backend/schemas/brief';
+import type { ClaritySummary, KeyDecisionStatus } from '../schemas/brief';
 
 /**
  * Computes an explainable clarity count strictly from confirmed key decisions.

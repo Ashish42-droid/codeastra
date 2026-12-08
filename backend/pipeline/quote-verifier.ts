@@ -1,4 +1,4 @@
-import type { LlmExtractionItem, VerifiedItem } from '@/backend/schemas/brief';
+import type { LlmExtractionItem, VerifiedItem } from '../schemas/brief';
 
 interface NormalizedMap {
   normalized: string;

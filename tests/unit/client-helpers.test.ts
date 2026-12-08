@@ -10,7 +10,10 @@ import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/frontend
 import { buildHighlightedSegments } from '@/frontend/lib/highlight';
 import { redactSensitiveInfo } from '@/frontend/lib/redact';
 import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/brief-generator';
-import { runDeterministicPipeline } from '@/backend/pipeline';
+import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
+import { MAX_INPUT_CHARS, runDeterministicPipeline } from '@/backend/pipeline';
+import * as FrontendContract from '@/frontend/lib/brief-contract';
+import { REQUEST_EXAMPLES, SAMPLE_QUALITY_COMPARISONS } from '@/frontend/lib/examples';
 
 describe('client redaction, highlighting, and export helpers', () => {
   it('redacts emails and phones while preserving dates, budgets, and reference URLs', () => {
@@ -128,5 +131,25 @@ describe('client redaction, highlighting, and export helpers', () => {
     expect(budgetStatus?.status).toBe('unclear');
     const budgetField = reRun.response.brief.fields.find((f) => f.key === 'budget');
     expect(budgetField?.value).toBe('To be confirmed');
+  });
+
+  it('keeps decoupled frontend contract and static comparison metrics synchronized with backend pipeline', () => {
+    expect(FrontendContract.TBC_TEXT).toBe(TBC_TEXT);
+    expect(FrontendContract.BRIEF_EXPORT_FOOTER).toBe(BRIEF_EXPORT_FOOTER);
+    expect(FrontendContract.MAX_INPUT_CHARS).toBe(MAX_INPUT_CHARS);
+    expect(FrontendContract.KEY_DECISION_LABELS).toEqual(KEY_DECISION_LABELS);
+
+    for (const [idx, example] of REQUEST_EXAMPLES.entries()) {
+      const baseline = runDeterministicPipeline(example.text);
+      expect(baseline.ok).toBe(true);
+      if (!baseline.ok) {
+        continue;
+      }
+      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.confirmed).toBe(baseline.response.clarity.confirmed);
+      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.vagueCount).toBe(baseline.response.vagueTerms.length);
+      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.questionCount).toBe(
+        baseline.response.questions.length,
+      );
+    }
   });
 });

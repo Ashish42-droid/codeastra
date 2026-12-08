@@ -3,9 +3,9 @@
 import { ArrowUpRight, Check, Pencil, ShieldCheck, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { StatusBadge } from '@/frontend/components/status-badge';
-import { cn } from '@/frontend/lib/cn';
-import type { Label, VagueTermHit, VerifiedItem } from '@/backend/schemas/brief';
+import { StatusBadge } from '@/components/status-badge';
+import { cn } from '@/lib/cn';
+import type { Label, VagueTermHit, VerifiedItem } from '@/lib/brief-contract';
 
 export type FindingsFilter = 'All' | Label;
 

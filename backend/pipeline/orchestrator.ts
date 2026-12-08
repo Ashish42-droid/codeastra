@@ -1,13 +1,13 @@
-import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '@/backend/llm/extract';
-import { checkGaps, collectScopeWarnings } from '@/backend/pipeline/gap-checker';
-import { guardInput } from '@/backend/pipeline/input-guard';
-import { mergeFindings } from '@/backend/pipeline/merge';
-import { generateBrief } from '@/backend/pipeline/brief-generator';
-import { generateQuestions } from '@/backend/pipeline/question-generator';
-import { computeClarityScore } from '@/backend/pipeline/clarity-score';
-import { verifyQuotes } from '@/backend/pipeline/quote-verifier';
-import { runRuleEngine } from '@/backend/pipeline/rule-engine';
-import type { AnalyzeResponse, VagueTermHit, VerifiedItem } from '@/backend/schemas/brief';
+import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '../llm/extract';
+import { checkGaps, collectScopeWarnings } from './gap-checker';
+import { guardInput } from './input-guard';
+import { mergeFindings } from './merge';
+import { generateBrief } from './brief-generator';
+import { generateQuestions } from './question-generator';
+import { computeClarityScore } from './clarity-score';
+import { verifyQuotes } from './quote-verifier';
+import { runRuleEngine } from './rule-engine';
+import type { AnalyzeResponse, VagueTermHit, VerifiedItem } from '../schemas/brief';
 
 export type AnalyzeStageEvent =
   | { type: 'stage'; stage: 'guard'; message: string }

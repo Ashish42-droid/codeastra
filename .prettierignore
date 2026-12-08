@@ -1,5 +1,8 @@
 node_modules/
 .next/
+backend/dist/
+frontend/.next/
+frontend/out/
 coverage/
 pnpm-lock.yaml
 BriefReady_Round1_Submission.html

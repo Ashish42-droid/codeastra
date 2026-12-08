@@ -1,4 +1,4 @@
-import type { VagueTermHit, VerifiedItem } from '@/backend/schemas/brief';
+import type { VagueTermHit, VerifiedItem } from '../schemas/brief';
 
 function spanOverlapRatio(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
   const overlap = Math.min(aEnd, bEnd) - Math.max(aStart, bStart);

@@ -6,12 +6,12 @@ export {
   type LlmExtractFailureReason,
   type LlmExtractResult,
   type StructuredCallFn,
-} from '@/backend/llm/extract';
-export { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from '@/backend/llm/prompt';
+} from './extract';
+export { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from './prompt';
 export {
   getLlmConfigSummary,
   resolveLanguageModel,
   type LlmConfigSummary,
   type LlmProviderName,
   type ResolvedModelResult,
-} from '@/backend/llm/provider';
+} from './provider';

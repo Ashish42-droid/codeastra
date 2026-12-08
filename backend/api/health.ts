@@ -1,10 +1,9 @@
-import { NextResponse } from 'next/server';
-import { getLlmConfigSummary } from '@/backend/llm/provider';
-import { isUpstashConfigured } from '@/backend/rate-limit';
+import { getLlmConfigSummary } from '../llm/provider';
+import { isUpstashConfigured } from '../rate-limit';
 
 export async function GET() {
   const llm = getLlmConfigSummary();
-  return NextResponse.json(
+  return Response.json(
     {
       status: 'ok',
       mode: llm.configured ? 'ai-configured' : 'rules-only',

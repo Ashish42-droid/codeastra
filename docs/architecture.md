@@ -23,8 +23,8 @@ flowchart TD
 
 ## Module Responsibilities (`backend/` & `frontend/`)
 
-- **`app/` (Next.js App Router Glue):** Minimal 1-file routing wrappers connecting `/` to `frontend/pages/home.tsx` and `/api/analyze` + `/api/health` to `backend/api/*`.
-- **`backend/schemas/brief.ts`:** Shared Zod schemas and strict TypeScript types consumed by backend routes/pipeline and frontend components.
+- **`backend/server.ts` & `backend/railway.json`:** Standalone `node:http` server listening on `0.0.0.0:${PORT:-4000}` for Railway with CORS (`FRONTEND_URL`), graceful shutdown, `GET /api/health`, and streaming SSE/JSON `POST /api/analyze`.
+- **`backend/schemas/brief.ts`:** Shared Zod schemas and TypeScript data contracts for API requests/responses and pipeline outputs.
 - **`backend/pipeline/input-guard.ts`:** Enforces payload hygiene, script/language detection, prompt-injection notices, and source-code notices.
 - **`backend/pipeline/rule-engine.ts` + `backend/data/lexicon.json`:** Runs deterministic pattern extraction and consolidates identical repeated phrases with `occurrenceCount` while keeping original character offsets.
 - **`backend/llm/provider.ts`, `prompt.ts`, `extract.ts`:** Supports Anthropic, OpenAI, and Google models via environment config only; wraps user input inside escaped `<project_request>` delimiters solely in the user message turn.
@@ -32,7 +32,7 @@ flowchart TD
 - **`backend/pipeline/gap-checker.ts`:** Tracks 10 mandatory key decisions, downgrades conflicting timelines/budgets from `Confirmed` to `Unclear`, and detects multi-deliverable scope bundles.
 - **`backend/pipeline/orchestrator.ts` & `backend/api/analyze.ts`:** Streams 5 verified progress stages plus final payload over Server-Sent Events (`guard` -> `rules` -> `llm` -> `verify` -> `gaps` -> `brief` -> `result`) so progress aligns strictly with real backend execution and unverified LLM text never flashes in the UI.
 - **`backend/rate-limit/index.ts`:** Sliding-window `20 req/min/IP` rate limiter with Upstash Redis + in-memory fallback.
-- **`frontend/lib/*` & `frontend/components/*`:** Projects verified `AnalyzeResponse` into 9 editable Project Brief sections (`Project Overview` through `Acceptance Criteria`), 10-decision readiness checklist items with evidence citations, editable prioritised Client Questions (with `[Follow-up Answers]` re-analysis), browser-side PII masking, local `Previous Requests` history, and bidirectional `Original Request` <-> `Analysis` quote linking inside an enterprise SaaS layout.
+- **`frontend/app/*`, `frontend/lib/*`, `frontend/components/*`:** Standalone Vercel-deployable Next.js 16 frontend (`next.config.ts` dynamically appends `NEXT_PUBLIC_API_URL` origin to CSP `connect-src` and supports optional `BACKEND_URL` rewrites). Projects verified `AnalyzeResponse` into 9 editable Project Brief sections (`Project Overview` through `Acceptance Criteria`), 10-decision readiness checklist items with evidence citations, editable prioritised Client Questions (with `[Follow-up Answers]` re-analysis), browser-side PII masking, local `Previous Requests` history, and bidirectional `Original Request` <-> `Analysis` quote linking.
 
 ## Privacy & Security Boundaries
 

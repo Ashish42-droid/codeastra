@@ -2,8 +2,8 @@
 
 import { ArrowRight, History, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ThemeToggle } from '@/frontend/components/theme-toggle';
-import { cn } from '@/frontend/lib/cn';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { cn } from '@/lib/cn';
 
 interface SiteNavbarProps {
   savedRequestCount: number;

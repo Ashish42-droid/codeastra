@@ -1,4 +1,4 @@
-import type { KeyDecisionId } from '@/backend/schemas/brief';
+import type { KeyDecisionId } from '../schemas/brief';
 
 export const TBC_TEXT = 'To be confirmed';
 export const BRIEF_EXPORT_FOOTER =

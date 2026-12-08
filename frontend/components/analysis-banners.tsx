@@ -2,8 +2,8 @@
 
 import { AlertTriangle, Cpu, Info } from 'lucide-react';
 import { motion } from 'motion/react';
-import { cn } from '@/frontend/lib/cn';
-import type { ClaritySummary } from '@/backend/schemas/brief';
+import { cn } from '@/lib/cn';
+import type { ClaritySummary } from '@/lib/brief-contract';
 
 interface AnalysisBannersProps {
   clarity: ClaritySummary;

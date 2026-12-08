@@ -1,0 +1,28 @@
+{
+  "name": "briefready-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BriefReady backend API, quote-verification pipeline, and LLM extraction service (Railway deployable).",
+  "scripts": {
+    "dev": "tsc -p tsconfig.json && node --env-file-if-exists=../.env.local --watch dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.115",
+    "@ai-sdk/google": "4.0.133",
+    "@ai-sdk/openai": "4.0.130",
+    "@upstash/ratelimit": "2.2.4",
+    "@upstash/redis": "1.41.1",
+    "ai": "7.1.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

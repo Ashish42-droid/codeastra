@@ -57,21 +57,37 @@ pnpm build          # Next.js optimized production build
 ## Project Structure
 
 ```text
-app/                  Minimal Next.js App Router entrypoints bridging / -> frontend/ and /api/* -> backend/
-backend/              All server API handlers (api/), AI adapters (llm/), NLP pipeline (pipeline/), rate-limit/, schemas/, data/
-frontend/             All React UI components (components/), browser utilities (lib/), pages/, styles/
-tests/unit/           Vitest test suites + 10 varied edge-case fixtures
-tests/e2e/            Playwright workflow, mobile, dark mode, print CSS, and axe accessibility specs
+backend/              Standalone Railway-deployable Node.js/TS HTTP backend (`server.ts`, api/, llm/, pipeline/, rate-limit/, data/, railway.json)
+frontend/             Standalone Vercel-deployable Next.js 16 frontend (app/, components/, lib/, styles/, next.config.ts)
+scripts/              Cross-platform workspace dev/start runners (`dev.mjs`, `start.mjs`)
+tests/unit/           Vitest unit, contract sync, backend HTTP/CORS/SSE, resilience, and 10-fixture suites
+tests/e2e/            Playwright dual-server workflow, mobile, dark mode, print CSS, and axe accessibility specs
 docs/                 architecture.md, decisions.md, and test-log.md
 DISCLOSURES.md        Third-party libraries, templates, and AI assistance disclosures
 ```
 
-## Deploying to Vercel
+## Deploying Backend on Railway & Frontend on Vercel
 
-1. Push the repository to GitHub (or install Vercel CLI locally).
-2. Deploy from CLI (`npx vercel --prod`) or import the repo at Vercel Dashboard.
-3. Optionally configure `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` in Vercel Project Settings -> Environment Variables.
-4. Confirm health check at `GET /api/health`.
+### 1. Deploy Backend (`backend/`) to Railway
+
+1. Create a new project in Railway -> **Deploy from GitHub repo** -> select `Ashish42-droid/codeastra`.
+2. In **Service Settings -> Source -> Root Directory**, set **`backend`**. Railway automatically picks up [backend/railway.json](backend/railway.json) and [backend/package.json](backend/package.json) (`npm run build` + `npm run start`, health check `/api/health`).
+3. Add environment variables in Railway:
+   - `LLM_PROVIDER` (`google`, `openai`, or `anthropic`)
+   - `LLM_MODEL` (e.g., `gemini-3.5-flash`)
+   - `LLM_API_KEY` (your provider API key)
+   - `FRONTEND_URL` (your deployed Vercel origin, e.g., `https://briefready.vercel.app`)
+   - Optional: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+4. Generate a public domain in **Settings -> Networking** (e.g., `https://briefready-backend.up.railway.app`) and confirm `GET /api/health` returns `200 OK`.
+
+### 2. Deploy Frontend (`frontend/`) to Vercel
+
+1. In Vercel Dashboard -> **Add New Project** -> import `Ashish42-droid/codeastra`.
+2. Set **Root Directory** to **`frontend`** (Next.js framework preset).
+3. Add Environment Variable:
+   - `NEXT_PUBLIC_API_URL=https://briefready-backend.up.railway.app` (your Railway public URL without trailing slash — enables direct SSE streaming and configures CSP `connect-src` automatically)
+   - Optional: `BACKEND_URL=https://briefready-backend.up.railway.app`
+4. Deploy. Update `FRONTEND_URL` in Railway with your final `.vercel.app` URL (and custom domain if attached) so CORS restricts to your frontend origin cleanly.
 
 ## Further Documentation
 

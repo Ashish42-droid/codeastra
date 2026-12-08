@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowRight, ShieldCheck } from 'lucide-react';
-import { InteractiveHeroPreview } from '@/frontend/components/interactive-hero-preview';
+import { InteractiveHeroPreview } from '@/components/interactive-hero-preview';
 
 interface HeroSectionProps {
   onAnalyzeFirstRequest: () => void;

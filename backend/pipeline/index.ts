@@ -1,43 +1,39 @@
-import { type AnalyzeResponse } from '@/backend/schemas/brief';
-import { guardInput } from '@/backend/pipeline/input-guard';
-import { runRuleEngine } from '@/backend/pipeline/rule-engine';
-import { mergeFindings } from '@/backend/pipeline/merge';
-import { checkGaps, collectScopeWarnings } from '@/backend/pipeline/gap-checker';
-import { generateBrief } from '@/backend/pipeline/brief-generator';
-import { generateQuestions } from '@/backend/pipeline/question-generator';
-import { computeClarityScore } from '@/backend/pipeline/clarity-score';
+import { type AnalyzeResponse } from '../schemas/brief';
+import { guardInput } from './input-guard';
+import { runRuleEngine } from './rule-engine';
+import { mergeFindings } from './merge';
+import { checkGaps, collectScopeWarnings } from './gap-checker';
+import { generateBrief } from './brief-generator';
+import { generateQuestions } from './question-generator';
+import { computeClarityScore } from './clarity-score';
 
-export { guardInput, MAX_INPUT_CHARS, type InputGuardResult } from '@/backend/pipeline/input-guard';
-export {
-  getLexiconEntries,
-  runRuleEngine,
-  type RuleEngineResult,
-} from '@/backend/pipeline/rule-engine';
-export { verifyQuotes, type QuoteVerificationResult } from '@/backend/pipeline/quote-verifier';
-export { mergeFindings } from '@/backend/pipeline/merge';
+export { guardInput, MAX_INPUT_CHARS, type InputGuardResult } from './input-guard';
+export { getLexiconEntries, runRuleEngine, type RuleEngineResult } from './rule-engine';
+export { verifyQuotes, type QuoteVerificationResult } from './quote-verifier';
+export { mergeFindings } from './merge';
 export {
   checkGaps,
   collectScopeWarnings,
   inferDecisionKey,
   KEY_DECISIONS,
   type GapCheckResult,
-} from '@/backend/pipeline/gap-checker';
+} from './gap-checker';
 export {
   BRIEF_EXPORT_FOOTER,
   formatBriefAsMarkdown,
   formatBriefAsText,
   generateBrief,
   TBC_TEXT,
-} from '@/backend/pipeline/brief-generator';
-export { generateQuestions, MAX_CLIENT_QUESTIONS } from '@/backend/pipeline/question-generator';
-export { computeClarityScore } from '@/backend/pipeline/clarity-score';
+} from './brief-generator';
+export { generateQuestions, MAX_CLIENT_QUESTIONS } from './question-generator';
+export { computeClarityScore } from './clarity-score';
 export {
   runAnalyzePipeline,
   type AnalyzeStageEvent,
   type LlmExtractorFn,
   type OrchestratorResult,
   type PipelineOptions,
-} from '@/backend/pipeline/orchestrator';
+} from './orchestrator';
 
 export type DeterministicRunResult =
   | {

@@ -1,6 +1,6 @@
 'use client';
 
-import type { EditableBriefState } from '@/frontend/lib/export';
+import type { EditableBriefState } from '@/lib/export';
 
 interface PrintBriefSheetProps {
   state: EditableBriefState;

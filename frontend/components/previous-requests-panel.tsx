@@ -1,8 +1,8 @@
 'use client';
 
 import { History, RotateCcw, Trash2 } from 'lucide-react';
-import { cn } from '@/frontend/lib/cn';
-import type { SavedRequestEntry } from '@/frontend/lib/history';
+import { cn } from '@/lib/cn';
+import type { SavedRequestEntry } from '@/lib/history';
 
 interface PreviousRequestsPanelProps {
   entries: readonly SavedRequestEntry[];

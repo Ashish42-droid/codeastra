@@ -6,9 +6,9 @@ import {
   TypeValidationError,
   type LanguageModel,
 } from 'ai';
-import { LlmExtractionResponseSchema, type LlmExtractionItem } from '@/backend/schemas/brief';
-import { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from '@/backend/llm/prompt';
-import { resolveLanguageModel } from '@/backend/llm/provider';
+import { LlmExtractionResponseSchema, type LlmExtractionItem } from '../schemas/brief';
+import { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from './prompt';
+import { resolveLanguageModel } from './provider';
 
 export const DEFAULT_LLM_TIMEOUT_MS = 25_000;
 export const DEFAULT_LLM_JSON_RETRIES = 1;

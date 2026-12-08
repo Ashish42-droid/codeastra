@@ -2,9 +2,9 @@
 
 import * as HoverCard from '@radix-ui/react-hover-card';
 import { useEffect, useMemo, useRef } from 'react';
-import { cn } from '@/frontend/lib/cn';
-import { buildHighlightedSegments, type HighlightSegment } from '@/frontend/lib/highlight';
-import type { VagueTermHit, VerifiedItem } from '@/backend/schemas/brief';
+import { cn } from '@/lib/cn';
+import { buildHighlightedSegments, type HighlightSegment } from '@/lib/highlight';
+import type { VagueTermHit, VerifiedItem } from '@/lib/brief-contract';
 
 interface AnnotatedRequestPaneProps {
   sourceText: string;

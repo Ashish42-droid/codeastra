@@ -2,25 +2,25 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { LoadingStageKey } from '@/frontend/components/analysis-progress';
-import type { FindingsFilter } from '@/frontend/components/findings-panel';
-import { HeroSection } from '@/frontend/components/hero-section';
-import { LandingSections } from '@/frontend/components/landing-sections';
-import type { QualityComparisonItem } from '@/frontend/components/quality-comparison-panel';
-import { RequestInputPanel } from '@/frontend/components/request-input-panel';
-import type { RightTabKey, SelectionState } from '@/frontend/components/results-workspace';
-import { SiteNavbar } from '@/frontend/components/site-navbar';
-import { ToastBanner } from '@/frontend/components/toast-banner';
+import type { LoadingStageKey } from '@/components/analysis-progress';
+import type { FindingsFilter } from '@/components/findings-panel';
+import { HeroSection } from '@/components/hero-section';
+import { LandingSections } from '@/components/landing-sections';
+import type { QualityComparisonItem } from '@/components/quality-comparison-panel';
+import { RequestInputPanel } from '@/components/request-input-panel';
+import type { RightTabKey, SelectionState } from '@/components/results-workspace';
+import { SiteNavbar } from '@/components/site-navbar';
+import { ToastBanner } from '@/components/toast-banner';
 import {
   createEditableBriefState,
   type BriefSectionKey,
   type EditableBriefState,
-} from '@/frontend/lib/export';
+} from '@/lib/export';
 import {
   buildCombinedFollowUpRequest,
   extractOriginalRequest,
   type FollowUpAnswer,
-} from '@/frontend/lib/follow-up';
+} from '@/lib/follow-up';
 import {
   clearSavedRequests,
   deleteSavedRequest,
@@ -29,27 +29,32 @@ import {
   saveOrUpdateRequestEntry,
   subscribeSavedRequests,
   type SavedRequestEntry,
-} from '@/frontend/lib/history';
-import { redactSensitiveInfo } from '@/frontend/lib/redact';
-import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
-import { guardInput } from '@/backend/pipeline/input-guard';
-import type { AnalyzeStageEvent } from '@/backend/pipeline/orchestrator';
-import type { AnalyzeResponse, ClientQuestion, VagueTermHit } from '@/backend/schemas/brief';
+} from '@/lib/history';
+import { redactSensitiveInfo } from '@/lib/redact';
+import { getAnalyzeEndpoint } from '@/lib/api';
+import {
+  KEY_DECISION_LABELS,
+  preflightGuardInput as guardInput,
+  type AnalyzeResponse,
+  type AnalyzeStageEvent,
+  type ClientQuestion,
+  type VagueTermHit,
+} from '@/lib/brief-contract';
 
 const QualityComparisonPanel = dynamic(() =>
-  import('@/frontend/components/quality-comparison-panel').then((m) => m.QualityComparisonPanel),
+  import('@/components/quality-comparison-panel').then((m) => m.QualityComparisonPanel),
 );
 
 const AnalysisProgress = dynamic(() =>
-  import('@/frontend/components/analysis-progress').then((m) => m.AnalysisProgress),
+  import('@/components/analysis-progress').then((m) => m.AnalysisProgress),
 );
 
 const PreviousRequestsPanel = dynamic(() =>
-  import('@/frontend/components/previous-requests-panel').then((m) => m.PreviousRequestsPanel),
+  import('@/components/previous-requests-panel').then((m) => m.PreviousRequestsPanel),
 );
 
 const ResultsWorkspace = dynamic(
-  () => import('@/frontend/components/results-workspace').then((m) => m.ResultsWorkspace),
+  () => import('@/components/results-workspace').then((m) => m.ResultsWorkspace),
   {
     loading: () => (
       <div className="rounded-2xl border border-[#E5EAF1] bg-white p-6 text-sm text-[#526077] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
@@ -172,7 +177,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     const cleanedSource = preflight.text;
 
     try {
-      const res = await fetch('/api/analyze', {
+      const res = await fetch(getAnalyzeEndpoint(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -616,7 +621,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 entries={savedRequests}
                 onLoadFull={handleLoadSavedFull}
                 onLoadOriginalOnly={handleLoadSavedOriginalOnly}
-                onDeleteEntry={(id) => {
+                onDeleteEntry={(id: string) => {
                   deleteSavedRequest(id);
                   showToast('Removed request from history.');
                 }}
@@ -630,7 +635,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
             {showComparison && (
               <QualityComparisonPanel
                 comparisons={comparisons}
-                onLoadExample={(text) => {
+                onLoadExample={(text: string) => {
                   setRawInput(text);
                   setShowComparison(false);
                   inputTextareaRef.current?.focus({ preventScroll: true });
@@ -677,7 +682,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 onSelectFinding={handleSelectFinding}
                 onSelectHighlight={handleSelectHighlight}
                 onEditFindingSummary={handleEditFindingSummary}
-                onTitleChange={(title) =>
+                onTitleChange={(title: string) =>
                   setEditableState((prev) => (prev ? { ...prev, title } : prev))
                 }
                 onSectionChange={handleUpdateSection}
@@ -688,7 +693,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 answerDrafts={answerDrafts}
                 appliedFollowUpCount={followUpAnswers.length}
                 isApplyingAnswers={isLoading}
-                onAnswerDraftChange={(questionId, answer) =>
+                onAnswerDraftChange={(questionId: string, answer: string) =>
                   setAnswerDrafts((prev) => ({ ...prev, [questionId]: answer }))
                 }
                 onApplyAnswers={handleApplyAnswers}

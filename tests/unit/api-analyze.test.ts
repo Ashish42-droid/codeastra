@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyzeResponseSchema } from '@/backend/schemas/brief';
 import { resetInMemoryRateLimit } from '@/backend/rate-limit';
 import * as llmExtract from '@/backend/llm/extract';
-import { GET as getHealth } from '@/app/api/health/route';
-import { POST as postAnalyze } from '@/app/api/analyze/route';
+import { GET as getHealth } from '@/backend/api/health';
+import { POST as postAnalyze } from '@/backend/api/analyze';
+import { createBackendServer } from '@/backend/server';
 
 function makeAnalyzeRequest(body: string, options: { ip?: string; accept?: string } = {}): Request {
   const headers: Record<string, string> = {
@@ -141,5 +142,55 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('retry-after')).toBeTruthy();
     expect(blocked.headers.get('x-ratelimit-remaining')).toBe('0');
+  });
+
+  it('Railway standalone HTTP server serves /api/health, CORS preflight, and SSE over /api/analyze', async () => {
+    process.env.FRONTEND_URL = 'https://briefready.vercel.app';
+    const server = createBackendServer();
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected ephemeral TCP port');
+      }
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      const preflight = await fetch(`${baseUrl}/api/analyze`, {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://briefready.vercel.app' },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get('access-control-allow-origin')).toBe(
+        'https://briefready.vercel.app',
+      );
+
+      const healthRes = await fetch(`${baseUrl}/api/health`, {
+        headers: { Origin: 'https://briefready.vercel.app' },
+      });
+      expect(healthRes.status).toBe(200);
+      const healthBody = (await healthRes.json()) as { status: string; mode: string };
+      expect(healthBody.status).toBe('ok');
+
+      const sseRes = await fetch(`${baseUrl}/api/analyze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          Origin: 'https://briefready.vercel.app',
+        },
+        body: JSON.stringify({ text: 'Build a modern website quickly' }),
+      });
+      expect(sseRes.status).toBe(200);
+      expect(sseRes.headers.get('access-control-allow-origin')).toBe(
+        'https://briefready.vercel.app',
+      );
+      const streamText = await sseRes.text();
+      expect(streamText).toContain('"type":"result"');
+    } finally {
+      delete process.env.FRONTEND_URL;
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    }
   });
 });

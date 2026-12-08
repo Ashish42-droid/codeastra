@@ -4,15 +4,15 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { FileCheck2, ListChecks, MessageSquareMore, SearchCheck } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { AnalysisBanners } from '@/frontend/components/analysis-banners';
-import { AnnotatedRequestPane } from '@/frontend/components/annotated-request-pane';
-import { BriefEditorPanel } from '@/frontend/components/brief-editor-panel';
-import { ChecklistPanel } from '@/frontend/components/checklist-panel';
-import { ExportToolbar } from '@/frontend/components/export-toolbar';
-import { FindingsPanel, type FindingsFilter } from '@/frontend/components/findings-panel';
-import { PrintBriefSheet } from '@/frontend/components/print-brief-sheet';
-import { QuestionsPanel } from '@/frontend/components/questions-panel';
-import { cn } from '@/frontend/lib/cn';
+import { AnalysisBanners } from '@/components/analysis-banners';
+import { AnnotatedRequestPane } from '@/components/annotated-request-pane';
+import { BriefEditorPanel } from '@/components/brief-editor-panel';
+import { ChecklistPanel } from '@/components/checklist-panel';
+import { ExportToolbar } from '@/components/export-toolbar';
+import { FindingsPanel, type FindingsFilter } from '@/components/findings-panel';
+import { PrintBriefSheet } from '@/components/print-brief-sheet';
+import { QuestionsPanel } from '@/components/questions-panel';
+import { cn } from '@/lib/cn';
 import {
   buildDownloadFilename,
   buildEditedMarkdown,
@@ -21,8 +21,8 @@ import {
   formatSingleQuestionMessage,
   type BriefSectionKey,
   type EditableBriefState,
-} from '@/frontend/lib/export';
-import type { AnalyzeResponse, ClientQuestion } from '@/backend/schemas/brief';
+} from '@/lib/export';
+import type { AnalyzeResponse, ClientQuestion } from '@/lib/brief-contract';
 
 export type RightTabKey = 'brief' | 'checklist' | 'questions' | 'findings';
 

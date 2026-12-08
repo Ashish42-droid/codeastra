@@ -6,9 +6,9 @@ import {
   type ClientQuestion,
   type ClaritySummary,
   type VerifiedItem,
-} from '@/backend/schemas/brief';
-import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/constants';
-import { KEY_DECISIONS } from '@/backend/pipeline/gap-checker';
+} from '../schemas/brief';
+import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from './constants';
+import { KEY_DECISIONS } from './gap-checker';
 
 export { BRIEF_EXPORT_FOOTER, TBC_TEXT };
 

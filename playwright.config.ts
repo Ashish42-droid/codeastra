@@ -17,18 +17,33 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'pnpm build && pnpm exec next start -p 3100',
-    url: 'http://127.0.0.1:3100',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      LLM_PROVIDER: 'anthropic',
-      LLM_API_KEY: '',
-      ANTHROPIC_API_KEY: '',
-      OPENAI_API_KEY: '',
-      GOOGLE_GENERATIVE_AI_API_KEY: '',
-      GEMINI_API_KEY: '',
+  webServer: [
+    {
+      command: 'pnpm --filter briefready-backend build && pnpm --filter briefready-backend start',
+      url: 'http://127.0.0.1:4100/api/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        PORT: '4100',
+        FRONTEND_URL: 'http://127.0.0.1:3100',
+        LLM_PROVIDER: 'anthropic',
+        LLM_API_KEY: '',
+        ANTHROPIC_API_KEY: '',
+        OPENAI_API_KEY: '',
+        GOOGLE_GENERATIVE_AI_API_KEY: '',
+        GEMINI_API_KEY: '',
+      },
     },
-  },
+    {
+      command:
+        'pnpm --filter briefready-frontend build && pnpm --filter briefready-frontend exec next start -p 3100',
+      url: 'http://127.0.0.1:3100',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4100',
+        BACKEND_URL: 'http://127.0.0.1:4100',
+      },
+    },
+  ],
 });

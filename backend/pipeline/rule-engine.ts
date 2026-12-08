@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import rawLexicon from '@/backend/data/lexicon.json';
+import rawLexicon from '../data/lexicon.json';
 import {
   LexiconEntrySchema,
   type Category,
@@ -7,7 +7,7 @@ import {
   type LexiconEntry,
   type VagueTermHit,
   type VerifiedItem,
-} from '@/backend/schemas/brief';
+} from '../schemas/brief';
 
 const LEXICON: LexiconEntry[] = z
   .array(LexiconEntrySchema)

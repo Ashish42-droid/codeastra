@@ -1,9 +1,9 @@
 'use client';
 
 import { AlertTriangle, RotateCcw } from 'lucide-react';
-import { cn } from '@/frontend/lib/cn';
-import type { BriefSectionKey, EditableBriefState } from '@/frontend/lib/export';
-import { TBC_TEXT } from '@/backend/pipeline/constants';
+import { cn } from '@/lib/cn';
+import type { BriefSectionKey, EditableBriefState } from '@/lib/export';
+import { TBC_TEXT } from '@/lib/brief-contract';
 
 interface BriefEditorPanelProps {
   state: EditableBriefState;

@@ -2,9 +2,9 @@
 
 import * as Switch from '@radix-ui/react-switch';
 import { BarChart3, Loader2, RotateCw, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { cn } from '@/frontend/lib/cn';
-import { REQUEST_EXAMPLES } from '@/frontend/lib/examples';
-import { MAX_INPUT_CHARS } from '@/backend/pipeline/input-guard';
+import { cn } from '@/lib/cn';
+import { REQUEST_EXAMPLES } from '@/lib/examples';
+import { MAX_INPUT_CHARS } from '@/lib/brief-contract';
 
 interface RequestInputPanelProps {
   value: string;
