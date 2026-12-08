@@ -1,0 +1,428 @@
+[
+  {
+    "term": "modern",
+    "why_vague": "Visual style varies widely between minimal, bold, corporate, or editorial layouts.",
+    "what_to_ask": "Could you share 2 or 3 websites whose style reflects what you mean by modern?",
+    "category": "decision"
+  },
+  {
+    "term": "clean",
+    "why_vague": "Different clients equate clean with sparse whitespace, flat UI, or minimal navigation.",
+    "what_to_ask": "Which layout elements should stay visible versus hidden to feel clean to you?",
+    "category": "decision"
+  },
+  {
+    "term": "sleek",
+    "why_vague": "Subjective adjective that does not specify typography, colour contrast, or motion.",
+    "what_to_ask": "Do you have brand guidelines or reference links that show the sleek aesthetic you want?",
+    "category": "decision"
+  },
+  {
+    "term": "minimal",
+    "why_vague": "Can mean low visual decoration or cutting core product pages and features.",
+    "what_to_ask": "Does minimal refer only to visual design, or also to keeping pages and features small?",
+    "category": "decision"
+  },
+  {
+    "term": "minimalist",
+    "why_vague": "Does not define colour palette, imagery style, or content density.",
+    "what_to_ask": "Can you share 1 or 2 minimalist sites you like and list what sections stay essential?",
+    "category": "decision"
+  },
+  {
+    "term": "aesthetic",
+    "why_vague": "Names no concrete visual direction, typography, or colour system.",
+    "what_to_ask": "Which visual references, colours, or brand examples match the aesthetic you expect?",
+    "category": "decision"
+  },
+  {
+    "term": "attractive",
+    "why_vague": "Personal taste differs between builder and client without reference sites.",
+    "what_to_ask": "What 2 or 3 examples look attractive to your target audience?",
+    "category": "decision"
+  },
+  {
+    "term": "beautiful",
+    "why_vague": "Subjective appearance goal without measurable design criteria.",
+    "what_to_ask": "Do you have existing brand assets or reference examples that define the look you want?",
+    "category": "decision"
+  },
+  {
+    "term": "pretty",
+    "why_vague": "Unmeasurable design term that leaves layout and imagery unspecified.",
+    "what_to_ask": "Could you share visual references or colour preferences for the design direction?",
+    "category": "decision"
+  },
+  {
+    "term": "nice",
+    "why_vague": "Gives no direction on visual tone, functionality, or priority.",
+    "what_to_ask": "What specific qualities or features matter most for this project?",
+    "category": "decision"
+  },
+  {
+    "term": "cool",
+    "why_vague": "Subjective tone that could mean playful animations, dark UI, or bold typography.",
+    "what_to_ask": "What kind of visual tone or interactions are you hoping visitors notice first?",
+    "category": "decision"
+  },
+  {
+    "term": "awesome",
+    "why_vague": "Enthusiastic phrasing with no testable acceptance criteria.",
+    "what_to_ask": "What specific outcome or feature would make the final delivery successful for you?",
+    "category": "decision"
+  },
+  {
+    "term": "impressive",
+    "why_vague": "Could require custom illustrations, motion, or complex features that change scope.",
+    "what_to_ask": "Does impressive mean strong visual polish, interactive features, or measurable metrics?",
+    "category": "decision"
+  },
+  {
+    "term": "stunning",
+    "why_vague": "Often implies custom visuals or bespoke animations without stating budget or assets.",
+    "what_to_ask": "Will custom photography, video, or brand graphics be provided for the design?",
+    "category": "decision"
+  },
+  {
+    "term": "fresh",
+    "why_vague": "Does not clarify whether you want a light visual refresh or a full structural rebuild.",
+    "what_to_ask": "Are we updating colours and fonts only, or rewriting structure and content as well?",
+    "category": "decision"
+  },
+  {
+    "term": "professional",
+    "why_vague": "Means conservative corporate style to some clients and startup SaaS polish to others.",
+    "what_to_ask": "Who is the primary audience, and which competitor sites look appropriately professional?",
+    "category": "decision"
+  },
+  {
+    "term": "user-friendly",
+    "why_vague": "Does not identify which user tasks, accessibility needs, or flows need simplification.",
+    "what_to_ask": "What are the top 2 actions a user must complete easily on the site or app?",
+    "category": "feature"
+  },
+  {
+    "term": "user friendly",
+    "why_vague": "Does not specify which user journeys, devices, or accessibility standards matter most.",
+    "what_to_ask": "Which user tasks should be effortless on mobile and desktop?",
+    "category": "feature"
+  },
+  {
+    "term": "intuitive",
+    "why_vague": "Depends on user familiarity and gives no concrete navigation or workflow requirements.",
+    "what_to_ask": "Which user steps currently confuse visitors or need clearer navigation?",
+    "category": "feature"
+  },
+  {
+    "term": "simple",
+    "why_vague": "Can describe minimal visual styling or a very small feature set with few pages.",
+    "what_to_ask": "Which exact pages and user actions are included in a simple first version?",
+    "category": "deliverable"
+  },
+  {
+    "term": "basic",
+    "why_vague": "Leaves out which core features are mandatory versus excluded from v1.",
+    "what_to_ask": "Can you list the exact must-have features for this basic release?",
+    "category": "feature"
+  },
+  {
+    "term": "easy",
+    "why_vague": "Unclear whether easy refers to end-user UX or non-technical content editing by staff.",
+    "what_to_ask": "Do you need an admin/CMS to edit content easily, or just a straightforward visitor flow?",
+    "category": "feature"
+  },
+  {
+    "term": "lightweight",
+    "why_vague": "Could mean static pages, fewer dependencies, or limited backend functionality.",
+    "what_to_ask": "Does lightweight mean a static site without a backend, or specific page-load targets?",
+    "category": "constraint"
+  },
+  {
+    "term": "standard",
+    "why_vague": "Different teams assume different default pages, forms, legal links, and integrations.",
+    "what_to_ask": "Which exact pages and integrations do you consider standard for this project?",
+    "category": "deliverable"
+  },
+  {
+    "term": "normal",
+    "why_vague": "Assumes shared conventions around scope, revisions, and features without listing them.",
+    "what_to_ask": "Could you spell out the pages, features, and revision rounds you expect?",
+    "category": "decision"
+  },
+  {
+    "term": "typical",
+    "why_vague": "Leaves deliverable count and interactive capabilities completely undefined.",
+    "what_to_ask": "What specific deliverables and features should be written into the scope?",
+    "category": "deliverable"
+  },
+  {
+    "term": "complete",
+    "why_vague": "Unclear if complete covers copywriting, SEO, hosting setup, and ongoing maintenance.",
+    "what_to_ask": "Does complete include copywriting, images, domain setup, and post-launch support?",
+    "category": "responsibility"
+  },
+  {
+    "term": "full-featured",
+    "why_vague": "Open-ended scope signal that can cover auth, payments, dashboards, and notifications.",
+    "what_to_ask": "Which specific features must launch in phase one versus later updates?",
+    "category": "feature"
+  },
+  {
+    "term": "all-in-one",
+    "why_vague": "Bundles multiple workflows together without naming exact modules or user roles.",
+    "what_to_ask": "Can you list each user role and module needed inside this all-in-one tool?",
+    "category": "feature"
+  },
+  {
+    "term": "end-to-end",
+    "why_vague": "Does not define where builder responsibility starts (strategy/copy) and ends (deployment/ops).",
+    "what_to_ask": "Where does our responsibility stop after launch, and what will your team handle?",
+    "category": "responsibility"
+  },
+  {
+    "term": "scalable",
+    "why_vague": "Could mean supporting 500 or 500,000 users, or simply adding more pages later.",
+    "what_to_ask": "What expected traffic or growth over the next 12 months should the architecture support?",
+    "category": "constraint"
+  },
+  {
+    "term": "flexible",
+    "why_vague": "Unclear whether layout sections, pricing rules, or admin permissions need to be configurable.",
+    "what_to_ask": "Which parts of the site or workflow do you need to reconfigure without developer help?",
+    "category": "feature"
+  },
+  {
+    "term": "dynamic",
+    "why_vague": "Could mean subtle scroll animations or a database-backed CMS and user accounts.",
+    "what_to_ask": "Do you mean dynamic data managed in a database/CMS, or animated UI transitions?",
+    "category": "feature"
+  },
+  {
+    "term": "smart",
+    "why_vague": "Often implies automation, recommendations, or AI without defining rules or inputs.",
+    "what_to_ask": "What exact logic or automated behaviour should happen behind the scenes?",
+    "category": "feature"
+  },
+  {
+    "term": "custom",
+    "why_vague": "Unclear if custom means bespoke visual styling, custom code, or custom backend integrations.",
+    "what_to_ask": "Which parts must be built from scratch versus using existing templates or libraries?",
+    "category": "constraint"
+  },
+  {
+    "term": "interactive",
+    "why_vague": "Can range from hover effects and contact forms to calculators, maps, or live filters.",
+    "what_to_ask": "Which interactive components (forms, filters, calculators, charts) do users need?",
+    "category": "feature"
+  },
+  {
+    "term": "everything",
+    "why_vague": "Blanket term that hides unstated deliverables and prevents clear sign-off criteria.",
+    "what_to_ask": "Could you list the exact deliverables included so nothing important is missed?",
+    "category": "deliverable"
+  },
+  {
+    "term": "etc.",
+    "why_vague": "Leaves an open list of unlisted items that easily causes scope disputes later.",
+    "what_to_ask": "What specific items should be listed explicitly in place of etc.?",
+    "category": "deliverable"
+  },
+  {
+    "term": "and more",
+    "why_vague": "Signals extra unstated features or pages outside the named items.",
+    "what_to_ask": "Can you name the remaining items covered by and more so we can scope them accurately?",
+    "category": "deliverable"
+  },
+  {
+    "term": "something like",
+    "why_vague": "Points to a reference product without stating which exact screens or workflows to copy.",
+    "what_to_ask": "Which specific features from that reference product are required versus out of scope?",
+    "category": "feature"
+  },
+  {
+    "term": "similar to",
+    "why_vague": "Unclear whether you mean visual style, layout structure, or full feature parity.",
+    "what_to_ask": "What exact elements from that example should we adopt or leave out?",
+    "category": "feature"
+  },
+  {
+    "term": "as needed",
+    "why_vague": "Leaves timing, quantity, and approval triggers undefined.",
+    "what_to_ask": "Under what exact conditions or limits should this task be performed?",
+    "category": "decision"
+  },
+  {
+    "term": "quickly",
+    "why_vague": "Does not give a calendar date or distinguish a 3-day prototype from a 3-week build.",
+    "what_to_ask": "What exact calendar date do you need this live or ready for review?",
+    "category": "date"
+  },
+  {
+    "term": "fast",
+    "why_vague": "Could refer to delivery speed or runtime page-load performance.",
+    "what_to_ask": "By what exact target date do you need delivery, or do you have page-speed targets?",
+    "category": "date"
+  },
+  {
+    "term": "asap",
+    "why_vague": "Expresses urgency without an actionable target date or review schedule.",
+    "what_to_ask": "What hard deadline or launch event drives ASAP, and when can you review drafts?",
+    "category": "date"
+  },
+  {
+    "term": "as soon as possible",
+    "why_vague": "Gives no target launch date or milestone checkpoints for feedback.",
+    "what_to_ask": "What exact date are you aiming for, and how quickly can your team return feedback?",
+    "category": "date"
+  },
+  {
+    "term": "soon",
+    "why_vague": "Can mean days to one person and next month to another.",
+    "what_to_ask": "Which specific week or date are you targeting for kickoff and launch?",
+    "category": "date"
+  },
+  {
+    "term": "urgent",
+    "why_vague": "Flags high priority without naming the required delivery date or partial milestone.",
+    "what_to_ask": "What is the exact cutoff date, and what is the minimum scope needed by then?",
+    "category": "date"
+  },
+  {
+    "term": "urgently",
+    "why_vague": "Indicates rush timing without stating a deadline or whether rush fees apply.",
+    "what_to_ask": "What date do you need the deliverable ready, and is a phased launch acceptable?",
+    "category": "date"
+  },
+  {
+    "term": "immediately",
+    "why_vague": "Unclear whether work must start today or finish within hours.",
+    "what_to_ask": "Do you need kickoff today, and what is the exact target completion date?",
+    "category": "date"
+  },
+  {
+    "term": "right away",
+    "why_vague": "Communicates urgency without a concrete delivery window.",
+    "what_to_ask": "What specific date and time should we lock as the first milestone?",
+    "category": "date"
+  },
+  {
+    "term": "shortly",
+    "why_vague": "Leaves start and delivery dates ambiguous.",
+    "what_to_ask": "Could you confirm the exact target date for kickoff and final sign-off?",
+    "category": "date"
+  },
+  {
+    "term": "before long",
+    "why_vague": "Informal phrasing that does not establish a schedule.",
+    "what_to_ask": "What exact launch date should we put into the schedule?",
+    "category": "date"
+  },
+  {
+    "term": "tight deadline",
+    "why_vague": "Implies schedule pressure without giving the cutoff date or cuttable features.",
+    "what_to_ask": "What is the exact deadline date, and which features can wait if time is tight?",
+    "category": "date"
+  },
+  {
+    "term": "cheap",
+    "why_vague": "Gives no actual budget ceiling and signals price sensitivity without a range.",
+    "what_to_ask": "What budget range have you allocated so we can match scope to it?",
+    "category": "constraint"
+  },
+  {
+    "term": "affordable",
+    "why_vague": "Budget expectations vary dramatically by client and region without a numeric range.",
+    "what_to_ask": "What specific budget range works for this project?",
+    "category": "constraint"
+  },
+  {
+    "term": "reasonable",
+    "why_vague": "Could describe price, timeline, or revision limits without stating numbers.",
+    "what_to_ask": "What specific budget range, timeline, or revision count feels reasonable to you?",
+    "category": "constraint"
+  },
+  {
+    "term": "budget-friendly",
+    "why_vague": "Expresses cost sensitivity without specifying a maximum spend.",
+    "what_to_ask": "What is your target budget range so we can prioritise core features first?",
+    "category": "constraint"
+  },
+  {
+    "term": "low cost",
+    "why_vague": "Does not define the spend limit or which deliverables can be kept minimal.",
+    "what_to_ask": "What budget ceiling are we working within, and what must stay in v1?",
+    "category": "constraint"
+  },
+  {
+    "term": "low budget",
+    "why_vague": "Lacks a concrete budget number needed to scope pages and custom work.",
+    "what_to_ask": "What exact budget cap should guide our feature trade-offs?",
+    "category": "constraint"
+  },
+  {
+    "term": "competitive",
+    "why_vague": "Does not clarify whether pricing, design quality, or feature parity is meant.",
+    "what_to_ask": "What target budget or benchmark competitors are you comparing against?",
+    "category": "constraint"
+  },
+  {
+    "term": "fair price",
+    "why_vague": "Subjective commercial term that states neither budget nor payment milestones.",
+    "what_to_ask": "What budget range and payment schedule fit your expectations?",
+    "category": "constraint"
+  },
+  {
+    "term": "negotiable",
+    "why_vague": "Leaves budget, payment terms, or schedule unsettled until explicitly agreed.",
+    "what_to_ask": "What starting range for budget or timeline would you like to confirm?",
+    "category": "constraint"
+  },
+  {
+    "term": "high performance",
+    "why_vague": "Provides no target metrics (such as Lighthouse score, load time, or concurrent users).",
+    "what_to_ask": "Are there specific page-speed targets, Lighthouse scores, or traffic loads required?",
+    "category": "constraint"
+  },
+  {
+    "term": "optimized",
+    "why_vague": "Could mean SEO metadata, image compression, query speed, or conversion rate.",
+    "what_to_ask": "What should be optimized specifically: speed, search visibility, or sign-up conversion?",
+    "category": "constraint"
+  },
+  {
+    "term": "mobile-friendly",
+    "why_vague": "Does not specify minimum breakpoints, mobile-only flows, or tablet support.",
+    "what_to_ask": "Should we prioritise mobile layouts first, and are there specific devices to test on?",
+    "category": "constraint"
+  },
+  {
+    "term": "mobile friendly",
+    "why_vague": "Leaves responsive breakpoints and mobile feature parity unspecified.",
+    "what_to_ask": "Which user actions must work smoothly on phones, and do tablets need special layouts?",
+    "category": "constraint"
+  },
+  {
+    "term": "seo-friendly",
+    "why_vague": "Unclear whether basic meta tags and sitemap suffice or keyword copywriting is expected.",
+    "what_to_ask": "Do you only need technical meta tags/sitemap, or full SEO copywriting and audits?",
+    "category": "constraint"
+  },
+  {
+    "term": "seo ready",
+    "why_vague": "Does not specify technical markup versus ongoing SEO content or analytics.",
+    "what_to_ask": "Which technical SEO elements (meta tags, schema, redirects) are required at launch?",
+    "category": "constraint"
+  },
+  {
+    "term": "secure",
+    "why_vague": "Could mean basic HTTPS and form validation or formal auth, RBAC, and compliance audits.",
+    "what_to_ask": "What sensitive data or compliance rules apply, and is user authentication needed?",
+    "category": "constraint"
+  },
+  {
+    "term": "fast loading",
+    "why_vague": "States no measurable load-time threshold or asset constraints.",
+    "what_to_ask": "Do you have target Core Web Vitals or page-weight limits for launch?",
+    "category": "constraint"
+  }
+]

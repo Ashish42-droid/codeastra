@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { verifyQuotes } from '@/lib/pipeline/quote-verifier';
+import type { LlmExtractionItem } from '@/lib/schemas/brief';
+
+describe('quote-verifier', () => {
+  it('keeps an exact verbatim quote and maps exact original offsets', () => {
+    const text = 'Build a modern website quickly';
+    const items: LlmExtractionItem[] = [
+      {
+        id: 'i1',
+        category: 'deliverable',
+        label: 'Confirmed',
+        summary: 'Deliverable is a website',
+        quote: 'website',
+        decisionKey: null,
+      },
+    ];
+
+    const res = verifyQuotes(text, items);
+    expect(res.downgradeCount).toBe(0);
+    expect(res.items[0]?.label).toBe('Confirmed');
+    expect(res.items[0]?.quote).toBe('website');
+    expect(res.items[0]?.start).toBe(15);
+    expect(res.items[0]?.end).toBe(22);
+    expect(text.slice(res.items[0]!.start!, res.items[0]!.end!)).toBe('website');
+  });
+
+  it('passes whitespace, case, and smart-quote/dash differences and returns exact original slice', () => {
+    const original = 'We need “Mobile-First”\n  design  by   2–3 weeks for ‘Acme’';
+    const items: LlmExtractionItem[] = [
+      {
+        id: 'i1',
+        category: 'feature',
+        label: 'Confirmed',
+        summary: 'Mobile-first design requested',
+        quote: '"mobile-first" design',
+        decisionKey: 'core_features',
+      },
+      {
+        id: 'i2',
+        category: 'date',
+        label: 'Unclear',
+        summary: 'Timeline span',
+        quote: "2-3 weeks for 'acme'",
+        decisionKey: 'deadline',
+      },
+    ];
+
+    const res = verifyQuotes(original, items);
+    expect(res.downgradeCount).toBe(0);
+    expect(res.items[0]?.quote).toBe('“Mobile-First”\n  design');
+    expect(original.slice(res.items[0]!.start!, res.items[0]!.end!)).toBe(
+      '“Mobile-First”\n  design',
+    );
+    expect(res.items[1]?.quote).toBe('2–3 weeks for ‘Acme’');
+    expect(original.slice(res.items[1]!.start!, res.items[1]!.end!)).toBe('2–3 weeks for ‘Acme’');
+  });
+
+  it('downgrades altered or hallucinated quotes to Missing and drops the quote', () => {
+    const text = 'Build a modern website quickly';
+    const items: LlmExtractionItem[] = [
+      {
+        id: 'i1',
+        category: 'deliverable',
+        label: 'Confirmed',
+        summary: '5-page responsive site',
+        quote: '5-page responsive site',
+        decisionKey: 'scope_pages',
+      },
+      {
+        id: 'i2',
+        category: 'date',
+        label: 'Unclear',
+        summary: 'Urgent launch',
+        quote: 'build quickly',
+        decisionKey: 'deadline',
+      },
+    ];
+
+    const res = verifyQuotes(text, items);
+    expect(res.downgradeCount).toBe(2);
+    for (const item of res.items) {
+      expect(item.label).toBe('Missing');
+      expect(item.quote).toBeNull();
+      expect(item.start).toBeUndefined();
+      expect(item.end).toBeUndefined();
+      expect(item.verifier_note).toBeTruthy();
+    }
+  });
+
+  it('downgrades Confirmed or Unclear items with empty or null quotes', () => {
+    const text = 'Build a modern website quickly';
+    const items: LlmExtractionItem[] = [
+      {
+        id: 'i1',
+        category: 'constraint',
+        label: 'Confirmed',
+        summary: 'Budget is $5000',
+        quote: '   ',
+        decisionKey: 'budget',
+      },
+      {
+        id: 'i2',
+        category: 'decision',
+        label: 'Unclear',
+        summary: 'Audience unclear',
+        quote: null,
+        decisionKey: 'audience',
+      },
+      {
+        id: 'i3',
+        category: 'decision',
+        label: 'Missing',
+        summary: 'Payment terms missing',
+        quote: null,
+        decisionKey: 'payment_ownership',
+      },
+    ];
+
+    const res = verifyQuotes(text, items);
+    expect(res.downgradeCount).toBe(2);
+    expect(res.items[0]?.label).toBe('Missing');
+    expect(res.items[0]?.quote).toBeNull();
+    expect(res.items[1]?.label).toBe('Missing');
+    expect(res.items[2]?.label).toBe('Missing');
+  });
+});
