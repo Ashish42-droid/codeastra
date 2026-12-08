@@ -1,13 +1,21 @@
 import type { NextConfig } from 'next';
 
 function buildConnectSrcDirective(): string {
-  const sources = ["'self'"];
-  const publicApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (publicApiUrl) {
+  const sources = ["'self'", 'https://*.up.railway.app'];
+  const raw = (process.env.NEXT_PUBLIC_API_URL ?? '').trim();
+  if (raw) {
+    const normalized = /^https?:\/\//i.test(raw)
+      ? raw
+      : /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(raw)
+        ? `http://${raw}`
+        : `https://${raw}`;
     try {
-      sources.push(new URL(publicApiUrl).origin);
+      const origin = new URL(normalized).origin;
+      if (!sources.includes(origin)) {
+        sources.push(origin);
+      }
     } catch {
-      // Ignore invalid build-time NEXT_PUBLIC_API_URL
+      // Ignore malformed build-time URL
     }
   }
   return `connect-src ${sources.join(' ')}`;
@@ -40,18 +48,6 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
-      },
-    ];
-  },
-  async rewrites() {
-    const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, '');
-    if (!backendUrl) {
-      return [];
-    }
-    return [
-      {
-        source: '/api/:path*',
-        destination: `${backendUrl}/api/:path*`,
       },
     ];
   },

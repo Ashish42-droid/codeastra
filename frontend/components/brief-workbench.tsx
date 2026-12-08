@@ -31,7 +31,7 @@ import {
   type SavedRequestEntry,
 } from '@/lib/history';
 import { redactSensitiveInfo } from '@/lib/redact';
-import { getAnalyzeEndpoint } from '@/lib/api';
+import { describeFetchFailure, getAnalyzeEndpoint, validateEndpointForBrowser } from '@/lib/api';
 import {
   KEY_DECISION_LABELS,
   preflightGuardInput as guardInput,
@@ -175,9 +175,16 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     setEarlyVagueTerms([]);
 
     const cleanedSource = preflight.text;
+    const endpoint = getAnalyzeEndpoint();
+    const configError = validateEndpointForBrowser(endpoint);
+    if (configError) {
+      setErrorMessage(configError);
+      setIsLoading(false);
+      return;
+    }
 
     try {
-      const res = await fetch(getAnalyzeEndpoint(), {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -267,9 +274,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to complete analysis. Please try again.',
-      );
+      setErrorMessage(describeFetchFailure(err, endpoint));
     } finally {
       setIsLoading(false);
     }

@@ -5,12 +5,44 @@ import { GET as handleHealth } from './api/health';
 
 const MAX_INCOMING_BYTES = 32 * 1024;
 
+function normalizeOrigin(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '';
+  }
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
 function parseAllowedOrigins(): string[] {
   const raw = process.env.FRONTEND_URL ?? process.env.CORS_ORIGINS ?? '';
   return raw
     .split(',')
-    .map((entry) => entry.trim().replace(/\/+$/, ''))
+    .map((entry) => normalizeOrigin(entry))
     .filter(Boolean);
+}
+
+function isOriginAllowed(origin: string, allowed: string[]): boolean {
+  if (allowed.includes('*')) {
+    return true;
+  }
+  for (const rule of allowed) {
+    if (rule === origin) {
+      return true;
+    }
+    if (rule.includes('*')) {
+      const escaped = rule
+        .split('*')
+        .map((segment) => segment.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+        .join('[^/]+');
+      if (new RegExp(`^${escaped}$`, 'i').test(origin)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export function buildCorsHeaders(requestOrigin: string | undefined): Record<string, string> {
@@ -30,7 +62,7 @@ export function buildCorsHeaders(requestOrigin: string | undefined): Record<stri
   }
 
   const normalizedOrigin = requestOrigin?.trim().replace(/\/+$/, '') ?? '';
-  if (normalizedOrigin && allowed.includes(normalizedOrigin)) {
+  if (normalizedOrigin && isOriginAllowed(normalizedOrigin, allowed)) {
     return {
       ...base,
       'Access-Control-Allow-Origin': normalizedOrigin,
@@ -139,7 +171,7 @@ export function createBackendServer(): http.Server {
         rawBody = await readRawBody(req);
       } catch (err) {
         const isTooLarge = err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE';
-        res.writeHead(isTooLarge ? 400 : 400, {
+        res.writeHead(400, {
           ...corsHeaders,
           'Content-Type': 'application/json; charset=utf-8',
         });
@@ -176,8 +208,8 @@ if (require.main === module) {
   const port = Number(process.env.PORT ?? 4000);
   const server = createBackendServer();
 
-  server.listen(port, '0.0.0.0', () => {
-    console.info(`[briefready-backend] listening on http://0.0.0.0:${port}`);
+  server.listen(port, () => {
+    console.info(`[briefready-backend] listening on port ${port}`);
   });
 
   const shutdown = () => {

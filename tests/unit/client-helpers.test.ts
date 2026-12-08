@@ -13,6 +13,7 @@ import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/brief-generato
 import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
 import { MAX_INPUT_CHARS, runDeterministicPipeline } from '@/backend/pipeline';
 import * as FrontendContract from '@/frontend/lib/brief-contract';
+import { normalizeApiBaseUrl } from '@/frontend/lib/api';
 import { REQUEST_EXAMPLES, SAMPLE_QUALITY_COMPARISONS } from '@/frontend/lib/examples';
 
 describe('client redaction, highlighting, and export helpers', () => {
@@ -151,5 +152,13 @@ describe('client redaction, highlighting, and export helpers', () => {
         baseline.response.questions.length,
       );
     }
+
+    expect(normalizeApiBaseUrl('briefready-backend.up.railway.app/')).toBe(
+      'https://briefready-backend.up.railway.app',
+    );
+    expect(normalizeApiBaseUrl('https://briefready-backend.up.railway.app/api/analyze')).toBe(
+      'https://briefready-backend.up.railway.app',
+    );
+    expect(normalizeApiBaseUrl('localhost:4000/')).toBe('http://localhost:4000');
   });
 });

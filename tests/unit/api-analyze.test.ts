@@ -145,7 +145,7 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
   });
 
   it('Railway standalone HTTP server serves /api/health, CORS preflight, and SSE over /api/analyze', async () => {
-    process.env.FRONTEND_URL = 'https://briefready.vercel.app';
+    process.env.FRONTEND_URL = 'https://*.vercel.app';
     const server = createBackendServer();
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -157,15 +157,15 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
 
       const preflight = await fetch(`${baseUrl}/api/analyze`, {
         method: 'OPTIONS',
-        headers: { Origin: 'https://briefready.vercel.app' },
+        headers: { Origin: 'https://codeastra-preview.vercel.app' },
       });
       expect(preflight.status).toBe(204);
       expect(preflight.headers.get('access-control-allow-origin')).toBe(
-        'https://briefready.vercel.app',
+        'https://codeastra-preview.vercel.app',
       );
 
       const healthRes = await fetch(`${baseUrl}/api/health`, {
-        headers: { Origin: 'https://briefready.vercel.app' },
+        headers: { Origin: 'https://codeastra-preview.vercel.app' },
       });
       expect(healthRes.status).toBe(200);
       const healthBody = (await healthRes.json()) as { status: string; mode: string };
@@ -176,13 +176,13 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
-          Origin: 'https://briefready.vercel.app',
+          Origin: 'https://codeastra-preview.vercel.app',
         },
         body: JSON.stringify({ text: 'Build a modern website quickly' }),
       });
       expect(sseRes.status).toBe(200);
       expect(sseRes.headers.get('access-control-allow-origin')).toBe(
-        'https://briefready.vercel.app',
+        'https://codeastra-preview.vercel.app',
       );
       const streamText = await sseRes.text();
       expect(streamText).toContain('"type":"result"');
