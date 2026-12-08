@@ -19,6 +19,9 @@
     "test:e2e": "playwright test",
     "prepare": "husky"
   },
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
