@@ -2,6 +2,7 @@
   "name": "briefready-workspace",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.18.0",
   "description": "BriefReady monorepo workspace: standalone Railway backend (`backend/`) + standalone Vercel Next.js frontend (`frontend/`).",
   "scripts": {
     "dev": "node scripts/dev.mjs",

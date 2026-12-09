@@ -138,78 +138,93 @@ async function sendWebResponse(
 
 export function createBackendServer(): http.Server {
   return http.createServer(async (req, res) => {
-    const method = (req.method ?? 'GET').toUpperCase();
-    const host = req.headers.host ?? 'localhost';
-    const url = new URL(req.url ?? '/', `http://${host}`);
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
     const corsHeaders = buildCorsHeaders(originHeader);
 
-    if (method === 'OPTIONS') {
-      res.writeHead(204, corsHeaders);
-      res.end();
-      return;
-    }
+    try {
+      const method = (req.method ?? 'GET').toUpperCase();
+      const host = (req.headers.host ?? '').trim() || 'localhost';
+      const url = new URL(req.url ?? '/', `http://${host}`);
 
-    if ((url.pathname === '/' || url.pathname === '/api/health') && method === 'GET') {
-      const healthRes = await handleHealth();
-      await sendWebResponse(res, healthRes, corsHeaders);
-      return;
-    }
-
-    if (url.pathname === '/api/analyze') {
-      if (method !== 'POST') {
-        res.writeHead(405, {
-          ...corsHeaders,
-          'Content-Type': 'application/json; charset=utf-8',
-        });
-        res.end(JSON.stringify({ error: 'Method Not Allowed. Use POST /api/analyze.' }));
+      if (method === 'OPTIONS') {
+        res.writeHead(204, corsHeaders);
+        res.end();
         return;
       }
 
-      let rawBody: Buffer;
-      try {
-        rawBody = await readRawBody(req);
-      } catch (err) {
-        const isTooLarge = err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE';
-        res.writeHead(400, {
-          ...corsHeaders,
-          'Content-Type': 'application/json; charset=utf-8',
-        });
-        res.end(
-          JSON.stringify({
-            error: isTooLarge
-              ? 'Request payload exceeds maximum allowed size.'
-              : 'Unable to read request body.',
-          }),
-        );
+      if ((url.pathname === '/' || url.pathname === '/api/health') && method === 'GET') {
+        const healthRes = await handleHealth();
+        await sendWebResponse(res, healthRes, corsHeaders);
         return;
       }
 
-      const webReq = new Request(url.toString(), {
-        method: 'POST',
-        headers: toHeaderInit(req),
-        body: new Uint8Array(rawBody),
+      if (url.pathname === '/api/analyze') {
+        if (method !== 'POST') {
+          res.writeHead(405, {
+            ...corsHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(JSON.stringify({ error: 'Method Not Allowed. Use POST /api/analyze.' }));
+          return;
+        }
+
+        let rawBody: Buffer;
+        try {
+          rawBody = await readRawBody(req);
+        } catch (err) {
+          const isTooLarge = err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE';
+          res.writeHead(400, {
+            ...corsHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(
+            JSON.stringify({
+              error: isTooLarge
+                ? 'Request payload exceeds maximum allowed size.'
+                : 'Unable to read request body.',
+            }),
+          );
+          return;
+        }
+
+        const webReq = new Request(url.toString(), {
+          method: 'POST',
+          headers: toHeaderInit(req),
+          body: new Uint8Array(rawBody),
+        });
+
+        const analyzeRes = await handleAnalyze(webReq);
+        await sendWebResponse(res, analyzeRes, corsHeaders);
+        return;
+      }
+
+      res.writeHead(404, {
+        ...corsHeaders,
+        'Content-Type': 'application/json; charset=utf-8',
       });
-
-      const analyzeRes = await handleAnalyze(webReq);
-      await sendWebResponse(res, analyzeRes, corsHeaders);
-      return;
+      res.end(JSON.stringify({ error: 'Not Found' }));
+    } catch {
+      if (!res.headersSent) {
+        res.writeHead(500, {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8',
+        });
+      }
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: 'Internal server error.' }));
+      }
     }
-
-    res.writeHead(404, {
-      ...corsHeaders,
-      'Content-Type': 'application/json; charset=utf-8',
-    });
-    res.end(JSON.stringify({ error: 'Not Found' }));
   });
 }
 
 if (require.main === module) {
-  const port = Number(process.env.PORT ?? 4000);
+  const parsedPort = Number.parseInt(process.env.PORT ?? '', 10);
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 4000;
+  const host = process.env.HOST?.trim() || '0.0.0.0';
   const server = createBackendServer();
 
-  server.listen(port, () => {
-    console.info(`[briefready-backend] listening on port ${port}`);
+  server.listen(port, host, () => {
+    console.info(`[briefready-backend] listening on http://${host}:${port}`);
   });
 
   const shutdown = () => {
