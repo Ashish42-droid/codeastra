@@ -31,6 +31,7 @@ export type LlmExtractorFn = (
 export interface PipelineOptions {
   extractor?: LlmExtractorFn;
   timeoutMs?: number;
+  rulesOnly?: boolean;
   onStage?: (event: AnalyzeStageEvent) => void;
 }
 
@@ -74,57 +75,64 @@ export async function runAnalyzePipeline(
     vagueTerms,
   });
 
-  emit?.({ type: 'stage', stage: 'llm', message: 'Extracting requirements...' });
-  const extractor = options.extractor ?? extractWithLlm;
-  const llmOutcome = await extractor(
-    guarded.text,
-    options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {},
-  );
-
   let mode: 'ai' | 'rules-only' = 'rules-only';
   let downgradeCount = 0;
   let verifiedLlmItems: VerifiedItem[] = [];
 
-  emit?.({ type: 'stage', stage: 'verify', message: 'Checking evidence quotes...' });
-
-  if (llmOutcome.ok) {
-    mode = 'ai';
-    const verification = verifyQuotes(guarded.text, llmOutcome.items);
-    verifiedLlmItems = verification.items;
-    downgradeCount = verification.downgradeCount;
-    if (downgradeCount > 0) {
-      warnings.push(`Quote verifier downgraded ${downgradeCount} unverified item(s) to Missing.`);
-    }
+  if (options.rulesOnly) {
+    emit?.({ type: 'stage', stage: 'verify', message: 'Applying deterministic rules...' });
+    warnings.push('Running instant deterministic rules-only analysis (AI step skipped).');
   } else {
-    mode = 'rules-only';
-    if (llmOutcome.reason === 'not-configured') {
-      warnings.push(
-        'Running in rules-only mode (no LLM API key configured). Set LLM_API_KEY for full AI extraction.',
-      );
-    } else if (llmOutcome.reason === 'timeout') {
-      warnings.push('AI extraction timed out; showing deterministic rules-only analysis instead.');
-    } else if (llmOutcome.reason === 'invalid-json') {
-      warnings.push(
-        'AI response did not match the strict schema; showing deterministic rules-only analysis instead.',
-      );
+    emit?.({ type: 'stage', stage: 'llm', message: 'Extracting requirements...' });
+    const extractor = options.extractor ?? extractWithLlm;
+    const llmOutcome = await extractor(
+      guarded.text,
+      options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {},
+    );
+
+    emit?.({ type: 'stage', stage: 'verify', message: 'Checking evidence quotes...' });
+
+    if (llmOutcome.ok) {
+      mode = 'ai';
+      const verification = verifyQuotes(guarded.text, llmOutcome.items);
+      verifiedLlmItems = verification.items;
+      downgradeCount = verification.downgradeCount;
+      if (downgradeCount > 0) {
+        warnings.push(`Quote verifier downgraded ${downgradeCount} unverified item(s) to Missing.`);
+      }
     } else {
-      const msg = llmOutcome.message;
-      if (/credit|quota|billing|insufficient_quota/i.test(msg)) {
+      mode = 'rules-only';
+      if (llmOutcome.reason === 'not-configured') {
         warnings.push(
-          'AI provider credits or quota exhausted; showing deterministic rules-only analysis instead. Switch LLM_PROVIDER/LLM_API_KEY in .env.local or top up credits for AI extraction.',
+          'Running in rules-only mode (no LLM API key configured). Set LLM_API_KEY for full AI extraction.',
         );
-      } else if (/401|unauthorized|invalid x-api-key|authentication/i.test(msg)) {
+      } else if (llmOutcome.reason === 'timeout') {
         warnings.push(
-          'AI provider rejected the configured API key; showing deterministic rules-only analysis instead.',
+          'AI extraction timed out; showing deterministic rules-only analysis instead.',
         );
-      } else if (/no longer available|not found|404|model/i.test(msg)) {
+      } else if (llmOutcome.reason === 'invalid-json') {
         warnings.push(
-          'Configured LLM_MODEL was rejected by the provider; showing deterministic rules-only analysis instead. Check LLM_MODEL in .env.local.',
+          'AI response did not match the strict schema; showing deterministic rules-only analysis instead.',
         );
       } else {
-        warnings.push(
-          'AI service was unavailable; showing deterministic rules-only analysis instead.',
-        );
+        const msg = llmOutcome.message;
+        if (/credit|quota|billing|insufficient_quota/i.test(msg)) {
+          warnings.push(
+            'AI provider credits or quota exhausted; showing deterministic rules-only analysis instead. Switch LLM_PROVIDER/LLM_API_KEY in .env.local or top up credits for AI extraction.',
+          );
+        } else if (/401|unauthorized|invalid x-api-key|authentication/i.test(msg)) {
+          warnings.push(
+            'AI provider rejected the configured API key; showing deterministic rules-only analysis instead.',
+          );
+        } else if (/no longer available|not found|404|model/i.test(msg)) {
+          warnings.push(
+            'Configured LLM_MODEL was rejected by the provider; showing deterministic rules-only analysis instead. Check LLM_MODEL in .env.local.',
+          );
+        } else {
+          warnings.push(
+            'AI service was unavailable; showing deterministic rules-only analysis instead.',
+          );
+        }
       }
     }
   }

@@ -7,6 +7,7 @@ import type { SavedRequestEntry } from '@/lib/history';
 interface PreviousRequestsPanelProps {
   entries: readonly SavedRequestEntry[];
   onLoadFull: (entry: SavedRequestEntry) => void;
+  onReanalyzeEntry?: (entry: SavedRequestEntry) => void;
   onLoadOriginalOnly: (entry: SavedRequestEntry) => void;
   onDeleteEntry: (id: string) => void;
   onClearAll: () => void;
@@ -28,6 +29,7 @@ function formatSavedTime(iso: string): string {
 export function PreviousRequestsPanel({
   entries,
   onLoadFull,
+  onReanalyzeEntry,
   onLoadOriginalOnly,
   onDeleteEntry,
   onClearAll,
@@ -100,6 +102,11 @@ export function PreviousRequestsPanel({
                       {entry.followUps.length === 1 ? '' : 's'}
                     </span>
                   )}
+                  {entry.cachedAnalysis && entry.cachedEditableState && (
+                    <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                      Saved brief ready offline
+                    </span>
+                  )}
                 </div>
 
                 <span className="text-xs text-slate-600 dark:text-slate-400">
@@ -140,6 +147,15 @@ export function PreviousRequestsPanel({
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   {entry.followUps.length > 0 ? 'Re-open with follow-ups' : 'Re-open request'}
                 </button>
+                {entry.cachedAnalysis && entry.cachedEditableState && onReanalyzeEntry && (
+                  <button
+                    type="button"
+                    onClick={() => onReanalyzeEntry(entry)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2559] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Re-run fresh
+                  </button>
+                )}
                 {entry.followUps.length > 0 && (
                   <button
                     type="button"

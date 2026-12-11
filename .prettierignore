@@ -6,5 +6,5 @@ frontend/out/
 coverage/
 pnpm-lock.yaml
 BriefReady_Round1_Submission.html
-BriefReady_Round1_Submission.pdf
+*.pdf
 Problem Statement.txt

@@ -14,6 +14,7 @@ interface AnnotatedRequestPaneProps {
   selectionSource: 'finding' | 'highlight' | null;
   selectionNonce: number;
   onSelectHighlight: (itemId: string) => void;
+  onJumpToQuestions?: () => void;
 }
 
 export function AnnotatedRequestPane({
@@ -24,12 +25,21 @@ export function AnnotatedRequestPane({
   selectionSource,
   selectionNonce,
   onSelectHighlight,
+  onJumpToQuestions,
 }: AnnotatedRequestPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const segments = useMemo(
     () => buildHighlightedSegments(sourceText, items, vagueTerms),
     [sourceText, items, vagueTerms],
+  );
+
+  const selectedSegment = useMemo(
+    () =>
+      selectedItemId
+        ? segments.find((seg) => seg.kind !== 'plain' && seg.itemIds.includes(selectedItemId))
+        : undefined,
+    [segments, selectedItemId],
   );
 
   useEffect(() => {
@@ -133,7 +143,7 @@ export function AnnotatedRequestPane({
 
       <div
         ref={containerRef}
-        className="max-h-[36rem] overflow-y-auto px-4 py-4 font-sans text-sm leading-7 whitespace-pre-wrap break-words text-[#17243A] sm:px-5 dark:text-slate-100"
+        className="max-h-[30rem] overflow-y-auto px-4 py-4 font-sans text-sm leading-7 break-words whitespace-pre-wrap text-[#17243A] sm:px-5 lg:max-h-[calc(100vh-17rem)] dark:text-slate-100"
       >
         {segments.map((segment) => {
           if (segment.kind === 'plain') {
@@ -181,6 +191,62 @@ export function AnnotatedRequestPane({
           );
         })}
       </div>
+
+      {selectedSegment && (
+        <div
+          data-selected-quote-inspector="true"
+          className={cn(
+            'border-t px-4 py-3 text-xs sm:px-5',
+            selectedSegment.kind === 'unclear'
+              ? 'border-[#F2D59B] bg-[#FEF7E7]/60 dark:border-amber-800 dark:bg-amber-950/30'
+              : 'border-[#B7DFCE] bg-[#E7F5EF]/60 dark:border-emerald-800 dark:bg-emerald-950/30',
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-[#101D35] dark:text-slate-100">
+              Selected quote: &ldquo;{selectedSegment.text}&rdquo;
+            </span>
+            <span
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                selectedSegment.kind === 'unclear'
+                  ? 'border-[#F2D59B] bg-[#FEF7E7] text-[#85580A] dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
+                  : 'border-[#B7DFCE] bg-[#E7F5EF] text-[#0E5E41] dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+              )}
+            >
+              {selectedSegment.kind === 'unclear' ? 'Unclear' : 'Confirmed'}
+            </span>
+          </div>
+
+          {selectedSegment.primaryItem && (
+            <p className="mt-1 text-[#17243A] dark:text-slate-200">
+              {selectedSegment.primaryItem.summary}
+            </p>
+          )}
+
+          {selectedSegment.vagueHit && (
+            <div className="mt-1.5 space-y-1 text-[#526077] dark:text-slate-300">
+              <p>
+                <strong className="text-[#17243A] dark:text-slate-100">Flag reason:</strong>{' '}
+                {selectedSegment.vagueHit.why_vague}
+              </p>
+              <p>
+                <strong className="text-[#17243A] dark:text-slate-100">Ask client:</strong>{' '}
+                {selectedSegment.vagueHit.what_to_ask}
+              </p>
+              {onJumpToQuestions && (
+                <button
+                  type="button"
+                  onClick={onJumpToQuestions}
+                  className="mt-1 inline-flex items-center rounded-md border border-[#F2D59B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#85580A] hover:bg-[#FEF7E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
+                >
+                  Open in Client Questions →
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

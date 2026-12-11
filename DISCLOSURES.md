@@ -10,6 +10,7 @@ Per competition General Rules 5-7 and Submission Integrity guidelines, this file
 - **Motion (`motion@15.0.2`)** — MIT License (hardware-accelerated UI animations respecting `prefers-reduced-motion`)
 - **Zod (`4.6.7`)** — MIT License (runtime schema validation)
 - **Lucide React (`1.89.0`)** — ISC License (icons)
+- **fflate (`0.8.4`)**, **unpdf (`3.0.0`)** — MIT License (browser-local `.docx` ZIP/XML and selectable `.pdf` text extraction)
 - **Vercel AI SDK (`ai@7.1.1`)**, **@ai-sdk/anthropic (`4.0.115`)**, **@ai-sdk/openai (`4.0.130`)**, **@ai-sdk/google (`4.0.133`)** — Apache-2.0 License (provider-agnostic structured extraction)
 - **@upstash/ratelimit (`2.2.4`)**, **@upstash/redis (`1.41.1`)** — MIT License (sliding-window rate limiting with in-memory fallback)
 - **TypeScript (`6.0.3`)**, **ESLint (`9.39.5`)**, **eslint-config-next (`16.5.1`)**, **Prettier (`3.10.2`)** — Apache-2.0 / MIT Licenses (static typing & formatting)

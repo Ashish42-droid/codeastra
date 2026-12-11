@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ClarityDeltaInfo } from '@/components/analysis-banners';
 import type { LoadingStageKey } from '@/components/analysis-progress';
 import type { FindingsFilter } from '@/components/findings-panel';
 import { HeroSection } from '@/components/hero-section';
@@ -13,6 +14,7 @@ import { SiteNavbar } from '@/components/site-navbar';
 import { ToastBanner } from '@/components/toast-banner';
 import {
   createEditableBriefState,
+  DECISION_TO_BRIEF_SECTION,
   type BriefSectionKey,
   type EditableBriefState,
 } from '@/lib/export';
@@ -37,7 +39,9 @@ import {
   preflightGuardInput as guardInput,
   type AnalyzeResponse,
   type AnalyzeStageEvent,
+  type ClaritySummary,
   type ClientQuestion,
+  type KeyDecisionStatus,
   type VagueTermHit,
 } from '@/lib/brief-contract';
 
@@ -89,6 +93,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const [originalRequestText, setOriginalRequestText] = useState('');
   const [followUpAnswers, setFollowUpAnswers] = useState<FollowUpAnswer[]>([]);
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
+  const [clarityDelta, setClarityDelta] = useState<ClarityDeltaInfo | null>(null);
 
   const [analyzedText, setAnalyzedText] = useState('');
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
@@ -109,8 +114,52 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const pendingRequestRef = useRef<{
+    textToSend: string;
+    meta: {
+      immutableOriginal: string;
+      nextFollowUps: FollowUpAnswer[];
+      redactionCounts: { emails: number; phones: number } | null;
+      nextTab?: RightTabKey;
+      toastOnSuccess?: string;
+      previousClarity?: ClaritySummary;
+      appliedAnswersCount?: number;
+      rulesOnly?: boolean;
+    };
+  } | null>(null);
+  const skipNextHistorySyncRef = useRef(false);
   const workspaceSectionRef = useRef<HTMLElement | null>(null);
   const inputTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (skipNextHistorySyncRef.current) {
+      skipNextHistorySyncRef.current = false;
+      return;
+    }
+    if (!originalRequestText || !analysis || !editableState || isLoading) {
+      return;
+    }
+    saveOrUpdateRequestEntry({
+      originalRequest: originalRequestText,
+      followUps: followUpAnswers,
+      title: editableState.title || analysis.brief.title,
+      clarityLabel: analysis.clarity.label,
+      confirmedCount: analysis.clarity.confirmed,
+      mode: analysis.mode,
+      cachedAnalysis: analysis,
+      cachedEditableState: editableState,
+      cachedAnalyzedText: analyzedText,
+      cachedRedactionCounts: redactionCounts,
+    });
+  }, [
+    analysis,
+    analyzedText,
+    editableState,
+    followUpAnswers,
+    isLoading,
+    originalRequestText,
+    redactionCounts,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -155,6 +204,9 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       redactionCounts: { emails: number; phones: number } | null;
       nextTab?: RightTabKey;
       toastOnSuccess?: string;
+      previousClarity?: ClaritySummary;
+      appliedAnswersCount?: number;
+      rulesOnly?: boolean;
     },
   ) => {
     setErrorMessage(null);
@@ -168,10 +220,13 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    pendingRequestRef.current = { textToSend, meta };
 
     setIsLoading(true);
     setLoadingStage('guard');
-    setStatusMessage('Scanning wording...');
+    setStatusMessage(
+      meta.rulesOnly ? 'Running instant deterministic rules...' : 'Scanning wording...',
+    );
     setEarlyVagueTerms([]);
 
     const cleanedSource = preflight.text;
@@ -180,6 +235,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     if (configError) {
       setErrorMessage(configError);
       setIsLoading(false);
+      pendingRequestRef.current = null;
       return;
     }
 
@@ -190,7 +246,10 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
         },
-        body: JSON.stringify({ text: textToSend }),
+        body: JSON.stringify({
+          text: textToSend,
+          ...(meta.rulesOnly ? { rulesOnly: true } : {}),
+        }),
         signal: controller.signal,
       });
 
@@ -247,13 +306,34 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         throw new Error('Analysis ended without returning a structured brief.');
       }
 
+      const initialEditable = createEditableBriefState(finalResponse);
+
+      let nextDelta: ClarityDeltaInfo | null = null;
+      if (meta.previousClarity) {
+        const prevConfirmed = new Set(
+          meta.previousClarity.decisions.filter((d) => d.status === 'confirmed').map((d) => d.key),
+        );
+        const newlyConfirmedLabels = finalResponse.clarity.decisions
+          .filter((d) => d.status === 'confirmed' && !prevConfirmed.has(d.key))
+          .map((d) => d.label);
+
+        nextDelta = {
+          previousConfirmed: meta.previousClarity.confirmed,
+          nextConfirmed: finalResponse.clarity.confirmed,
+          newlyConfirmedLabels,
+          appliedAnswersCount: meta.appliedAnswersCount ?? meta.nextFollowUps.length,
+        };
+      }
+
+      skipNextHistorySyncRef.current = true;
       setOriginalRequestText(meta.immutableOriginal);
       setFollowUpAnswers(meta.nextFollowUps);
       setAnswerDrafts({});
       setAnalyzedText(cleanedSource);
       setAnalysis(finalResponse);
-      setEditableState(createEditableBriefState(finalResponse));
+      setEditableState(initialEditable);
       setRedactionCounts(meta.redactionCounts);
+      setClarityDelta(nextDelta);
       setFindingsFilter('All');
       setActiveTab(meta.nextTab ?? 'findings');
       setSelection({ itemId: null, source: null, nonce: 0 });
@@ -265,6 +345,10 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         clarityLabel: finalResponse.clarity.label,
         confirmedCount: finalResponse.clarity.confirmed,
         mode: finalResponse.mode,
+        cachedAnalysis: finalResponse,
+        cachedEditableState: initialEditable,
+        cachedAnalyzedText: cleanedSource,
+        cachedRedactionCounts: meta.redactionCounts,
       });
 
       if (meta.toastOnSuccess) {
@@ -276,8 +360,31 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       }
       setErrorMessage(describeFetchFailure(err, endpoint));
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        pendingRequestRef.current = null;
+      }
     }
+  };
+
+  const handleCancelAnalysis = () => {
+    abortControllerRef.current?.abort();
+    pendingRequestRef.current = null;
+    setIsLoading(false);
+    showToast('Analysis cancelled.');
+  };
+
+  const handleSwitchToInstantRules = async () => {
+    const pending = pendingRequestRef.current;
+    if (!pending) {
+      return;
+    }
+    abortControllerRef.current?.abort();
+    await executePipelineRequest(pending.textToSend, {
+      ...pending.meta,
+      rulesOnly: true,
+      toastOnSuccess: 'Completed instant deterministic rules-only analysis.',
+    });
   };
 
   const handleAnalyze = async () => {
@@ -308,7 +415,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   };
 
   const handleApplyAnswers = async () => {
-    if (!editableState) {
+    if (!editableState || !analysis) {
       return;
     }
     const baseOriginal = originalRequestText || extractOriginalRequest(rawInput);
@@ -353,11 +460,13 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       nextFollowUps: mergedAnswers,
       redactionCounts,
       nextTab: 'brief',
+      previousClarity: analysis.clarity,
+      appliedAnswersCount: newlyAnswered.length,
       toastOnSuccess: `Applied ${newlyAnswered.length} client answer${newlyAnswered.length === 1 ? '' : 's'} and updated the brief.`,
     });
   };
 
-  const handleLoadSavedFull = async (entry: SavedRequestEntry) => {
+  const handleReanalyzeSaved = async (entry: SavedRequestEntry) => {
     setRawInput(entry.originalRequest);
     setShowPreviousRequests(false);
     const combinedPayload = buildCombinedFollowUpRequest(entry.originalRequest, entry.followUps);
@@ -366,24 +475,56 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       nextFollowUps: entry.followUps,
       redactionCounts: null,
       nextTab: 'findings',
-      toastOnSuccess: 'Loaded saved client request.',
+      toastOnSuccess: 'Re-ran fresh analysis on saved client request.',
     });
+  };
+
+  const handleLoadSavedFull = async (entry: SavedRequestEntry) => {
+    setRawInput(entry.originalRequest);
+    setShowPreviousRequests(false);
+    setErrorMessage(null);
+
+    if (entry.cachedAnalysis && entry.cachedEditableState) {
+      skipNextHistorySyncRef.current = true;
+      setOriginalRequestText(entry.originalRequest);
+      setFollowUpAnswers(entry.followUps);
+      setAnswerDrafts({});
+      setAnalyzedText(
+        entry.cachedAnalyzedText ??
+          buildCombinedFollowUpRequest(entry.originalRequest, entry.followUps),
+      );
+      setAnalysis(entry.cachedAnalysis);
+      setEditableState(entry.cachedEditableState);
+      setRedactionCounts(entry.cachedRedactionCounts ?? null);
+      setClarityDelta(null);
+      setFindingsFilter('All');
+      setActiveTab('brief');
+      setSelection({ itemId: null, source: null, nonce: 0 });
+      showToast('Restored saved brief & edits instantly (offline cache).');
+      return;
+    }
+
+    await handleReanalyzeSaved(entry);
   };
 
   const handleLoadSavedOriginalOnly = (entry: SavedRequestEntry) => {
     setRawInput(entry.originalRequest);
     setFollowUpAnswers([]);
     setAnswerDrafts({});
+    setClarityDelta(null);
     setShowPreviousRequests(false);
     showToast('Loaded original client wording into the editor.');
   };
 
   const handleClear = () => {
     abortControllerRef.current?.abort();
+    pendingRequestRef.current = null;
+    setIsLoading(false);
     setRawInput('');
     setOriginalRequestText('');
     setFollowUpAnswers([]);
     setAnswerDrafts({});
+    setClarityDelta(null);
     setErrorMessage(null);
     setAnalysis(null);
     setEditableState(null);
@@ -391,6 +532,37 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     setRedactionCounts(null);
     setEarlyVagueTerms([]);
     setSelection({ itemId: null, source: null, nonce: 0 });
+  };
+
+  const handleSelectDecision = (decision: KeyDecisionStatus) => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (decision.status === 'confirmed') {
+      setActiveTab('brief');
+      const sectionKey = DECISION_TO_BRIEF_SECTION[decision.key];
+      setTimeout(() => {
+        const el = document.getElementById(`brief-section-${sectionKey}`);
+        if (el) {
+          el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+          el.focus({ preventScroll: true });
+        }
+      }, 60);
+      return;
+    }
+
+    setActiveTab('questions');
+    const matchingQuestion = editableState?.questions.find((q) => q.decisionKey === decision.key);
+    if (matchingQuestion) {
+      setTimeout(() => {
+        const el = document.getElementById(`answer-input-${matchingQuestion.id}`);
+        if (el) {
+          el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+          el.focus({ preventScroll: true });
+        }
+      }, 60);
+    }
   };
 
   const handleSelectFinding = (itemId: string) => {
@@ -625,6 +797,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
               <PreviousRequestsPanel
                 entries={savedRequests}
                 onLoadFull={handleLoadSavedFull}
+                onReanalyzeEntry={handleReanalyzeSaved}
                 onLoadOriginalOnly={handleLoadSavedOriginalOnly}
                 onDeleteEntry={(id: string) => {
                   deleteSavedRequest(id);
@@ -663,6 +836,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
               }}
               showComparison={showComparison}
               textareaRef={inputTextareaRef}
+              onNotify={showToast}
             />
 
             {isLoading && (
@@ -670,6 +844,8 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 currentStage={loadingStage}
                 statusMessage={statusMessage}
                 earlyVagueTerms={earlyVagueTerms}
+                onCancel={handleCancelAnalysis}
+                onSwitchToInstantRules={handleSwitchToInstantRules}
               />
             )}
 
@@ -708,6 +884,8 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 onAddCustomQuestion={handleAddCustomQuestion}
                 onCopyToClipboard={copyToClipboard}
                 onDownload={triggerDownload}
+                clarityDelta={clarityDelta}
+                onSelectDecision={handleSelectDecision}
               />
             )}
           </div>

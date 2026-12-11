@@ -4,7 +4,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { FileCheck2, ListChecks, MessageSquareMore, SearchCheck } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { AnalysisBanners } from '@/components/analysis-banners';
+import { AnalysisBanners, type ClarityDeltaInfo } from '@/components/analysis-banners';
 import { AnnotatedRequestPane } from '@/components/annotated-request-pane';
 import { BriefEditorPanel } from '@/components/brief-editor-panel';
 import { ChecklistPanel } from '@/components/checklist-panel';
@@ -22,7 +22,7 @@ import {
   type BriefSectionKey,
   type EditableBriefState,
 } from '@/lib/export';
-import type { AnalyzeResponse, ClientQuestion } from '@/lib/brief-contract';
+import type { AnalyzeResponse, ClientQuestion, KeyDecisionStatus } from '@/lib/brief-contract';
 
 export type RightTabKey = 'brief' | 'checklist' | 'questions' | 'findings';
 
@@ -62,6 +62,8 @@ interface ResultsWorkspaceProps {
   onAddCustomQuestion: () => void;
   onCopyToClipboard: (text: string, successMessage: string) => void;
   onDownload: (content: string, filename: string, mimeType: string) => void;
+  clarityDelta?: ClarityDeltaInfo | null;
+  onSelectDecision?: (decision: KeyDecisionStatus) => void;
 }
 
 export function ResultsWorkspace({
@@ -94,6 +96,8 @@ export function ResultsWorkspace({
   onAddCustomQuestion,
   onCopyToClipboard,
   onDownload,
+  clarityDelta,
+  onSelectDecision,
 }: ResultsWorkspaceProps) {
   const workspaceTopRef = useRef<HTMLDivElement>(null);
 
@@ -135,6 +139,10 @@ export function ResultsWorkspace({
           warnings={analysis.warnings}
           downgradeCount={analysis.downgradeCount}
           redactionCounts={redactionCounts}
+          clarityDelta={clarityDelta ?? null}
+          {...(onSelectDecision ? { onSelectDecision } : {})}
+          onJumpToQuestions={() => onActiveTabChange('questions')}
+          onJumpToBrief={() => onActiveTabChange('brief')}
         />
 
         <ExportToolbar
@@ -162,7 +170,7 @@ export function ResultsWorkspace({
         />
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 print:hidden">
-          <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
             <AnnotatedRequestPane
               sourceText={analyzedText}
               items={analysis.items}
@@ -171,6 +179,7 @@ export function ResultsWorkspace({
               selectionSource={selection.source}
               selectionNonce={selection.nonce}
               onSelectHighlight={onSelectHighlight}
+              onJumpToQuestions={() => onActiveTabChange('questions')}
             />
           </div>
 

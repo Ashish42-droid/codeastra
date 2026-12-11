@@ -55,9 +55,11 @@ test.describe('BriefReady E2E and Accessibility', () => {
     });
 
     await page.getByRole('switch', { name: /Redact emails and phone numbers/i }).click();
-    await page
-      .getByLabel(/Analyze a Project Request/i)
-      .fill('Contact alice@example.com or +1-555-234-5678 to build a modern website quickly');
+    const inputArea = page.getByLabel(/Analyze a Project Request/i);
+    await inputArea.fill(
+      'Contact alice@example.com or +1-555-234-5678 to build a modern website quickly',
+    );
+    await expect(page.getByText(/Will mask 1 email, 1 phone/i)).toBeVisible();
     await page.getByRole('button', { name: /Analyze Request/i }).click();
 
     await expect(
@@ -109,15 +111,23 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(page.getByText(/Why unclear:/i)).toBeVisible();
     await expect(page.getByText(/Clarification needed:/i)).toBeVisible();
 
-    // Click confirmed highlight "website" in Original Request -> finding card becomes selected
+    // Click confirmed highlight "website" in Original Request -> finding card & Selected Quote Inspector update
     const websiteHighlight = page
       .locator('#analysis-results [data-highlight-segment="true"]')
       .filter({ hasText: 'website' });
     await websiteHighlight.click();
+    await expect(page.locator('[data-selected-quote-inspector="true"]')).toContainText('website');
     const selectedFinding = page
       .locator('[data-finding-id][data-selected="true"]')
       .filter({ hasText: 'website' });
     await expect(selectedFinding).toBeVisible();
+
+    // Click Target Deadline decision pill in open 10-decision strip -> jumps directly to Client Questions
+    await page.getByRole('button', { name: /Target Deadline\s*:\s*Unclear/i }).click();
+    await expect(page.getByRole('tab', { name: /Client Questions/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     // Edit Project Brief tab (9 structured sections, unresolved = "To be confirmed")
     await page.getByRole('tab', { name: /^Project Brief$/i }).click();
@@ -273,6 +283,9 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(
       page.getByRole('heading', { name: /2 of 10 key decisions confirmed/i }),
     ).toBeVisible();
+    await expect(page.getByRole('status', { name: /Follow-up clarity progress/i })).toContainText(
+      /Clarity improved: 0\/10/i,
+    );
     await expect(page.getByText('Original intact + Follow-up answers')).toBeVisible();
     await expect(
       page
@@ -280,14 +293,25 @@ test.describe('BriefReady E2E and Accessibility', () => {
         .filter({ hasText: 'July 15, 2026' }),
     ).toBeVisible();
 
-    // Reload browser and confirm Previous Requests retained the immutable original + follow-ups
+    // Edit Project Brief title so saved snapshot stores manual user edits
+    await page.getByRole('tab', { name: /^Project Brief$/i }).click();
+    await page.getByLabel(/^Brief Title$/i).fill('Hospital Booking Scope v2');
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem('briefready-previous-requests-v1') ?? ''),
+      )
+      .toContain('Hospital Booking Scope v2');
+
+    // Reload browser and confirm Previous Requests retained snapshot & edits for 0ms offline restore
     await page.reload();
     await page.getByRole('button', { name: /Previous requests \(1\)/i }).click();
 
     const historySection = page.getByRole('region', { name: /Previous client requests/i });
     await expect(historySection).toContainText(originalMsg);
     await expect(historySection).toContainText('2 follow-up answers');
+    await expect(historySection).toContainText('Saved brief ready offline');
 
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     const historyAxe = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -295,6 +319,26 @@ test.describe('BriefReady E2E and Accessibility', () => {
       historyAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
+    let apiCallsOnRestore = 0;
+    await page.route('**/api/analyze', async (route) => {
+      apiCallsOnRestore += 1;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: /Re-open with follow-ups/i }).click();
+    await expect(page.getByLabel(/^Brief Title$/i)).toHaveValue('Hospital Booking Scope v2');
+    expect(apiCallsOnRestore).toBe(0);
+
+    // Import a plain-text request via file input
+    await page.getByLabel(/Import brief document file/i).setInputFiles({
+      name: 'imported-spec.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Build a 6 page clinic portal with budget $5000 by 2026-08-20'),
+    });
+    await expect(page.getByLabel(/Analyze a Project Request/i)).toHaveValue(
+      'Build a 6 page clinic portal with budget $5000 by 2026-08-20',
+    );
+
+    await page.getByRole('button', { name: /Previous requests \(1\)/i }).click();
     await page.getByRole('button', { name: /Load original only/i }).click();
     await expect(page.getByLabel(/Analyze a Project Request/i)).toHaveValue(originalMsg);
   });

@@ -79,6 +79,25 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
     }
   });
 
+  it('POST /api/analyze skips LLM extraction when rulesOnly is true', async () => {
+    const spy = vi.spyOn(llmExtract, 'extractWithLlm');
+    const res = await postAnalyze(
+      makeAnalyzeRequest(
+        JSON.stringify({ text: 'Build a modern website quickly', rulesOnly: true }),
+        {
+          ip: '198.51.100.77',
+        },
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(spy).not.toHaveBeenCalled();
+    const data = await res.json();
+    expect(data.mode).toBe('rules-only');
+    expect(data.warnings.some((w: string) => /instant deterministic rules-only/i.test(w))).toBe(
+      true,
+    );
+  });
+
   it('POST /api/analyze streams staged progress over text/event-stream and ends with result', async () => {
     const res = await postAnalyze(
       makeAnalyzeRequest(JSON.stringify({ text: 'Build a modern website quickly' }), {

@@ -19,6 +19,19 @@ export type BriefSectionKey =
   | 'audience'
   | 'acceptance';
 
+export const DECISION_TO_BRIEF_SECTION: Record<KeyDecisionId, BriefSectionKey> = {
+  scope_pages: 'deliverables',
+  core_features: 'features',
+  content_provider: 'responsibilities',
+  deadline: 'timeline',
+  definition_of_done: 'acceptance',
+  budget: 'constraints',
+  audience: 'audience',
+  platform_tech: 'technical',
+  revision_rounds: 'constraints',
+  payment_ownership: 'constraints',
+};
+
 export interface EditableBriefSection {
   key: BriefSectionKey;
   label: string;

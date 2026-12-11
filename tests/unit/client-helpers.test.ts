@@ -1,11 +1,18 @@
+import { crc32 } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   buildDownloadFilename,
   buildEditedMarkdown,
   buildEditedPlainText,
   createEditableBriefState,
+  DECISION_TO_BRIEF_SECTION,
   formatAllQuestionsMessage,
 } from '@/frontend/lib/export';
+import {
+  extractTextFromDocxBytes,
+  extractTextFromDocxXml,
+  importRequestFile,
+} from '@/frontend/lib/document-import';
 import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/frontend/lib/follow-up';
 import { buildHighlightedSegments } from '@/frontend/lib/highlight';
 import { redactSensitiveInfo } from '@/frontend/lib/redact';
@@ -160,5 +167,74 @@ describe('client redaction, highlighting, and export helpers', () => {
       'https://briefready-backend.up.railway.app',
     );
     expect(normalizeApiBaseUrl('localhost:4000/')).toBe('http://localhost:4000');
+
+    for (const key of Object.keys(KEY_DECISION_LABELS) as Array<keyof typeof KEY_DECISION_LABELS>) {
+      expect(DECISION_TO_BRIEF_SECTION[key]).toBeTruthy();
+    }
+  });
+
+  it('imports .txt and .docx files locally and rejects unsupported formats safely', async () => {
+    const docXml =
+      '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Need an 8 page booking site &amp; CRM</w:t></w:r></w:p><w:p><w:r><w:t>Budget is $4500 by July 15, 2026</w:t></w:r></w:p></w:body></w:document>';
+    expect(extractTextFromDocxXml(docXml)).toBe(
+      'Need an 8 page booking site & CRM\nBudget is $4500 by July 15, 2026',
+    );
+
+    const nameBytes = Buffer.from('word/document.xml', 'utf8');
+    const dataBytes = Buffer.from(docXml, 'utf8');
+    const fileCrc = crc32(dataBytes) >>> 0;
+
+    const localHeader = Buffer.alloc(30 + nameBytes.length);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt32LE(fileCrc, 14);
+    localHeader.writeUInt32LE(dataBytes.length, 18);
+    localHeader.writeUInt32LE(dataBytes.length, 22);
+    localHeader.writeUInt16LE(nameBytes.length, 26);
+    nameBytes.copy(localHeader, 30);
+
+    const centralOffset = localHeader.length + dataBytes.length;
+    const centralHeader = Buffer.alloc(46 + nameBytes.length);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt32LE(fileCrc, 16);
+    centralHeader.writeUInt32LE(dataBytes.length, 20);
+    centralHeader.writeUInt32LE(dataBytes.length, 24);
+    centralHeader.writeUInt16LE(nameBytes.length, 28);
+    nameBytes.copy(centralHeader, 46);
+
+    const endRecord = Buffer.alloc(22);
+    endRecord.writeUInt32LE(0x06054b50, 0);
+    endRecord.writeUInt16LE(1, 8);
+    endRecord.writeUInt16LE(1, 10);
+    endRecord.writeUInt32LE(centralHeader.length, 12);
+    endRecord.writeUInt32LE(centralOffset, 16);
+
+    const docxBytes = new Uint8Array(
+      Buffer.concat([localHeader, dataBytes, centralHeader, endRecord]),
+    );
+    const extractedDocx = await extractTextFromDocxBytes(docxBytes);
+    expect(extractedDocx).toBe(
+      'Need an 8 page booking site & CRM\nBudget is $4500 by July 15, 2026',
+    );
+
+    const docxFile = new File([docxBytes], 'client-rfp.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    const importedDocx = await importRequestFile(docxFile);
+    expect(importedDocx.fileType).toBe('docx');
+    expect(importedDocx.exceedsLimit).toBe(false);
+    expect(importedDocx.text).toContain('Budget is $4500');
+
+    const txtFile = new File(['  Build a 5 page storefront by August 10  '], 'notes.txt', {
+      type: 'text/plain',
+    });
+    const importedTxt = await importRequestFile(txtFile);
+    expect(importedTxt.fileType).toBe('text');
+    expect(importedTxt.text).toBe('Build a 5 page storefront by August 10');
+
+    const badFile = new File(['binary'], 'wireframe.png', { type: 'image/png' });
+    await expect(importRequestFile(badFile)).rejects.toThrow(/Unsupported file/i);
   });
 });

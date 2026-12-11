@@ -146,6 +146,7 @@ export type ClaritySummary = z.infer<typeof ClaritySummarySchema>;
 
 export const AnalyzeRequestSchema = z.object({
   text: z.string(),
+  rulesOnly: z.boolean().optional(),
 });
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
 

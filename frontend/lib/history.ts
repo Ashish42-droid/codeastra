@@ -1,3 +1,5 @@
+import type { AnalyzeResponse } from './brief-contract';
+import type { EditableBriefState } from './export';
 import type { FollowUpAnswer } from './follow-up';
 
 export interface SavedRequestEntry {
@@ -10,6 +12,10 @@ export interface SavedRequestEntry {
   clarityLabel: string;
   confirmedCount: number;
   mode: 'ai' | 'rules-only';
+  cachedAnalysis?: AnalyzeResponse;
+  cachedEditableState?: EditableBriefState;
+  cachedAnalyzedText?: string;
+  cachedRedactionCounts?: { emails: number; phones: number } | null;
 }
 
 const HISTORY_STORAGE_KEY = 'briefready-previous-requests-v1';
@@ -19,6 +25,20 @@ const SERVER_EMPTY_SNAPSHOT: SavedRequestEntry[] = [];
 
 let cachedRawJson: string | null = null;
 let cachedEntries: SavedRequestEntry[] = SERVER_EMPTY_SNAPSHOT;
+
+function stripSnapshot(entry: SavedRequestEntry): SavedRequestEntry {
+  return {
+    id: entry.id,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+    originalRequest: entry.originalRequest,
+    followUps: entry.followUps,
+    title: entry.title,
+    clarityLabel: entry.clarityLabel,
+    confirmedCount: entry.confirmedCount,
+    mode: entry.mode,
+  };
+}
 
 function parseEntries(raw: string | null): SavedRequestEntry[] {
   if (!raw) {
@@ -76,16 +96,34 @@ export function subscribeSavedRequests(onStoreChange: () => void): () => void {
 }
 
 function writeEntries(next: SavedRequestEntry[]): void {
-  const json = JSON.stringify(next);
+  let candidate = next;
+  let json = JSON.stringify(candidate);
   cachedRawJson = json;
-  cachedEntries = next;
+  cachedEntries = candidate;
   if (typeof window === 'undefined') {
     return;
   }
   try {
     window.localStorage.setItem(HISTORY_STORAGE_KEY, json);
   } catch {
-    // Ignore storage quota errors safely
+    // Trim heavy cached snapshots on older entries before giving up on quota limits
+    try {
+      candidate = next.map((entry, idx) => (idx === 0 ? entry : stripSnapshot(entry)));
+      json = JSON.stringify(candidate);
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, json);
+      cachedRawJson = json;
+      cachedEntries = candidate;
+    } catch {
+      try {
+        candidate = next.map(stripSnapshot);
+        json = JSON.stringify(candidate);
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, json);
+        cachedRawJson = json;
+        cachedEntries = candidate;
+      } catch {
+        // Ignore remaining storage errors cleanly
+      }
+    }
   }
   window.dispatchEvent(new Event(HISTORY_EVENT));
 }
@@ -97,16 +135,33 @@ export interface UpsertSavedRequestInput {
   clarityLabel: string;
   confirmedCount: number;
   mode: 'ai' | 'rules-only';
+  cachedAnalysis?: AnalyzeResponse;
+  cachedEditableState?: EditableBriefState;
+  cachedAnalyzedText?: string;
+  cachedRedactionCounts?: { emails: number; phones: number } | null;
 }
 
 /**
- * Saves or updates a client request entry in browser-local storage while keeping
- * the original request wording separate and immutable.
+ * Saves or updates a client request entry (plus optional offline workspace snapshot)
+ * in browser-local storage while keeping the original request wording separate and immutable.
  */
 export function saveOrUpdateRequestEntry(input: UpsertSavedRequestInput): SavedRequestEntry[] {
   const existing = getSavedRequestsSnapshot();
   const normalizedOriginal = input.originalRequest.trim();
   const nowIso = new Date().toISOString();
+
+  const snapshotFields = {
+    ...(input.cachedAnalysis !== undefined ? { cachedAnalysis: input.cachedAnalysis } : {}),
+    ...(input.cachedEditableState !== undefined
+      ? { cachedEditableState: input.cachedEditableState }
+      : {}),
+    ...(input.cachedAnalyzedText !== undefined
+      ? { cachedAnalyzedText: input.cachedAnalyzedText }
+      : {}),
+    ...(input.cachedRedactionCounts !== undefined
+      ? { cachedRedactionCounts: input.cachedRedactionCounts }
+      : {}),
+  };
 
   const match = existing.find((item) => item.originalRequest.trim() === normalizedOriginal);
   let next: SavedRequestEntry[];
@@ -120,6 +175,7 @@ export function saveOrUpdateRequestEntry(input: UpsertSavedRequestInput): SavedR
       clarityLabel: input.clarityLabel,
       confirmedCount: input.confirmedCount,
       mode: input.mode,
+      ...snapshotFields,
     };
     next = [updated, ...existing.filter((item) => item.id !== match.id)].slice(
       0,
@@ -136,6 +192,7 @@ export function saveOrUpdateRequestEntry(input: UpsertSavedRequestInput): SavedR
       clarityLabel: input.clarityLabel,
       confirmedCount: input.confirmedCount,
       mode: input.mode,
+      ...snapshotFields,
     };
     next = [created, ...existing].slice(0, MAX_SAVED_REQUESTS);
   }

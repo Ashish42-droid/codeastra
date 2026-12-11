@@ -70,10 +70,11 @@ export async function POST(request: Request) {
   }
 
   const wantsStream = request.headers.get('accept')?.includes('text/event-stream') ?? false;
+  const rulesOnlyOption = parsedRequest.data.rulesOnly ? { rulesOnly: true } : {};
 
   if (!wantsStream) {
     try {
-      const outcome = await runAnalyzePipeline(parsedRequest.data.text);
+      const outcome = await runAnalyzePipeline(parsedRequest.data.text, rulesOnlyOption);
       if (!outcome.ok) {
         return errorJson(outcome.error, 400, rateHeaders);
       }
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
 
       try {
         const outcome = await runAnalyzePipeline(parsedRequest.data.text, {
+          ...rulesOnlyOption,
           onStage: (event) => send(event),
         });
         if (!outcome.ok) {
