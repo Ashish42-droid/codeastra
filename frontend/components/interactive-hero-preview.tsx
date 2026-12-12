@@ -56,13 +56,13 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
       aria-label="Interactive product preview"
       className="arch-perspective relative py-2"
     >
-      {/* Back-layer 3D depth card: Multi-Doc / Provenance Stack */}
+      {/* Back-layer 3D depth card (-16px Z): Multi-Doc / Provenance Stack */}
       <div
         aria-hidden="true"
         style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(-12px) translateY(-6px)`,
+          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(-16px) translateY(-8px)`,
         }}
-        className="arch-preserve-3d pointer-events-none absolute inset-x-3 top-0 hidden h-10 rounded-t-2xl border border-[#CBD5E1] bg-[#F1F5F9] px-4 pt-2 shadow-2xs transition-transform duration-200 ease-out sm:flex sm:items-center sm:justify-between dark:border-[#1F2937] dark:bg-[#161C28]"
+        className="arch-preserve-3d pointer-events-none absolute inset-x-3 top-0 hidden h-11 rounded-t-2xl border border-[#CBD5E1] bg-[#F1F5F9] px-4 pt-2 shadow-2xs transition-transform duration-200 ease-out sm:flex sm:items-center sm:justify-between dark:border-[#1F2937] dark:bg-[#161C28]"
       >
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
           <FileText className="h-3 w-3 text-[#0D5C63] dark:text-[#2DD4BF]" />
@@ -73,12 +73,12 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
         </span>
       </div>
 
-      {/* Main Middle-layer 3D Card */}
+      {/* Main Middle-layer 3D Card (0px Z) */}
       <div
         style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0px)`,
         }}
-        className="arch-preserve-3d briefready-fade-up relative z-10 rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.22)] transition-transform duration-200 ease-out sm:mt-4 sm:p-5 dark:border-[#1F2937] dark:bg-[#11161F]"
+        className="arch-preserve-3d briefready-fade-up relative z-10 rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-[0_20px_44px_-20px_rgba(15,23,42,0.24)] transition-transform duration-200 ease-out sm:mt-4 sm:p-5 dark:border-[#1F2937] dark:bg-[#11161F]"
       >
         {/* Top bar + 3 interactive Round 3 Mode Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5EB] pb-3 dark:border-[#1F2937]">
@@ -321,8 +321,13 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
           </div>
         )}
 
-        {/* Front floating Z-badge + CTA footer */}
-        <div className="arch-layer-front mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E5EB] pt-3 dark:border-[#1F2937]">
+        {/* Front floating Z-badge (+22px Z) + CTA footer */}
+        <div
+          style={{
+            transform: `translateZ(22px)`,
+          }}
+          className="arch-preserve-3d mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5]/95 px-3 py-2 shadow-xs dark:border-[#1F2937] dark:bg-[#161C28]/95"
+        >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E5EB] bg-[#FAF9F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#CBD5E1]">
             Click modes or inspect linked evidence
           </span>

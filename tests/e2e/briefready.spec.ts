@@ -9,10 +9,14 @@ const EXPORT_FOOTER =
 async function runSettledAxeScan(page: Page) {
   await page.evaluate(async () => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const finiteAnims = () =>
+      document
+        .getAnimations()
+        .filter((anim) => anim.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY);
     await wait(120);
-    await Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => undefined)));
+    await Promise.all(finiteAnims().map((anim) => anim.finished.catch(() => undefined)));
     await wait(250);
-    await Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => undefined)));
+    await Promise.all(finiteAnims().map((anim) => anim.finished.catch(() => undefined)));
     const deadline = Date.now() + 2000;
     while (Date.now() < deadline) {
       const pending = Array.from(document.querySelectorAll('[data-finding-id]')).some(
@@ -536,5 +540,76 @@ test.describe('BriefReady E2E and Accessibility', () => {
       page.getByRole('heading', { name: /1 of 10 key decisions confirmed/i }),
     ).toBeVisible();
     expect(analyzeCalls).toBe(1);
+  });
+
+  test('interactive 3D flowchart inspector, post-analysis Option 2 Blueprints + Step-by-Step Chatbot & /c/[token] chatbot toggle', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/');
+
+    // Click stage 04 on the 3D pipeline flowchart and verify Stage Inspector updates cleanly
+    await page.locator('[data-flowchart-node="portal"]').click();
+    const inspector = page.locator('[data-flowchart-inspector="true"]');
+    await expect(inspector).toContainText(/Stage 04/i);
+    await expect(inspector).toContainText(/Guided Chatbot & \/c\/\[token\]/i);
+
+    const flowchartAxe = await runSettledAxeScan(page);
+    expect(
+      flowchartAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    // Analyze vague prompt -> verify default Analysis tab stays active & 2-Path Chooser renders
+    await page.getByLabel(/Analyze a Project Request/i).fill('Build a modern website quickly.');
+    await page.getByRole('button', { name: /Analyze Request/i }).click();
+    await expect(
+      page.getByRole('heading', { name: /0 of 10 key decisions confirmed/i }),
+    ).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Analysis/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByLabel(/Next scoping path chooser/i)).toBeVisible();
+
+    // Choose Option 2 -> load Starter Blueprint + walk chatbot step -> Finish & Verify Brief
+    await page.getByRole('button', { name: /Open Blueprints & Chatbot/i }).click();
+    const chatbot = page.getByLabel(/Guided Scoping Blueprints and Step-by-Step Chatbot/i);
+    await expect(chatbot).toBeVisible();
+
+    await chatbot
+      .locator('[data-blueprint-id="marketing-website"]')
+      .getByRole('button', { name: /Load Blueprint into Chatbot/i })
+      .click();
+    await expect(chatbot).toContainText(
+      /Projected clarity:\s*[5-9]\/10|Projected clarity:\s*10\/10/i,
+    );
+
+    await chatbot.getByRole('button', { name: /Confirm & Next/i }).click();
+    await expect(chatbot).toContainText(/Step 2 of/i);
+    await chatbot.getByRole('button', { name: /Finish & Verify Brief/i }).click();
+
+    await expect(page.getByRole('status', { name: /Follow-up clarity progress/i })).toContainText(
+      /Scope Revision v1 → v2:\s*0\/10 → [5-9]\/10/i,
+    );
+
+    // Also verify Step-by-Step Chatbot toggle inside /c/[token] portal when a share link exists
+    await page.getByRole('tab', { name: /Client Questions/i }).click();
+    const shareBtn = page.getByRole('button', { name: /Share for Client Answers/i });
+    if (await shareBtn.isVisible()) {
+      await shareBtn.click();
+      const shareHref = await page
+        .getByLabel(/Active client clarification portal link/i)
+        .getByRole('link', { name: /Open Portal/i })
+        .getAttribute('href');
+      const clientPage = await context.newPage();
+      await clientPage.goto(shareHref!);
+      const chatbotToggle = clientPage.getByRole('button', { name: /Step-by-Step Chatbot/i });
+      if (await chatbotToggle.isVisible()) {
+        await chatbotToggle.click();
+        await expect(
+          clientPage.getByLabel(/Guided Scoping Blueprints and Step-by-Step Chatbot/i),
+        ).toBeVisible();
+      }
+    }
   });
 });

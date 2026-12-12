@@ -676,15 +676,16 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     });
   };
 
-  const handleApplyAnswers = async () => {
+  const handleApplyAnswers = async (overrideDrafts?: Readonly<Record<string, string>>) => {
     if (!editableState || !analysis || isLoading || isAnalyzingRef.current) {
       return;
     }
+    const sourceDrafts = overrideDrafts ?? answerDrafts;
     const baseOriginal = originalRequestText || extractOriginalRequest(rawInput);
     const newlyAnswered: FollowUpAnswer[] = [];
 
     for (const q of editableState.questions) {
-      const rawAnswer = (answerDrafts[q.id] ?? '').trim();
+      const rawAnswer = (sourceDrafts[q.id] ?? '').trim();
       if (!rawAnswer) {
         continue;
       }
@@ -1169,6 +1170,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 onAnswerDraftChange={(questionId: string, answer: string) =>
                   setAnswerDrafts((prev) => ({ ...prev, [questionId]: answer }))
                 }
+                onReplaceAnswerDrafts={setAnswerDrafts}
                 onApplyAnswers={handleApplyAnswers}
                 onEditQuestion={handleEditQuestion}
                 onMoveQuestion={handleMoveQuestion}

@@ -1,7 +1,15 @@
 'use client';
 
 import * as Tabs from '@radix-ui/react-tabs';
-import { FileCheck2, ListChecks, MessageSquareMore, SearchCheck } from 'lucide-react';
+import {
+  Bot,
+  FileCheck2,
+  ListChecks,
+  MessageSquareMore,
+  PencilLine,
+  SearchCheck,
+  Share2,
+} from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { AnalysisBanners, type ClarityDeltaInfo } from '@/components/analysis-banners';
@@ -10,6 +18,7 @@ import { BriefEditorPanel } from '@/components/brief-editor-panel';
 import { ChecklistPanel } from '@/components/checklist-panel';
 import { ExportToolbar } from '@/components/export-toolbar';
 import { FindingsPanel, type FindingsFilter } from '@/components/findings-panel';
+import { GuidedScopingAssistant } from '@/components/guided-scoping-assistant';
 import { MilestoneExportPanel } from '@/components/milestone-export-panel';
 import { PrintBriefSheet } from '@/components/print-brief-sheet';
 import { QuestionsPanel } from '@/components/questions-panel';
@@ -62,7 +71,8 @@ interface ResultsWorkspaceProps {
   appliedFollowUpCount: number;
   isApplyingAnswers: boolean;
   onAnswerDraftChange: (questionId: string, answer: string) => void;
-  onApplyAnswers: () => void;
+  onReplaceAnswerDrafts?: (nextDrafts: Record<string, string>) => void;
+  onApplyAnswers: (overrideDrafts?: Readonly<Record<string, string>>) => void;
   onEditQuestion: (id: string, nextText: string) => void;
   onMoveQuestion: (index: number, direction: -1 | 1) => void;
   onDeleteQuestion: (id: string) => void;
@@ -105,6 +115,7 @@ export function ResultsWorkspace({
   appliedFollowUpCount,
   isApplyingAnswers,
   onAnswerDraftChange,
+  onReplaceAnswerDrafts,
   onApplyAnswers,
   onEditQuestion,
   onMoveQuestion,
@@ -125,6 +136,9 @@ export function ResultsWorkspace({
 }: ResultsWorkspaceProps) {
   const workspaceTopRef = useRef<HTMLDivElement>(null);
   const [showMilestones, setShowMilestones] = useState(false);
+  const [showGuidedChatbot, setShowGuidedChatbot] = useState(false);
+  const hasOpenDecisions =
+    analysis.clarity.confirmed < analysis.clarity.total && editableState.questions.length > 0;
 
   useEffect(() => {
     if (autoScrollNonce <= 0) {
@@ -175,6 +189,106 @@ export function ResultsWorkspace({
           onJumpToQuestions={() => onActiveTabChange('questions')}
           onJumpToBrief={() => onActiveTabChange('brief')}
         />
+
+        {hasOpenDecisions && (
+          <section
+            aria-label="Next scoping path chooser"
+            className="rounded-2xl border border-[#E2E5EB] bg-white p-4 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F] print:hidden"
+          >
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-3.5 dark:border-[#1F2937] dark:bg-[#161C28]">
+                <div>
+                  <p className="font-mono text-[11px] font-bold tracking-wide text-[#475569] uppercase dark:text-[#CBD5E1]">
+                    Option 1 · Direct Scoping
+                  </p>
+                  <h3 className="mt-1 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    I already have specific requirements &amp; restrictions
+                  </h3>
+                  <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    Edit brief fields directly, answer open questions, or send a client share link.
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowGuidedChatbot(false);
+                      onActiveTabChange('questions');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
+                  >
+                    <PencilLine className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" />
+                    Edit Questions &amp; Brief
+                  </button>
+                  {onCreateShareLink && !shareSession && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onActiveTabChange('questions');
+                        onCreateShareLink();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#99D5D9] bg-[#E6F4F4] px-3 py-1.5 text-xs font-semibold text-[#0D5C63] hover:bg-[#D5ECEC] dark:border-[#0D5C63] dark:bg-[#0D5C63]/30 dark:text-[#2DD4BF]"
+                    >
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Share /c/[token] Link
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-xl border border-[#99D5D9] bg-[#E6F4F4]/45 p-3.5 dark:border-[#0D5C63] dark:bg-[#0D5C63]/15">
+                <div>
+                  <p className="font-mono text-[11px] font-bold tracking-wide text-[#0D5C63] uppercase dark:text-[#2DD4BF]">
+                    Option 2 · Guided Flow
+                  </p>
+                  <h3 className="mt-1 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    I&apos;m not sure yet — Guide me with Templates &amp; Step-by-Step Chatbot
+                  </h3>
+                  <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    Load a starter blueprint and resolve missing scope one clear question at a time.
+                  </p>
+                </div>
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    aria-expanded={showGuidedChatbot}
+                    onClick={() => setShowGuidedChatbot((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:bg-[#1E293B] active:scale-[0.98] dark:bg-[#0D5C63] dark:hover:bg-[#0F766E]"
+                  >
+                    <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                    {showGuidedChatbot ? 'Hide Guided Chatbot' : 'Open Blueprints & Chatbot'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showGuidedChatbot && (
+          <GuidedScopingAssistant
+            questions={editableState.questions}
+            drafts={answerDrafts}
+            onDraftChange={onAnswerDraftChange}
+            onReplaceDrafts={(nextDrafts) => {
+              if (onReplaceAnswerDrafts) {
+                onReplaceAnswerDrafts(nextDrafts);
+              } else {
+                for (const [k, v] of Object.entries(nextDrafts)) {
+                  onAnswerDraftChange(k, v);
+                }
+              }
+            }}
+            onFinishAndSubmit={(finalDrafts) => {
+              onApplyAnswers(finalDrafts);
+              setShowGuidedChatbot(false);
+            }}
+            isSubmitting={isApplyingAnswers}
+            confirmedSoFarCount={analysis.clarity.confirmed}
+            totalDecisions={analysis.clarity.total}
+            submitLabel="Finish & Verify Brief"
+            onClose={() => setShowGuidedChatbot(false)}
+          />
+        )}
 
         <ExportToolbar
           onCopyMarkdown={() =>
@@ -280,7 +394,7 @@ export function ResultsWorkspace({
                     appliedFollowUpCount={appliedFollowUpCount}
                     isApplyingAnswers={isApplyingAnswers}
                     onAnswerDraftChange={onAnswerDraftChange}
-                    onApplyAnswers={onApplyAnswers}
+                    onApplyAnswers={() => onApplyAnswers()}
                     onEditQuestion={onEditQuestion}
                     onMoveQuestion={onMoveQuestion}
                     onDeleteQuestion={onDeleteQuestion}

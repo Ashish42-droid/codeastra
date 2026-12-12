@@ -1,0 +1,272 @@
+import type { ClientQuestion, KeyDecisionId } from './brief-contract';
+
+export interface StarterBlueprint {
+  id: 'marketing-website' | 'saas-mvp' | 'ecommerce-store' | 'booking-portal';
+  name: string;
+  tagline: string;
+  typicalPages: string;
+  typicalTimeline: string;
+  budgetFloor: string;
+  restrictions: readonly string[];
+  draftAnswers: Partial<Record<KeyDecisionId, string>>;
+  styleClarification: string;
+}
+
+export interface ChatbotConflictTip {
+  id: string;
+  severity: 'high' | 'medium';
+  title: string;
+  detail: string;
+}
+
+export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
+  {
+    id: 'marketing-website',
+    name: 'Marketing & Brand Website',
+    tagline: 'Lead-gen site for services, clinics, or B2B teams.',
+    typicalPages: '5 pages',
+    typicalTimeline: 'Within 4 weeks',
+    budgetFloor: '$2,500 – $4,500',
+    restrictions: [
+      'No custom user login, customer portal, or online payments in v1.',
+      'Client delivers final brand copy and photos before week 2.',
+    ],
+    draftAnswers: {
+      scope_pages: '5 pages: Home, About, Services, Pricing, Contact',
+      core_features: 'Contact and quote request form with email notifications and spam checks',
+      content_provider:
+        'Client will provide all text copy, logo, and product photos before kickoff',
+      deadline: 'Target launch within 4 weeks from kickoff with staging review in week 3',
+      definition_of_done:
+        'Done when all pages match approved Figma designs on mobile and desktop and form submissions deliver',
+      budget: 'Budget is $3,500 fixed cap',
+      audience: 'Target audience is B2B company buyers evaluating services and requesting demos',
+      platform_tech: 'Build with Next.js and TypeScript hosted on Vercel',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership: '50% deposit upfront, 50% on launch; full Git repo transferred on payment',
+    },
+    styleClarification:
+      'Editorial layout aligned with https://stripe.com/docs and https://linear.app references, mobile-first',
+  },
+  {
+    id: 'saas-mvp',
+    name: 'SaaS Web App MVP',
+    tagline: 'Authenticated web app with dashboard and billing.',
+    typicalPages: '8 screens',
+    typicalTimeline: 'Within 8 weeks',
+    budgetFloor: '$6,000 – $12,000',
+    restrictions: [
+      'No native iOS/Android apps or multi-currency enterprise invoicing in v1.',
+      'Single-organization role model only (Admin + Member).',
+    ],
+    draftAnswers: {
+      scope_pages:
+        '8 screens: Sign Up, Login, Dashboard, Create Item, Detail View, Reports, Billing, Settings',
+      core_features: 'Email login, role permissions, searchable data table, and profile settings',
+      content_provider:
+        'Client will provide brand assets and draft notes; builder will edit page copy',
+      deadline: 'Phase 1 staging within 4 weeks and full production launch within 8 weeks',
+      definition_of_done:
+        'Done when signup, checkout, and admin workflows pass automated Playwright checks on the live domain',
+      budget: 'Budget is $10,000 maximum ceiling',
+      audience: 'Target audience is B2B operations teams managing weekly records and reports',
+      platform_tech: 'Build with Next.js and TypeScript hosted on Vercel with PostgreSQL database',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership:
+        '40% upfront, 30% staging, 30% launch; client owns full code and domain on completion',
+    },
+    styleClarification:
+      'High-contrast data table layout matching approved Figma components and WCAG AA contrast',
+  },
+  {
+    id: 'ecommerce-store',
+    name: 'E-Commerce Storefront',
+    tagline: 'Product catalog, shopping cart, and card checkout.',
+    typicalPages: '6 views',
+    typicalTimeline: 'Within 6–8 weeks',
+    budgetFloor: '$4,500 – $8,500',
+    restrictions: [
+      'No custom ERP/warehouse sync or multi-vendor marketplace payouts in v1.',
+      'Up to 50 initial SKUs uploaded via CSV template.',
+    ],
+    draftAnswers: {
+      scope_pages: '6 views: Home, Catalog, Product Detail, Cart, Checkout, Order History',
+      core_features: 'Shopping cart, Stripe card checkout, and order receipt emails',
+      content_provider: 'Client will provide product SKU CSV, pricing, and product photos',
+      deadline: 'Phase 1 staging within 4 weeks and full production launch within 8 weeks',
+      definition_of_done:
+        'Done when catalog filters, Stripe test checkout, and order email receipts pass QA',
+      budget: 'Budget is $5,500 fixed cap',
+      audience: 'Target audience is B2C shoppers browsing and ordering on mobile devices',
+      platform_tech: 'Build on Shopify with managed catalog and checkout hosting',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership: '50% deposit upfront, 50% on launch; full store ownership transferred',
+    },
+    styleClarification:
+      'Product-focused grid using client brand kit with clear shipping and checkout states',
+  },
+  {
+    id: 'booking-portal',
+    name: 'Booking & Appointment Portal',
+    tagline: 'Clinic, studio, or consultation slot scheduling.',
+    typicalPages: '5 pages',
+    typicalTimeline: 'Within 4–6 weeks',
+    budgetFloor: '$3,500 – $6,000',
+    restrictions: [
+      'No HIPAA/EMR medical record storage or custom SMS gateway in v1.',
+      'Uses hosted calendar/booking embeds with automated email confirmations.',
+    ],
+    draftAnswers: {
+      scope_pages: '5 pages: Home, Services, Practitioners, Book Slot, Contact',
+      core_features: 'Calendar slot booking form with automated confirmation emails',
+      content_provider: 'Client will provide service descriptions, availability rules, and photos',
+      deadline: 'Target launch within 4 weeks from kickoff with staging review in week 3',
+      definition_of_done:
+        'Done when visitors can book slots on mobile and desktop and receive calendar confirmation emails',
+      budget: 'Budget is $4,500 fixed cap',
+      audience: 'Target audience is local patients and clients scheduling appointments online',
+      platform_tech: 'Build with Next.js and TypeScript hosted on Vercel',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership:
+        '50% deposit upfront, 50% on launch; full repository transferred on sign-off',
+    },
+    styleClarification:
+      'Calm accessible contrast with clear 3-step appointment confirmation feedback',
+  },
+];
+
+/**
+ * Maps a StarterBlueprint onto open ClientQuestions without overwriting non-empty user drafts
+ * unless `overwriteExisting` is enabled. Always returns drafts requiring explicit review/submit.
+ */
+export function applyBlueprintToQuestions(
+  blueprint: StarterBlueprint,
+  questions: readonly ClientQuestion[],
+  existingDrafts: Readonly<Record<string, string>>,
+  overwriteExisting = true,
+): Record<string, string> {
+  const next: Record<string, string> = { ...existingDrafts };
+  for (const question of questions) {
+    if (!overwriteExisting && (next[question.id] ?? '').trim().length > 0) {
+      continue;
+    }
+    if (question.decisionKey && blueprint.draftAnswers[question.decisionKey]) {
+      next[question.id] = blueprint.draftAnswers[question.decisionKey]!;
+      continue;
+    }
+    if (question.sourceLabel === 'Unclear' && !question.decisionKey) {
+      next[question.id] = blueprint.styleClarification;
+    }
+  }
+  return next;
+}
+
+function parseMaxDollarAmount(text: string): number | null {
+  const matches = Array.from(text.matchAll(/\$\s*([\d,]+(?:\.\d+)?)\s*(k)?/gi));
+  let maxVal: number | null = null;
+  for (const m of matches) {
+    const numeric = Number.parseFloat((m[1] ?? '').replace(/,/g, ''));
+    if (!Number.isFinite(numeric)) {
+      continue;
+    }
+    const scaled = m[2] ? numeric * 1000 : numeric;
+    if (maxVal === null || scaled > maxVal) {
+      maxVal = scaled;
+    }
+  }
+  return maxVal;
+}
+
+function parseMaxWeeks(text: string): number | null {
+  const weekMatch = /\b(\d{1,2})\s*weeks?\b/i.exec(text);
+  if (weekMatch?.[1]) {
+    return Number.parseInt(weekMatch[1], 10);
+  }
+  const dayMatch = /\b(\d{1,3})\s*days?\b/i.exec(text);
+  if (dayMatch?.[1]) {
+    return Math.ceil(Number.parseInt(dayMatch[1], 10) / 7);
+  }
+  return null;
+}
+
+function getCombinedDecisionDraft(
+  questions: readonly ClientQuestion[],
+  drafts: Readonly<Record<string, string>>,
+  decisionKey: KeyDecisionId,
+): string {
+  return questions
+    .filter((q) => q.decisionKey === decisionKey)
+    .map((q) => drafts[q.id] ?? '')
+    .filter((v) => v.trim().length > 0)
+    .join(' ');
+}
+
+/**
+ * Computes live restriction & feasibility warnings from selections already made
+ * during the step-by-step guided scoping chatbot.
+ */
+export function evaluateChatbotConflicts(
+  questions: readonly ClientQuestion[],
+  drafts: Readonly<Record<string, string>>,
+): ChatbotConflictTip[] {
+  const tips: ChatbotConflictTip[] = [];
+  const scopeText = getCombinedDecisionDraft(questions, drafts, 'scope_pages');
+  const featuresText = getCombinedDecisionDraft(questions, drafts, 'core_features');
+  const deadlineText = getCombinedDecisionDraft(questions, drafts, 'deadline');
+  const budgetText = getCombinedDecisionDraft(questions, drafts, 'budget');
+  const contentText = getCombinedDecisionDraft(questions, drafts, 'content_provider');
+  const revisionsText = getCombinedDecisionDraft(questions, drafts, 'revision_rounds');
+
+  const combinedScope = `${scopeText} ${featuresText}`.toLowerCase();
+  const isComplexScope =
+    /\b(8\s*screens?|saas|dashboard|auth|login|stripe|checkout|e-?commerce|booking|marketplace)\b/i.test(
+      combinedScope,
+    );
+
+  const maxWeeks = parseMaxWeeks(deadlineText);
+  if (isComplexScope && maxWeeks !== null && maxWeeks <= 2) {
+    tips.push({
+      id: 'conflict-scope-timeline',
+      severity: 'high',
+      title: 'Timeline vs. Scope Clash',
+      detail:
+        'Multi-screen workflows, auth, or payments within <= 2 weeks carries high delivery risk. Expand deadline to 4–8 weeks or trim v1 screens.',
+    });
+  }
+
+  const maxBudget = parseMaxDollarAmount(budgetText);
+  if (isComplexScope && maxBudget !== null && maxBudget <= 2500) {
+    tips.push({
+      id: 'conflict-scope-budget',
+      severity: 'high',
+      title: 'Budget vs. Scope Mismatch',
+      detail: `Selected complex features paired with $${maxBudget.toLocaleString()} ceiling require cutting custom workflows or increasing budget.`,
+    });
+  }
+
+  if (
+    maxWeeks !== null &&
+    maxWeeks <= 4 &&
+    /\b(builder will write|agency|tbd|not ready)\b/i.test(contentText)
+  ) {
+    tips.push({
+      id: 'conflict-content-handoff',
+      severity: 'medium',
+      title: 'Content Handoff Restriction',
+      detail:
+        'Builder-written copy inside a <= 4 week timeline often delays launch. Lock draft notes in Week 1.',
+    });
+  }
+
+  if (/\bunlimited\b/i.test(revisionsText)) {
+    tips.push({
+      id: 'conflict-unlimited-revisions',
+      severity: 'medium',
+      title: 'Uncapped Revisions Risk',
+      detail:
+        'Unlimited revisions leave fixed-price budgets exposed. Cap v1 at 2–3 rounds with paid change requests after.',
+    });
+  }
+
+  return tips;
+}

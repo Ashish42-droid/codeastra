@@ -11,28 +11,11 @@ import {
   Share2,
   ShieldCheck,
 } from 'lucide-react';
+import { InteractiveFlowchart3D } from '@/components/interactive-flowchart-3d';
 
 interface LandingSectionsProps {
   onJumpToAnalyze: () => void;
 }
-
-const WORKFLOW_STEPS = [
-  {
-    step: '01',
-    title: 'Ingest Docs & Threads',
-    description: 'Drop up to 5 .pdf/.docx/.txt files or paste multi-turn chats.',
-  },
-  {
-    step: '02',
-    title: 'Verify, Mask & Diff',
-    description: 'Pin quotes, mask code/injection decoys, and track v1 → v2 changes.',
-  },
-  {
-    step: '03',
-    title: 'Clarify & Export Tasks',
-    description: 'Share a /c/[token] Option Chart link and export GitHub milestones.',
-  },
-] as const;
 
 const ROUND3_PILLARS = [
   {
@@ -111,7 +94,7 @@ const FAQ_ITEMS = [
 export function LandingSections({ onJumpToAnalyze }: LandingSectionsProps) {
   return (
     <div className="print:hidden">
-      {/* Section A: 3-Step Workflow */}
+      {/* Section A: Interactive 3D Pipeline Flowchart */}
       <section
         id="how-it-works"
         className="scroll-mt-24 border-t border-[#E2E5EB] bg-white py-14 sm:py-16 dark:border-[#1F2937] dark:bg-[#11161F]"
@@ -123,29 +106,15 @@ export function LandingSections({ onJumpToAnalyze }: LandingSectionsProps) {
                 How it works
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-[#F8FAFC]">
-                Three Steps From Raw Notes to Verified Scope
+                Five Verified Stages From Raw Notes to GitHub Milestones
               </h2>
             </div>
+            <p className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
+              Click any 3D stage card to inspect inputs, gates, and outputs.
+            </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {WORKFLOW_STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-[#E2E5EB] bg-[#FAF9F5] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0D5C63]/50 hover:shadow-xs dark:border-[#1F2937] dark:bg-[#161C28]"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] font-mono text-xs font-bold text-white dark:bg-[#0D5C63]">
-                  {item.step}
-                </span>
-                <h3 className="mt-3 text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-sm text-[#475569] dark:text-[#CBD5E1]">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
+          <InteractiveFlowchart3D onJumpToAnalyze={onJumpToAnalyze} />
         </div>
       </section>
 

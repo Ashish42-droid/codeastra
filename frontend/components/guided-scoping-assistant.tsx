@@ -1,0 +1,396 @@
+'use client';
+
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  Layers,
+  Loader2,
+  RotateCcw,
+  SkipForward,
+  Sparkles,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { OptionChartSelector } from '@/components/option-chart-selector';
+import { PriorityBadge } from '@/components/status-badge';
+import type { ClientQuestion } from '@/lib/brief-contract';
+import { cn } from '@/lib/cn';
+import {
+  applyBlueprintToQuestions,
+  evaluateChatbotConflicts,
+  STARTER_BLUEPRINTS,
+  type StarterBlueprint,
+} from '@/lib/scoping-templates';
+
+interface GuidedScopingAssistantProps {
+  questions: readonly ClientQuestion[];
+  drafts: Readonly<Record<string, string>>;
+  onDraftChange: (questionId: string, answer: string) => void;
+  onReplaceDrafts: (nextDrafts: Record<string, string>) => void;
+  onFinishAndSubmit: (finalDrafts: Record<string, string>) => void;
+  isSubmitting: boolean;
+  confirmedSoFarCount: number;
+  totalDecisions?: number;
+  submitLabel?: string;
+  onClose?: () => void;
+}
+
+export function GuidedScopingAssistant({
+  questions,
+  drafts,
+  onDraftChange,
+  onReplaceDrafts,
+  onFinishAndSubmit,
+  isSubmitting,
+  confirmedSoFarCount,
+  totalDecisions = 10,
+  submitLabel = 'Finish & Verify Brief',
+  onClose,
+}: GuidedScopingAssistantProps) {
+  const [selectedBlueprintId, setSelectedBlueprintId] = useState<string | null>(null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [completedChat, setCompletedChat] = useState(false);
+
+  const safeIndex = Math.min(stepIndex, Math.max(0, questions.length - 1));
+  const currentQuestion = questions[safeIndex];
+  const answeredCount = questions.filter((q) => (drafts[q.id] ?? '').trim().length > 0).length;
+  const answeredDecisionCount = new Set(
+    questions
+      .filter((q) => q.decisionKey && (drafts[q.id] ?? '').trim().length > 0)
+      .map((q) => q.decisionKey!),
+  ).size;
+  const projectedConfirmed = Math.min(totalDecisions, confirmedSoFarCount + answeredDecisionCount);
+  const conflicts = evaluateChatbotConflicts(questions, drafts);
+
+  const handleLoadBlueprint = (bp: StarterBlueprint) => {
+    const nextDrafts = applyBlueprintToQuestions(bp, questions, drafts, true);
+    setSelectedBlueprintId(bp.id);
+    setStepIndex(0);
+    setCompletedChat(false);
+    onReplaceDrafts(nextDrafts);
+  };
+
+  const handleSkipBlueprint = () => {
+    setSelectedBlueprintId('blank');
+    setStepIndex(0);
+    setCompletedChat(false);
+  };
+
+  const handleSkipStep = () => {
+    if (!currentQuestion) {
+      return;
+    }
+    onDraftChange(currentQuestion.id, '');
+    if (safeIndex >= questions.length - 1) {
+      setCompletedChat(true);
+    } else {
+      setStepIndex(safeIndex + 1);
+    }
+  };
+
+  const handleConfirmAndNext = () => {
+    if (safeIndex >= questions.length - 1) {
+      setCompletedChat(true);
+    } else {
+      setStepIndex(safeIndex + 1);
+    }
+  };
+
+  if (questions.length === 0) {
+    return (
+      <section
+        aria-label="Guided Scoping Chatbot"
+        className="rounded-2xl border border-[#B7DFCE] bg-[#E7F5EF]/60 p-5 text-sm text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+      >
+        All scoping decisions are already covered! Review or export your brief below.
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Guided Scoping Blueprints and Step-by-Step Chatbot"
+      className="space-y-4 rounded-2xl border border-[#99D5D9] bg-white p-4 shadow-sm sm:p-5 dark:border-[#0D5C63] dark:bg-[#11161F]"
+    >
+      {/* Header + Progress Meter */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E5EB] pb-3.5 dark:border-[#1F2937]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99D5D9] bg-[#E6F4F4] px-2.5 py-0.5 text-xs font-bold text-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/30 dark:text-[#2DD4BF]">
+              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              Guided Scoping Chatbot
+            </span>
+            <span className="rounded-full border border-[#E2E5EB] bg-[#FAF9F5] px-2.5 py-0.5 text-xs font-semibold text-[#0F172A] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#F8FAFC]">
+              {completedChat
+                ? `Review (${answeredCount}/${questions.length} drafted)`
+                : `Step ${safeIndex + 1} of ${questions.length}`}
+            </span>
+            <span className="rounded-full border border-[#B7DFCE] bg-[#E7F5EF] px-2.5 py-0.5 text-xs font-semibold text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+              Projected clarity: {projectedConfirmed}/{totalDecisions}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
+            Pick an optional Starter Blueprint or answer one question at a time. Nothing locks until
+            verified on submit.
+          </p>
+        </div>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Hide Guided Chatbot"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#475569] hover:bg-[#FAF9F5] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#CBD5E1]"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            Hide
+          </button>
+        )}
+      </div>
+
+      {/* Starter Blueprints Selector */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#0F172A] uppercase dark:text-[#F8FAFC]">
+            <Layers className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" aria-hidden="true" />
+            Starter Blueprints &amp; v1 Restrictions (Optional Pre-fill)
+          </p>
+          <button
+            type="button"
+            onClick={handleSkipBlueprint}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EB] bg-[#FAF9F5] px-2.5 py-1 text-xs font-semibold text-[#475569] hover:border-[#0D5C63]/50 hover:text-[#0F172A] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#CBD5E1]"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            Skip Blueprint (Start Blank)
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          {STARTER_BLUEPRINTS.map((bp) => {
+            const active = selectedBlueprintId === bp.id;
+            return (
+              <div
+                key={bp.id}
+                data-blueprint-id={bp.id}
+                className={cn(
+                  'flex flex-col justify-between rounded-xl border p-3 transition-all',
+                  active
+                    ? 'border-[#0D5C63] bg-[#E6F4F4]/60 shadow-2xs dark:border-[#2DD4BF] dark:bg-[#0D5C63]/20'
+                    : 'border-[#E2E5EB] bg-[#FAF9F5] dark:border-[#1F2937] dark:bg-[#161C28]',
+                )}
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {bp.name}
+                    </p>
+                    <span className="font-mono text-[11px] font-semibold text-[#0D5C63] dark:text-[#2DD4BF]">
+                      {bp.typicalPages} · {bp.typicalTimeline}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                    {bp.tagline} Typical floor: <strong>{bp.budgetFloor}</strong>.
+                  </p>
+                  <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                    {bp.restrictions.map((rule) => (
+                      <li key={rule} className="flex items-start gap-1">
+                        <span aria-hidden="true" className="text-[#85580A] dark:text-amber-300">
+                          •
+                        </span>
+                        <span>{rule}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handleLoadBlueprint(bp)}
+                  className={cn(
+                    'mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63]',
+                    active
+                      ? 'border-[#0F172A] bg-[#0F172A] text-white dark:border-[#0D5C63] dark:bg-[#0D5C63]'
+                      : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]',
+                  )}
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {active ? 'Blueprint Loaded into Chatbot' : 'Load Blueprint into Chatbot'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Live Restriction / Conflict Warnings */}
+      {conflicts.length > 0 && (
+        <div
+          role="status"
+          aria-label="Live chatbot conflict tips"
+          className="rounded-xl border border-[#F2D59B] bg-[#FEF7E7] p-3 text-xs text-[#85580A] dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100"
+        >
+          <p className="inline-flex items-center gap-1.5 font-bold">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Live Restriction &amp; Conflict Check ({conflicts.length})
+          </p>
+          <ul className="mt-1 space-y-1">
+            {conflicts.map((tip) => (
+              <li key={tip.id}>
+                <strong>{tip.title}:</strong> {tip.detail}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Conversational Thread: Prior Answered Pills + Active Step */}
+      <div className="space-y-2">
+        {questions.slice(0, completedChat ? questions.length : safeIndex).map((prevQ, idx) => {
+          const val = (drafts[prevQ.id] ?? '').trim();
+          return (
+            <div
+              key={prevQ.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3 py-2 text-xs dark:border-[#1F2937] dark:bg-[#161C28]"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                  Step {idx + 1}: {prevQ.question}
+                </span>
+                <p className="mt-0.5 truncate font-semibold text-[#0E5E41] dark:text-emerald-300">
+                  {val ? `“${val}”` : 'Skipped (Keep To be confirmed)'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setStepIndex(idx);
+                  setCompletedChat(false);
+                }}
+                className="shrink-0 rounded-md border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
+              >
+                Edit
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Active Bot Turn Card */}
+      {!completedChat && currentQuestion && (
+        <div
+          data-chatbot-step={safeIndex + 1}
+          className="rounded-xl border border-[#0D5C63]/40 bg-[#FAF9F5] p-4 dark:border-[#0D5C63] dark:bg-[#161C28]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-[#0F172A] px-2 text-xs font-bold text-white dark:bg-[#0D5C63]">
+              <Bot className="h-3 w-3" aria-hidden="true" />
+              Step {safeIndex + 1} of {questions.length}
+            </span>
+            <PriorityBadge priority={currentQuestion.priority} />
+            {currentQuestion.quote && (
+              <span className="rounded-md border border-[#F2D59B] bg-[#FEF7E7] px-2 py-0.5 text-xs font-medium text-[#85580A] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                Quote: &ldquo;{currentQuestion.quote}&rdquo;
+              </span>
+            )}
+          </div>
+
+          <p className="mt-2.5 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+            {currentQuestion.question}
+          </p>
+          <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+            <strong>Why teams need this:</strong> {currentQuestion.riskIfUnanswered}
+          </p>
+
+          <OptionChartSelector
+            question={currentQuestion}
+            currentValue={drafts[currentQuestion.id] ?? ''}
+            disabled={isSubmitting}
+            onSelectTemplate={(text) => onDraftChange(currentQuestion.id, text)}
+          />
+
+          <div className="mt-3">
+            <label
+              htmlFor={`chatbot-reply-${currentQuestion.id}`}
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
+            >
+              Chatbot answer for step {safeIndex + 1}
+            </label>
+            <input
+              id={`chatbot-reply-${currentQuestion.id}`}
+              type="text"
+              value={drafts[currentQuestion.id] ?? ''}
+              disabled={isSubmitting}
+              onChange={(e) => onDraftChange(currentQuestion.id, e.target.value)}
+              placeholder="Pick an Option Chart card above or type exact figures..."
+              className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#475569] focus-visible:border-[#0D5C63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC] dark:placeholder:text-[#94A3B8]"
+            />
+          </div>
+
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={safeIndex === 0 || isSubmitting}
+                onClick={() => setStepIndex(Math.max(0, safeIndex - 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#FAF9F5] disabled:opacity-45 dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSkipStep}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#CBD5E1]"
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                Skip (Keep To Be Confirmed)
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleConfirmAndNext}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:bg-[#1E293B] active:scale-[0.98] dark:bg-[#0D5C63] dark:hover:bg-[#0F766E]"
+            >
+              {safeIndex >= questions.length - 1 ? 'Review Final Summary' : 'Confirm & Next'}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Final Submit Bar (always available once >= 1 answer drafted or steps completed) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#99D5D9] bg-[#E6F4F4]/70 px-4 py-3 dark:border-[#0D5C63] dark:bg-[#0D5C63]/20">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+          <UserCheck className="h-4 w-4 text-[#0D5C63] dark:text-[#2DD4BF]" aria-hidden="true" />
+          <span>
+            {answeredCount > 0
+              ? `${answeredCount} of ${questions.length} answers ready for quote verification.`
+              : 'Select a blueprint or answer at least one step to verify.'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={isSubmitting || answeredCount === 0}
+          onClick={() => onFinishAndSubmit({ ...drafts })}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#1E293B] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#0D5C63] dark:hover:bg-[#0F766E]"
+        >
+          {isSubmitting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {isSubmitting ? 'Verifying Quotes...' : submitLabel}
+        </button>
+      </div>
+    </section>
+  );
+}

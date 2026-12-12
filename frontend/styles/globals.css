@@ -81,6 +81,16 @@ body {
   transform: translateZ(24px);
 }
 
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.arch-flow-dash {
+  animation: flowDash 1.4s linear infinite;
+}
+
 @keyframes briefreadyFadeUp {
   from {
     opacity: 0;

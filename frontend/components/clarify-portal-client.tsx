@@ -2,16 +2,19 @@
 
 import {
   AlertTriangle,
+  Bot,
   CheckCircle2,
   Clock,
   FileCheck2,
   GitCompareArrows,
+  List,
   Loader2,
   Send,
   ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { GuidedScopingAssistant } from '@/components/guided-scoping-assistant';
 import { OptionChartSelector } from '@/components/option-chart-selector';
 import { PriorityBadge } from '@/components/status-badge';
 import { describeFetchFailure, getClarifyEndpoint } from '@/lib/api';
@@ -34,6 +37,7 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [portalMode, setPortalMode] = useState<'list' | 'chatbot'>('list');
   const submittingRef = useRef(false);
 
   useEffect(() => {
@@ -72,15 +76,14 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
     };
   }, [token]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitWithDrafts = async (activeDrafts: Readonly<Record<string, string>>) => {
     if (!session || submitting || submittingRef.current) {
       return;
     }
 
     const answers = session.openQuestions
       .map((q) => {
-        const answer = (drafts[q.id] ?? '').trim();
+        const answer = (activeDrafts[q.id] ?? '').trim();
         if (!answer) {
           return null;
         }
@@ -136,6 +139,11 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
       submittingRef.current = false;
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitWithDrafts(drafts);
   };
 
   if (loading) {
@@ -298,19 +306,76 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
           aria-labelledby="open-questions-heading"
           className="rounded-2xl border border-[#E2E5EB] bg-white p-6 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F]"
         >
-          <h2
-            id="open-questions-heading"
-            className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]"
-          >
-            Open Questions ({session.openQuestions.length})
-          </h2>
-          <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
-            Click a preset option or type your answer below.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2
+                id="open-questions-heading"
+                className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]"
+              >
+                Open Questions ({session.openQuestions.length})
+              </h2>
+              <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                Click a preset option or switch to the step-by-step chatbot.
+              </p>
+            </div>
+
+            {session.openQuestions.length > 0 && (
+              <div
+                role="group"
+                aria-label="Client question mode"
+                className="inline-flex rounded-lg border border-[#E2E5EB] bg-[#FAF9F5] p-1 dark:border-[#1F2937] dark:bg-[#161C28]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={portalMode === 'list'}
+                  onClick={() => setPortalMode('list')}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+                    portalMode === 'list'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#0D5C63]'
+                      : 'text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1]',
+                  )}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                  List View
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={portalMode === 'chatbot'}
+                  onClick={() => setPortalMode('chatbot')}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+                    portalMode === 'chatbot'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#0D5C63]'
+                      : 'text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1]',
+                  )}
+                >
+                  <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                  Step-by-Step Chatbot
+                </button>
+              </div>
+            )}
+          </div>
 
           {session.openQuestions.length === 0 ? (
             <div className="mt-4 rounded-xl border border-[#B7DFCE] bg-[#E7F5EF] p-4 text-sm font-medium text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
               All prioritized questions have been resolved! You can sign off below.
+            </div>
+          ) : portalMode === 'chatbot' ? (
+            <div className="mt-4">
+              <GuidedScopingAssistant
+                questions={session.openQuestions}
+                drafts={drafts}
+                onDraftChange={(questionId, answer) =>
+                  setDrafts((prev) => ({ ...prev, [questionId]: answer }))
+                }
+                onReplaceDrafts={setDrafts}
+                onFinishAndSubmit={(finalDrafts) => void submitWithDrafts(finalDrafts)}
+                isSubmitting={submitting}
+                confirmedSoFarCount={session.clarity.confirmed}
+                totalDecisions={session.clarity.total}
+                submitLabel="Submit Confirmed Answers"
+              />
             </div>
           ) : (
             <ol className="mt-4 space-y-4">
