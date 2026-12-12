@@ -53,7 +53,7 @@ export function BriefEditorPanel({ state, onTitleChange, onSectionChange }: Brie
                 'rounded-xl border p-4 transition-colors',
                 isUnresolved
                   ? 'border-dashed border-[#F2D59B] bg-[#FEF7E7]/50 dark:border-amber-700 dark:bg-amber-950/30'
-                  : 'border-[#B7DFCE] bg-white dark:border-emerald-700 dark:bg-slate-900',
+                  : 'border-[#B7DFCE] bg-white dark:border-emerald-700 dark:bg-[#11161F]',
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +144,7 @@ export function BriefEditorPanel({ state, onTitleChange, onSectionChange }: Brie
             {state.needsClarification.map((note) => (
               <li
                 key={note.id}
-                className="rounded-lg border border-[#F2D59B] bg-white p-2.5 dark:border-amber-800 dark:bg-slate-900"
+                className="rounded-lg border border-[#F2D59B] bg-white p-2.5 dark:border-amber-800 dark:bg-[#11161F]"
               >
                 <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                   &ldquo;{note.quote}&rdquo;
@@ -156,7 +156,7 @@ export function BriefEditorPanel({ state, onTitleChange, onSectionChange }: Brie
         </section>
       )}
 
-      <p className="border-t border-[#E2E5EB] pt-3 text-xs font-medium text-[#475569] dark:border-slate-800 dark:text-slate-300">
+      <p className="border-t border-[#E2E5EB] pt-3 text-xs font-medium text-[#475569] dark:border-[#1F2937] dark:text-[#CBD5E1]">
         {state.footerNote}
       </p>
     </div>

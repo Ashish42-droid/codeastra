@@ -162,7 +162,10 @@ function extractFollowUpBlockFindings(
     const rawLabel = match[1]?.trim() ?? '';
     const rawAnswer = match[2]?.trim() ?? '';
     const mapping = FOLLOW_UP_LABEL_TO_KEY[rawLabel.toLowerCase()];
-    const isGeneralClarification = rawLabel.toLowerCase().startsWith('clarification');
+    const isExclusionClarification =
+      /^(?:v1\s+)?scope\s+(?:exclusions|restrictions)$|^out\s+of\s+scope$/i.test(rawLabel);
+    const isGeneralClarification =
+      rawLabel.toLowerCase().startsWith('clarification') || isExclusionClarification;
     if ((!mapping && !isGeneralClarification) || rawAnswer.length < 2) {
       continue;
     }
@@ -178,7 +181,7 @@ function extractFollowUpBlockFindings(
     const start = sectionStart + matchOffset + answerRelIdx;
     const end = start + rawAnswer.length;
 
-    if (overlapsAny(start, end, occupiedVagueSpans)) {
+    if (overlapsAny(start, end, occupiedVagueSpans) && !isExclusionClarification) {
       if (mapping) {
         const overlappingRuleVague = ruleItems.find(
           (item) =>
@@ -215,7 +218,11 @@ function extractFollowUpBlockFindings(
     }
 
     occupiedConfirmedSpans.push({ start, end });
-    const category: Category = mapping ? mapping.category : 'decision';
+    const category: Category = mapping
+      ? mapping.category
+      : isExclusionClarification
+        ? 'constraint'
+        : 'decision';
     const dedupKey = `Confirmed:${category}:${rawAnswer.toLowerCase()}`;
     if (seenRuleByKey.has(dedupKey)) {
       continue;

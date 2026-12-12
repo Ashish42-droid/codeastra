@@ -23,6 +23,7 @@ import {
   extractOriginalRequest,
   type FollowUpAnswer,
 } from '@/lib/follow-up';
+import { EXCLUSIONS_DRAFT_KEY } from '@/lib/scoping-templates';
 import {
   clearSavedRequests,
   deleteSavedRequest,
@@ -71,7 +72,7 @@ const ResultsWorkspace = dynamic(
   () => import('@/components/results-workspace').then((m) => m.ResultsWorkspace),
   {
     loading: () => (
-      <div className="rounded-2xl border border-[#E2E5EB] bg-white p-6 text-sm text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      <div className="rounded-2xl border border-[#E2E5EB] bg-white p-6 text-sm text-[#475569] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#CBD5E1]">
         Loading results workspace...
       </div>
     ),
@@ -699,6 +700,19 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       });
     }
 
+    const rawExclusion = (sourceDrafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim();
+    if (rawExclusion) {
+      const cleanExclusion = redactContactInfo
+        ? redactSensitiveInfo(rawExclusion).text
+        : rawExclusion;
+      newlyAnswered.push({
+        id: 'custom-v1-exclusions',
+        label: 'v1 Scope Exclusions',
+        question: 'What is explicitly out of scope or restricted in v1?',
+        answer: cleanExclusion,
+      });
+    }
+
     if (newlyAnswered.length === 0) {
       return;
     }
@@ -874,6 +888,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   };
 
   const handleEditFindingSummary = (itemId: string, nextSummary: string) => {
+    const prevItem = analysis?.items.find((item) => item.id === itemId);
     setAnalysis((prev) => {
       if (!prev) {
         return prev;
@@ -885,7 +900,42 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         ),
       };
     });
-    showToast('Updated finding note.');
+    if (prevItem && prevItem.summary !== nextSummary) {
+      const targetSectionKey = prevItem.decisionKey
+        ? DECISION_TO_BRIEF_SECTION[prevItem.decisionKey]
+        : undefined;
+      setEditableState((prev) => {
+        if (!prev) {
+          return prev;
+        }
+        return {
+          ...prev,
+          sections: prev.sections.map((section) => {
+            if (
+              targetSectionKey &&
+              section.key !== targetSectionKey &&
+              !section.value.includes(prevItem.summary)
+            ) {
+              return section;
+            }
+            if (!section.value.includes(prevItem.summary)) {
+              return section;
+            }
+            return {
+              ...section,
+              value: section.value.replace(prevItem.summary, nextSummary),
+            };
+          }),
+          needsClarification: prev.needsClarification.map((note) =>
+            note.id === itemId ? { ...note, summary: nextSummary } : note,
+          ),
+          checklist: prev.checklist.map((entry) =>
+            entry.text === prevItem.summary ? { ...entry, text: nextSummary } : entry,
+          ),
+        };
+      });
+    }
+    showToast('Updated finding note and synced brief.');
   };
 
   const copyToClipboard = async (text: string, successMessage: string) => {
@@ -1080,7 +1130,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
           ref={workspaceSectionRef}
           id="analyze-workspace"
           aria-label="BriefReady interactive workspace"
-          className="scroll-mt-24 border-t border-[#E2E5EB] bg-[#FAF9F5] py-14 sm:py-16 dark:border-slate-800 dark:bg-[#0A0D12] print:border-0 print:bg-white print:py-0"
+          className="scroll-mt-24 border-t border-[#E2E5EB] bg-[#FAF9F5] py-14 sm:py-16 dark:border-[#1F2937] dark:bg-[#0A0D12] print:border-0 print:bg-white print:py-0"
         >
           <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 print:max-w-none print:p-0">
             {showPreviousRequests && (

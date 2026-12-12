@@ -129,9 +129,9 @@ export function AnnotatedRequestPane({
   return (
     <section
       aria-labelledby="original-wording-heading"
-      className="flex flex-col rounded-2xl border border-[#E2E5EB] bg-white shadow-xs dark:border-slate-800 dark:bg-[#11161F]"
+      className="flex flex-col rounded-2xl border border-[#E2E5EB] bg-white shadow-xs dark:border-[#1F2937] dark:bg-[#11161F]"
     >
-      <div className="border-b border-[#E2E5EB] px-4 py-4 sm:px-5 dark:border-slate-800">
+      <div className="border-b border-[#E2E5EB] px-4 py-4 sm:px-5 dark:border-[#1F2937]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2
@@ -200,7 +200,7 @@ export function AnnotatedRequestPane({
                 <HoverCard.Content
                   sideOffset={8}
                   align="start"
-                  className="z-50 w-76 rounded-xl border border-[#F2D59B] bg-white p-3.5 text-left shadow-lg transition-all duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-amber-700 dark:bg-slate-900"
+                  className="z-50 w-76 rounded-xl border border-[#F2D59B] bg-white p-3.5 text-left shadow-lg transition-all duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-amber-700 dark:bg-[#11161F]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[#0F172A] dark:text-slate-100">
@@ -295,7 +295,7 @@ export function AnnotatedRequestPane({
                 <button
                   type="button"
                   onClick={onJumpToQuestions}
-                  className="mt-1 inline-flex items-center rounded-md border border-[#F2D59B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#85580A] hover:bg-[#FEF7E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
+                  className="mt-1 inline-flex items-center rounded-md border border-[#F2D59B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#85580A] hover:bg-[#FEF7E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-amber-700 dark:bg-[#11161F] dark:text-amber-200"
                 >
                   Open in Client Questions →
                 </button>

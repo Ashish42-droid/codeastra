@@ -235,7 +235,7 @@ export function QuestionsPanel({
                 <li
                   key={q.id}
                   data-question-id={q.id}
-                  className="rounded-xl border border-[#E2E5EB] bg-white p-4 shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+                  className="rounded-xl border border-[#E2E5EB] bg-white p-4 shadow-2xs transition-colors dark:border-[#1F2937] dark:bg-[#11161F]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">

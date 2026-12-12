@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { runDeterministicPipeline } from '@/backend/pipeline';
 import { KEY_DECISION_LABELS, type ClientQuestion } from '@/frontend/lib/brief-contract';
+import { buildEditedMarkdown, createEditableBriefState } from '@/frontend/lib/export';
 import { buildCombinedFollowUpRequest } from '@/frontend/lib/follow-up';
 import {
   applyBlueprintToQuestions,
+  EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
   STARTER_BLUEPRINTS,
 } from '@/frontend/lib/scoping-templates';
@@ -78,6 +80,7 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
     const bp = STARTER_BLUEPRINTS[0]!;
     const drafts = applyBlueprintToQuestions(bp, initial.response.questions, {});
     expect(Object.keys(drafts).length).toBeGreaterThan(0);
+    expect(drafts[EXCLUSIONS_DRAFT_KEY]).toContain(bp.restrictions[0]!);
 
     const followUps = initial.response.questions
       .filter((q) => (drafts[q.id] ?? '').trim().length > 0)
@@ -88,6 +91,13 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
         answer: drafts[q.id]!,
       }));
 
+    followUps.push({
+      id: 'custom-v1-exclusions',
+      label: 'v1 Scope Exclusions',
+      question: 'What is explicitly out of scope or restricted in v1?',
+      answer: drafts[EXCLUSIONS_DRAFT_KEY]!,
+    });
+
     const combined = buildCombinedFollowUpRequest('Build a modern website quickly.', followUps);
     const verified = runDeterministicPipeline(combined);
     expect(verified.ok).toBe(true);
@@ -97,6 +107,12 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
 
     expect(verified.response.clarity.confirmed).toBeGreaterThanOrEqual(5);
     expect(verified.response.downgradeCount).toBe(0);
+
+    const editable = createEditableBriefState(verified.response);
+    const constraintsSection = editable.sections.find((s) => s.key === 'constraints');
+    expect(constraintsSection?.value).toContain(bp.restrictions[0]!);
+    const md = buildEditedMarkdown(editable);
+    expect(md).toContain(bp.restrictions[0]!);
   });
 
   it('detects live chatbot restriction & conflict tips across scope, timeline, budget, and revisions', () => {

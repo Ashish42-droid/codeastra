@@ -273,4 +273,70 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
     expect(apiJson.generatedFromConfirmedOnly).toBe(true);
     expect(apiJson.issues.length).toBe(tasks.length);
   });
+
+  it('handles 24,000-char multi-doc clarification snapshots within MAX_CLARIFY_BODY_BYTES', async () => {
+    const padding = 'Deliver 5 pages with Next.js on Vercel for $3500 fixed budget. '.repeat(350);
+    const bigText = `${padding}`.slice(0, 23_800);
+    const chunks = Array.from({ length: 12 }, (_, idx) => {
+      const start = idx * 1900;
+      const chunkText = bigText.slice(start, start + 1900);
+      return {
+        id: `chunk-doc-${idx + 1}`,
+        sourceType: 'pdf' as const,
+        sourceName: `spec-${idx + 1}.pdf`,
+        pageOrSection: `Page ${idx + 1}`,
+        order: idx + 1,
+        text: chunkText,
+      };
+    });
+
+    const analyzed = runDeterministicPipeline(bigText, chunks);
+    expect(analyzed.ok).toBe(true);
+    if (!analyzed.ok) {
+      return;
+    }
+
+    const createReq = new Request('http://localhost/api/clarify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        originalText: bigText,
+        chunks,
+        briefTitle: analyzed.response.brief.title,
+        confirmedContext: analyzed.response.brief.fields,
+        openQuestions: analyzed.response.questions,
+        clarity: analyzed.response.clarity,
+        latestAnalysis: analyzed.response,
+        rulesOnly: true,
+      }),
+    });
+
+    const createRes = await POST_CREATE_CLARIFY(createReq);
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { token: string; sharePath: string };
+
+    const getRes = await GET_CLARIFY(created.token);
+    expect(getRes.status).toBe(200);
+
+    const submitReq = new Request(`http://localhost/api/clarify/${created.token}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientName: 'Dana Park',
+        signOff: true,
+        answers: [
+          {
+            questionId: 'q-rev',
+            label: 'Revision Rounds',
+            question: 'How many revision rounds are included?',
+            answer: '2 revision rounds included',
+          },
+        ],
+      }),
+    });
+    const submitRes = await POST_SUBMIT_CLARIFY(created.token, submitReq);
+    expect(submitRes.status).toBe(200);
+    const updated = ClarifySessionPublicSchema.parse(await submitRes.json());
+    expect(updated.signOff?.signedBy).toBe('Dana Park');
+  });
 });

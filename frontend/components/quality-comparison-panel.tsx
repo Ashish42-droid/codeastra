@@ -23,7 +23,7 @@ export function QualityComparisonPanel({
   return (
     <section
       aria-label="Sample request quality comparison"
-      className="rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 print:hidden"
+      className="rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F] print:hidden"
     >
       <div className="mb-4">
         <h2 className="text-base font-semibold text-[#0F172A] dark:text-slate-100">
@@ -51,7 +51,7 @@ export function QualityComparisonPanel({
                     <h3 className="text-sm font-bold text-[#0F172A] dark:text-slate-100">
                       {label}
                     </h3>
-                    <span className="rounded-full border border-[#E2E5EB] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#0F172A] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                    <span className="rounded-full border border-[#E2E5EB] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#0F172A] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC]">
                       {confirmed} / {total} confirmed
                     </span>
                   </div>
@@ -68,11 +68,11 @@ export function QualityComparisonPanel({
                   </p>
 
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-[#1F2937] dark:bg-[#0A0D12]">
                       <dt className="text-slate-600 dark:text-slate-400">Vague flags</dt>
                       <dd className="font-bold text-slate-900 dark:text-slate-100">{vagueCount}</dd>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-[#1F2937] dark:bg-[#0A0D12]">
                       <dt className="text-slate-600 dark:text-slate-400">Client questions</dt>
                       <dd className="font-bold text-slate-900 dark:text-slate-100">
                         {questionCount}
@@ -92,7 +92,7 @@ export function QualityComparisonPanel({
                 <button
                   type="button"
                   onClick={() => onLoadExample(text)}
-                  className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:outline-[#2DD4BF]"
+                  className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B] dark:focus-visible:outline-[#2DD4BF]"
                 >
                   Load into editor
                 </button>

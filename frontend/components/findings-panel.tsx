@@ -96,7 +96,7 @@ export function FindingsPanel({
 
   return (
     <div ref={listRef} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3.5 py-2.5 text-xs text-[#475569] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3.5 py-2.5 text-xs text-[#475569] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#CBD5E1]">
         <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A] dark:text-slate-100">
           <ShieldCheck className="h-4 w-4 text-[#16865D]" aria-hidden="true" />
           Evidence check: {counts.Confirmed} confirmed, {vagueTerms.length} vague span
@@ -173,10 +173,10 @@ export function FindingsPanel({
                       data-finding-id={item.id}
                       data-selected={isSelected ? 'true' : 'false'}
                       className={cn(
-                        'rounded-xl border bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs dark:bg-slate-900',
+                        'rounded-xl border bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs dark:bg-[#11161F]',
                         isSelected
                           ? 'border-[#0D5C63] ring-2 ring-[#0D5C63]/25 dark:border-[#0D5C63] dark:ring-[#2DD4BF]/30'
-                          : 'border-[#E2E5EB] hover:border-[#CFD8E6] dark:border-slate-800 dark:hover:border-slate-700',
+                          : 'border-[#E2E5EB] hover:border-[#CFD8E6] dark:border-[#1F2937] dark:hover:border-slate-700',
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -109,6 +109,14 @@ export function inferDecisionKey(item: VerifiedItem): KeyDecisionId | undefined 
   if (item.decisionKey) {
     return item.decisionKey;
   }
+  if (
+    item.category === 'constraint' &&
+    /^(?:(?:v1\s+)?scope\s+(?:exclusions|restrictions)|out\s+of\s+scope)\s+confirmed:/i.test(
+      item.summary,
+    )
+  ) {
+    return undefined;
+  }
   const text = `${item.summary} ${item.quote ?? ''}`.toLowerCase();
 
   if (

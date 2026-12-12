@@ -50,7 +50,7 @@ export function MilestoneExportPanel({
       aria-label="Quote-grounded engineering milestone export"
       className="rounded-2xl border border-[#99D5D9] bg-white p-5 shadow-xs dark:border-[#0D5C63] dark:bg-[#11161F] print:hidden"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E5EB] pb-3.5 dark:border-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E5EB] pb-3.5 dark:border-[#1F2937]">
         <div>
           <h3 className="inline-flex items-center gap-2 text-base font-bold text-[#0F172A] dark:text-white">
             <ListTodo className="h-4 w-4 text-[#0D5C63]" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function MilestoneExportPanel({
                 'flex flex-wrap items-start justify-between gap-2 rounded-xl border p-3 text-xs',
                 task.status === 'blocked'
                   ? 'border-dashed border-[#F2D59B] bg-[#FEF7E7]/60 dark:border-amber-800 dark:bg-amber-950/30'
-                  : 'border-[#E2E5EB] bg-white dark:border-slate-800 dark:bg-slate-900',
+                  : 'border-[#E2E5EB] bg-white dark:border-[#1F2937] dark:bg-[#0A0D12]',
               )}
             >
               <div className="min-w-0 flex-1 space-y-1">

@@ -19,6 +19,8 @@ export interface ChatbotConflictTip {
   detail: string;
 }
 
+export const EXCLUSIONS_DRAFT_KEY = '__v1_exclusions__';
+
 export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
   {
     id: 'marketing-website',
@@ -28,7 +30,7 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
     typicalTimeline: 'Within 4 weeks',
     budgetFloor: '$2,500 – $4,500',
     restrictions: [
-      'No custom user login, customer portal, or online payments in v1.',
+      'No user login accounts, customer portal, or online payments in v1.',
       'Client delivers final brand copy and photos before week 2.',
     ],
     draftAnswers: {
@@ -86,7 +88,7 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
     typicalTimeline: 'Within 6–8 weeks',
     budgetFloor: '$4,500 – $8,500',
     restrictions: [
-      'No custom ERP/warehouse sync or multi-vendor marketplace payouts in v1.',
+      'No ERP/warehouse sync or multi-vendor marketplace payouts in v1.',
       'Up to 50 initial SKUs uploaded via CSV template.',
     ],
     draftAnswers: {
@@ -113,7 +115,7 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
     typicalTimeline: 'Within 4–6 weeks',
     budgetFloor: '$3,500 – $6,000',
     restrictions: [
-      'No HIPAA/EMR medical record storage or custom SMS gateway in v1.',
+      'No HIPAA/EMR medical record storage or standalone SMS gateway in v1.',
       'Uses hosted calendar/booking embeds with automated email confirmations.',
     ],
     draftAnswers: {
@@ -157,6 +159,9 @@ export function applyBlueprintToQuestions(
     if (question.sourceLabel === 'Unclear' && !question.decisionKey) {
       next[question.id] = blueprint.styleClarification;
     }
+  }
+  if (overwriteExisting || (next[EXCLUSIONS_DRAFT_KEY] ?? '').trim().length === 0) {
+    next[EXCLUSIONS_DRAFT_KEY] = blueprint.restrictions.join('; ');
   }
   return next;
 }

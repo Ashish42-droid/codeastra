@@ -77,7 +77,7 @@ export function ChecklistPanel({
             <li
               key={item.id}
               data-checklist-id={item.id}
-              className="rounded-xl border border-[#E2E5EB] bg-white p-3.5 shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-xl border border-[#E2E5EB] bg-white p-3.5 shadow-2xs transition-colors dark:border-[#1F2937] dark:bg-[#11161F]"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-start gap-3">

@@ -61,7 +61,7 @@ export function AnalysisProgress({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         aria-label="Analysis progress"
-        className="space-y-4 rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#11161F] print:hidden"
+        className="space-y-4 rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs sm:p-6 dark:border-[#1F2937] dark:bg-[#11161F] print:hidden"
       >
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div role="status" aria-live="polite" className="flex items-center gap-2.5">
@@ -149,7 +149,7 @@ export function AnalysisProgress({
                     'border-[#0D5C63] bg-[#E6F4F4]/60 text-[#0F172A] dark:border-[#0D5C63] dark:bg-slate-800 dark:text-[#5EEAD4]',
                   !isComplete &&
                     !isCurrent &&
-                    'border-[#E2E5EB] bg-[#FAF9F5] text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
+                    'border-[#E2E5EB] bg-[#FAF9F5] text-[#475569] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#94A3B8]',
                 )}
               >
                 {isComplete ? (
@@ -175,11 +175,11 @@ export function AnalysisProgress({
         </ol>
 
         <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-12" aria-hidden="true">
-          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-5 dark:border-slate-800 dark:bg-slate-800/50">
+          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-5 dark:border-[#1F2937] dark:bg-[#0A0D12]">
             <div className="h-4 w-40 animate-pulse rounded bg-[#E2E5EB] dark:bg-slate-700" />
             <div className="h-24 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
           </div>
-          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-7 dark:border-slate-800 dark:bg-slate-800/50">
+          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-7 dark:border-[#1F2937] dark:bg-[#0A0D12]">
             <div className="h-9 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
             <div className="h-16 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
             <div className="h-16 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />

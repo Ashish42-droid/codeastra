@@ -37,9 +37,9 @@ export function PreviousRequestsPanel({
   return (
     <section
       aria-label="Previous client requests"
-      className="rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 print:hidden"
+      className="rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F] print:hidden"
     >
-      <div className="flex flex-col gap-3 border-b border-[#E2E5EB] pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+      <div className="flex flex-col gap-3 border-b border-[#E2E5EB] pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-[#1F2937]">
         <div>
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[#0F172A] dark:text-[#5EEAD4]" aria-hidden="true" />
@@ -83,7 +83,7 @@ export function PreviousRequestsPanel({
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {entry.title}
                   </h3>
-                  <span className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                  <span className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-900 dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC]">
                     {entry.clarityLabel}
                   </span>
                   <span
@@ -114,7 +114,7 @@ export function PreviousRequestsPanel({
                 </span>
               </div>
 
-              <div className="mt-2.5 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+              <div className="mt-2.5 rounded-lg border border-slate-200 bg-white p-3 dark:border-[#1F2937] dark:bg-[#0A0D12]">
                 <p className="text-[11px] font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
                   Original Client Wording (Saved Unchanged)
                 </p>
@@ -151,7 +151,7 @@ export function PreviousRequestsPanel({
                   <button
                     type="button"
                     onClick={() => onReanalyzeEntry(entry)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC] dark:hover:bg-[#11161F]"
                   >
                     Re-run fresh
                   </button>
@@ -160,7 +160,7 @@ export function PreviousRequestsPanel({
                   <button
                     type="button"
                     onClick={() => onLoadOriginalOnly(entry)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC] dark:hover:bg-[#11161F]"
                   >
                     Load original only
                   </button>
@@ -169,7 +169,7 @@ export function PreviousRequestsPanel({
                   type="button"
                   onClick={() => onDeleteEntry(entry.id)}
                   aria-label={`Delete saved request ${entry.title}`}
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-rose-950 dark:hover:text-rose-200"
+                  className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#CBD5E1] dark:hover:bg-rose-950 dark:hover:text-rose-200"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Delete

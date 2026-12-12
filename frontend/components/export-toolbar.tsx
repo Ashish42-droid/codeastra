@@ -24,7 +24,7 @@ export function ExportToolbar({
     <div
       role="group"
       aria-label="Export brief and questions"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E5EB] bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 print:hidden"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E5EB] bg-white px-4 py-3 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F] print:hidden"
     >
       <div className="text-xs font-medium text-[#475569] dark:text-slate-300">
         Exports include your current edits with unresolved fields preserved safely.

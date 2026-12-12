@@ -583,6 +583,9 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(chatbot).toContainText(
       /Projected clarity:\s*[5-9]\/10|Projected clarity:\s*10\/10/i,
     );
+    await expect(chatbot.getByLabel(/v1 Scope Restrictions/i)).toHaveValue(
+      /No user login accounts/i,
+    );
 
     await chatbot.getByRole('button', { name: /Confirm & Next/i }).click();
     await expect(chatbot).toContainText(/Step 2 of/i);
@@ -591,6 +594,7 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(page.getByRole('status', { name: /Follow-up clarity progress/i })).toContainText(
       /Scope Revision v1 → v2:\s*0\/10 → [5-9]\/10/i,
     );
+    await expect(page.getByLabel('Constraints')).toHaveValue(/No user login accounts/i);
 
     // Also verify Step-by-Step Chatbot toggle inside /c/[token] portal when a share link exists
     await page.getByRole('tab', { name: /Client Questions/i }).click();
@@ -606,9 +610,12 @@ test.describe('BriefReady E2E and Accessibility', () => {
       const chatbotToggle = clientPage.getByRole('button', { name: /Step-by-Step Chatbot/i });
       if (await chatbotToggle.isVisible()) {
         await chatbotToggle.click();
-        await expect(
-          clientPage.getByLabel(/Guided Scoping Blueprints and Step-by-Step Chatbot/i),
-        ).toBeVisible();
+        const portalChatbot = clientPage.getByLabel(
+          /Guided Scoping Blueprints and Step-by-Step Chatbot/i,
+        );
+        await expect(portalChatbot).toBeVisible();
+        await expect(portalChatbot.getByLabel(/Your name/i)).toBeVisible();
+        await expect(portalChatbot.getByLabel(/Scope Sign-Off/i)).toBeVisible();
       }
     }
   });

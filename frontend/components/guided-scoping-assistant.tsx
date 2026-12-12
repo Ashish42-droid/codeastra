@@ -14,13 +14,14 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { OptionChartSelector } from '@/components/option-chart-selector';
 import { PriorityBadge } from '@/components/status-badge';
 import type { ClientQuestion } from '@/lib/brief-contract';
 import { cn } from '@/lib/cn';
 import {
   applyBlueprintToQuestions,
+  EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
   STARTER_BLUEPRINTS,
   type StarterBlueprint,
@@ -37,6 +38,7 @@ interface GuidedScopingAssistantProps {
   totalDecisions?: number;
   submitLabel?: string;
   onClose?: () => void;
+  footerExtra?: ReactNode;
 }
 
 export function GuidedScopingAssistant({
@@ -50,6 +52,7 @@ export function GuidedScopingAssistant({
   totalDecisions = 10,
   submitLabel = 'Finish & Verify Brief',
   onClose,
+  footerExtra,
 }: GuidedScopingAssistantProps) {
   const [selectedBlueprintId, setSelectedBlueprintId] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
@@ -366,12 +369,33 @@ export function GuidedScopingAssistant({
         </div>
       )}
 
+      {/* Editable v1 Scope Exclusions / Restrictions (verified via quote on submit) */}
+      <div className="rounded-xl border border-[#E2E5EB] bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#0A0D12]">
+        <label
+          htmlFor="chatbot-v1-exclusions"
+          className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
+        >
+          v1 Scope Restrictions &amp; Exclusions (Included in Brief Constraints)
+        </label>
+        <input
+          id="chatbot-v1-exclusions"
+          type="text"
+          value={drafts[EXCLUSIONS_DRAFT_KEY] ?? ''}
+          disabled={isSubmitting}
+          onChange={(e) => onDraftChange(EXCLUSIONS_DRAFT_KEY, e.target.value)}
+          placeholder="Optional: e.g., No native mobile apps or user login accounts in v1"
+          className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-[#FAF9F5] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#475569] focus-visible:border-[#0D5C63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC] dark:placeholder:text-[#94A3B8]"
+        />
+      </div>
+
+      {footerExtra}
+
       {/* Final Submit Bar (always available once >= 1 answer drafted or steps completed) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#99D5D9] bg-[#E6F4F4]/70 px-4 py-3 dark:border-[#0D5C63] dark:bg-[#0D5C63]/20">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
           <UserCheck className="h-4 w-4 text-[#0D5C63] dark:text-[#2DD4BF]" aria-hidden="true" />
           <span>
-            {answeredCount > 0
+            {answeredCount > 0 || (drafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim().length > 0
               ? `${answeredCount} of ${questions.length} answers ready for quote verification.`
               : 'Select a blueprint or answer at least one step to verify.'}
           </span>
@@ -379,7 +403,9 @@ export function GuidedScopingAssistant({
 
         <button
           type="button"
-          disabled={isSubmitting || answeredCount === 0}
+          disabled={
+            isSubmitting || (answeredCount === 0 && !(drafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim())
+          }
           onClick={() => onFinishAndSubmit({ ...drafts })}
           className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#1E293B] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#0D5C63] dark:hover:bg-[#0F766E]"
         >

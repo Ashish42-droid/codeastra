@@ -17,7 +17,7 @@ import {
   type StoredClarifySession,
 } from '../clarify/store';
 
-const MAX_CLARIFY_BODY_BYTES = 128 * 1024;
+const MAX_CLARIFY_BODY_BYTES = 384 * 1024;
 const CLIENT_CLARIFICATION_MARKER = '[Client Clarification]';
 const FOLLOW_UP_MARKER = '[Follow-up Answers]';
 const ORIGINAL_MARKER = '[Original Request]';

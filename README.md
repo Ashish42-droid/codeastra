@@ -20,9 +20,10 @@ Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`
    - Newer messages/documents updating a scalar decision (such as revising `$3000` to `$4500` or moving a launch date) resolve cleanly via `supersededBy` in the **Chronological Override Ledger** without false contradiction penalties.
    - `buildDecoyMaskedText()` creates a UTF-16 index-preserving shadow that masks fenced/inline code blocks, HTML/script tags, JS/TS declarations, prompt-injection `"fake quote ..."` decoys, and chat header timestamps before deterministic rules run, preventing false extractions while keeping highlight character offsets exact.
    - Cross-slot **Feasibility Matrix** checks (`Scope × Budget × Timeline × Content Ownership`) warn early on micro-budget/multi-platform mismatches, aggressive timelines, or missing sign-off caps.
-3. **Guided Decision Option Charts & Shareable `/c/[token]` Client Portal:**
-   - Every one of the 10 mandatory `KeyDecisionId` questions (plus vague style questions) includes a clickable **Option Chart** (3–4 unambiguous scope presets + editable fill-in template) in both the **Client Questions** tab and the shareable `/c/[token]` Client Portal.
-   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control).
+3. **Guided Decision Option Charts, Blueprints, Chatbot & Shareable `/c/[token]` Portal:**
+   - Every one of the 10 mandatory `KeyDecisionId` questions (plus vague style questions) includes a clickable **Option Chart** (3–4 unambiguous scope presets + editable fill-in template) in both **Client Questions** and the shareable `/c/[token]` Client Portal.
+   - After 1st analysis when open decisions remain, a **2-Path Chooser** offers **Option 1 (Direct Scoping)** or **Option 2 (Starter Blueprints + Step-by-Step Chatbot)**, allowing clients/agencies to load 4 curated Starter Blueprints with explicit `v1` scope restrictions (`Marketing Website`, `SaaS MVP`, `E-Commerce`, `Booking Portal`) and walk through open questions with live conflict warnings before submitting to `verifyQuotes()`.
+   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control) supporting both List View and **Step-by-Step Chatbot** mode.
    - Client submissions (with optional Client Name and **Scope Sign-Off** checkbox) append an immutable `[Client Clarification]` revision, re-run `verifyQuotes()`, raise the live 0–10 clarity score, and sync back to the builder via ~4s polling, `window.focus`, or **Check reply**.
 4. **`v1 → v2` Scope Revision Diff & Quote-Grounded Milestone Export:**
    - Each re-analysis computes exact decision transitions (`Missing → Confirmed`, `Confirmed → Conflicting`, `+Δ Clarity Score`) across versions.
@@ -105,13 +106,14 @@ frontend/
   components/       brief-workbench.tsx, request-input-panel.tsx, annotated-request-pane.tsx,
                     results-workspace.tsx, brief-editor-panel.tsx, checklist-panel.tsx,
                     questions-panel.tsx, option-chart-selector.tsx, clarify-portal-client.tsx,
+                    guided-scoping-assistant.tsx, interactive-flowchart-3d.tsx,
                     milestone-export-panel.tsx, analysis-banners.tsx, export-toolbar.tsx, etc.
   lib/              brief-contract.ts (strict sync with backend/schemas/brief.ts), document-import.ts
                     (.pdf/.docx/.txt/.md/.eml + thread parser), option-charts.ts, milestone-export.ts,
-                    follow-up.ts, highlight.ts, history.ts, redact.ts, export.ts, api.ts
+                    scoping-templates.ts, follow-up.ts, highlight.ts, history.ts, redact.ts, export.ts, api.ts
 scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`)
-tests/unit/         11 Vitest files (53 tests covering backend, frontend helpers, phase 1–3, fixtures)
-tests/e2e/          Playwright E2E + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark specs
+tests/unit/         12 Vitest files (57 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
+tests/e2e/          8 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
 docs/               architecture.md, decisions.md, test-log.md
 DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attribution
 ```

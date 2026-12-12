@@ -45,7 +45,7 @@ flowchart TD
 - **`backend/pipeline/option-charts.ts`:** Generates clickable 3–4 option presets + customizable fill-in templates per `KeyDecisionId` and vague-term category, ensuring clients submit clear phrases that pass `verifyQuotes()`.
 - **`backend/pipeline/revision-diff.ts`:** Computes immutable `v1 → v2` deltas (`scoreBefore`, `scoreAfter`, `scoreDelta`, `transitions`, `changedItems`).
 - **`backend/pipeline/orchestrator.ts` & `backend/api/analyze.ts`:** Coordinates all stages cleanly (`guard -> rules -> llm -> verify -> gaps -> brief -> result`) over SSE or JSON, emitting only sanitized numeric telemetry to logs.
-- **`backend/clarify/store.ts` & `backend/api/clarify.ts`:** Manages `/api/clarify`, `/api/clarify/:token`, `/api/clarify/:token/submit`, and `DELETE /api/clarify/:token` with `@upstash/redis` persistence (`CLARIFY_TTL_SECONDS = 604800`) and automatic in-memory fallback.
+- **`backend/clarify/store.ts` & `backend/api/clarify.ts`:** Manages `/api/clarify`, `/api/clarify/:token`, `/api/clarify/:token/submit`, and `DELETE /api/clarify/:token` (`MAX_CLARIFY_BODY_BYTES = 384 KB` to support full 24,000-char / 30-chunk snapshots) with `@upstash/redis` persistence (`CLARIFY_TTL_SECONDS = 604800`) and automatic in-memory fallback.
 - **`backend/rate-limit/index.ts`:** Sliding-window `20 req/min/IP` rate limiter with Upstash Redis + in-memory fallback.
 
 ### Frontend (`frontend/` — Vercel Next.js 16 App Router)
@@ -55,7 +55,9 @@ flowchart TD
 - **`frontend/lib/option-charts.ts` & `components/option-chart-selector.tsx`:** Renders clickable Option Charts & answer templates inside both `questions-panel.tsx` and `clarify-portal-client.tsx`.
 - **`frontend/app/c/[token]/page.tsx` & `components/clarify-portal-client.tsx`:** Token-scoped Client Clarification & Sign-Off portal (confirmed context `<dl>`, prioritized Option Chart questions, optional Client Name + Sign-Off checkbox, WCAG 2.2 AA compliant).
 - **`frontend/lib/milestone-export.ts` & `components/milestone-export-panel.tsx`:** Generates milestone-grouped engineering tasks (`M1`–`M4`) citing exact verified client quotes and source provenance in Markdown, CSV, pre-filled `github.com/<owner>/<repo>/issues/new?...` links, and GitHub REST API JSON.
-- **`frontend/lib/history.ts` & `components/brief-workbench.tsx`:** Persists original requests, follow-up versions, `cachedPreviousSnapshot`, and active `cachedShareSession` in browser `localStorage`, restoring and syncing share sessions cleanly across refreshes (`404`/`410` recovery + double-submit ref locks).
+- **`frontend/lib/scoping-templates.ts` & `components/guided-scoping-assistant.tsx`:** Provides 4 non-binding Starter Blueprints with explicit `v1` scope restrictions (`EXCLUSIONS_DRAFT_KEY`), live conflict evaluation (`evaluateChatbotConflicts()`), and a step-by-step chatbot mounted in both `results-workspace.tsx` and `/c/[token]` (`clarify-portal-client.tsx`). Every selected answer and `v1` exclusion flows verbatim through `runAnalyzePipeline()` + `verifyQuotes()` into Brief `Constraints` without silent assumptions.
+- **`frontend/components/interactive-flowchart-3d.tsx` & `interactive-hero-preview.tsx`:** GPU-accelerated CSS 3D landing showcase (`perspective`, `preserve-3d`, `prefers-reduced-motion` safe) featuring an interactive 5-stage pipeline flowchart and live Stage Inspector.
+- **`frontend/lib/history.ts` & `components/brief-workbench.tsx`:** Persists original requests, follow-up versions, `cachedPreviousSnapshot`, and active `cachedShareSession` in browser `localStorage`, restoring and syncing share sessions cleanly across refreshes (`404`/`410` recovery + double-submit ref locks), while syncing inline Finding summary edits directly into `editableState`.
 
 ## Privacy, TTL & Security Boundaries
 

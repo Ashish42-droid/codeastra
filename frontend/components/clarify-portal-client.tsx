@@ -20,6 +20,7 @@ import { PriorityBadge } from '@/components/status-badge';
 import { describeFetchFailure, getClarifyEndpoint } from '@/lib/api';
 import { KEY_DECISION_LABELS, type ClarifySessionPublic } from '@/lib/brief-contract';
 import { cn } from '@/lib/cn';
+import { EXCLUSIONS_DRAFT_KEY } from '@/lib/scoping-templates';
 
 interface ClarifyPortalClientProps {
   token: string;
@@ -95,6 +96,16 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    const exclusionAnswer = (activeDrafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim();
+    if (exclusionAnswer) {
+      answers.push({
+        questionId: 'custom-v1-exclusions',
+        label: 'v1 Scope Exclusions',
+        question: 'What is explicitly out of scope or restricted in v1?',
+        answer: exclusionAnswer,
+      });
+    }
 
     if (answers.length === 0 && !signOffChecked) {
       setSubmitError('Please answer at least one open question or check sign-off confirmation.');
@@ -192,6 +203,77 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
     (q) => (drafts[q.id] ?? '').trim().length > 0,
   ).length;
   const barPct = Math.round((session.clarity.confirmed / session.clarity.total) * 100);
+
+  const signOffFields = (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="portal-client-name"
+            className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
+          >
+            Your name (optional)
+          </label>
+          <input
+            id="portal-client-name"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g., Jordan Lee"
+            className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="portal-signoff-note"
+            className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
+          >
+            Sign-off note (optional)
+          </label>
+          <input
+            id="portal-signoff-note"
+            type="text"
+            value={signOffNote}
+            onChange={(e) => setSignOffNote(e.target.value)}
+            placeholder="e.g., Approved for Phase 1 sprint kickoff"
+            className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#F8FAFC]"
+          />
+        </div>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#0F172A] dark:text-[#CBD5E1]">
+        <input
+          type="checkbox"
+          checked={signOffChecked}
+          onChange={(e) => setSignOffChecked(e.target.checked)}
+          className="mt-1 h-4 w-4 rounded border-slate-400 accent-[#0F172A] dark:accent-[#2DD4BF]"
+        />
+        <span>
+          <strong>Scope Sign-Off:</strong> I confirm these statements and answers reflect our
+          project requirements.
+        </span>
+      </label>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#F1C4C7] bg-[#FDF0F1] px-4 py-2.5 text-xs font-medium text-[#9B232B] dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200"
+        >
+          {submitError}
+        </div>
+      )}
+
+      {submitMessage && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#B7DFCE] bg-[#E7F5EF] px-4 py-2.5 text-xs font-semibold text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+        >
+          {submitMessage}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
@@ -375,6 +457,11 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
                 confirmedSoFarCount={session.clarity.confirmed}
                 totalDecisions={session.clarity.total}
                 submitLabel="Submit Confirmed Answers"
+                footerExtra={
+                  <div className="rounded-xl border border-[#E2E5EB] bg-white p-4 dark:border-[#1F2937] dark:bg-[#11161F]">
+                    {signOffFields}
+                  </div>
+                }
               />
             </div>
           ) : (
@@ -443,99 +530,36 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
           )}
         </section>
 
-        <section
-          aria-label="Client sign-off and submission"
-          className="rounded-2xl border border-[#E2E5EB] bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#11161F]"
-        >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="portal-client-name"
-                className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200"
+        {(session.openQuestions.length === 0 || portalMode === 'list') && (
+          <section
+            aria-label="Client sign-off and submission"
+            className="rounded-2xl border border-[#E2E5EB] bg-white p-6 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F]"
+          >
+            {signOffFields}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
+                {pendingCount > 0
+                  ? `${pendingCount} question${pendingCount === 1 ? '' : 's'} ready to verify & merge.`
+                  : 'Select options or enter answers above to update brief readiness.'}
+              </p>
+              <button
+                type="submit"
+                disabled={submitting || (pendingCount === 0 && !signOffChecked)}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]',
+                )}
               >
-                Your name (optional)
-              </label>
-              <input
-                id="portal-client-name"
-                type="text"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                placeholder="e.g., Jordan Lee"
-                className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                {submitting ? 'Verifying & Updating...' : 'Submit Confirmed Answers'}
+              </button>
             </div>
-
-            <div>
-              <label
-                htmlFor="portal-signoff-note"
-                className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200"
-              >
-                Sign-off note (optional)
-              </label>
-              <input
-                id="portal-signoff-note"
-                type="text"
-                value={signOffNote}
-                onChange={(e) => setSignOffNote(e.target.value)}
-                placeholder="e.g., Approved for Phase 1 sprint kickoff"
-                className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-          </div>
-
-          <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-[#0F172A] dark:text-slate-200">
-            <input
-              type="checkbox"
-              checked={signOffChecked}
-              onChange={(e) => setSignOffChecked(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-slate-400 accent-[#0F172A]"
-            />
-            <span>
-              <strong>Scope Sign-Off:</strong> I confirm these statements and answers reflect our
-              project requirements.
-            </span>
-          </label>
-
-          {submitError && (
-            <div
-              role="alert"
-              className="mt-3 rounded-xl border border-[#F1C4C7] bg-[#FDF0F1] px-4 py-2.5 text-xs font-medium text-[#9B232B] dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200"
-            >
-              {submitError}
-            </div>
-          )}
-
-          {submitMessage && (
-            <div
-              role="status"
-              className="mt-3 rounded-xl border border-[#B7DFCE] bg-[#E7F5EF] px-4 py-2.5 text-xs font-semibold text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-            >
-              {submitMessage}
-            </div>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#475569] dark:text-slate-400">
-              {pendingCount > 0
-                ? `${pendingCount} question${pendingCount === 1 ? '' : 's'} ready to verify & merge.`
-                : 'Select options or enter answers above to update brief readiness.'}
-            </p>
-            <button
-              type="submit"
-              disabled={submitting || (pendingCount === 0 && !signOffChecked)}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]',
-              )}
-            >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden="true" />
-              )}
-              {submitting ? 'Verifying & Updating...' : 'Submit Confirmed Answers'}
-            </button>
-          </div>
-        </section>
+          </section>
+        )}
       </form>
     </div>
   );

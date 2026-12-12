@@ -4,6 +4,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import {
   Bot,
   FileCheck2,
+  GitBranch,
   ListChecks,
   MessageSquareMore,
   PencilLine,
@@ -219,6 +220,25 @@ export function ResultsWorkspace({
                   >
                     <PencilLine className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" />
                     Edit Questions &amp; Brief
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowGuidedChatbot(false);
+                      onActiveTabChange('brief');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
+                  >
+                    <FileCheck2 className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" />
+                    Review Draft Brief
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowMilestones(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
+                  >
+                    <GitBranch className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" />
+                    View Milestones
                   </button>
                   {onCreateShareLink && !shareSession && (
                     <button

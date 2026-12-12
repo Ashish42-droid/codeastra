@@ -352,11 +352,11 @@
         <div class="cover-body">
           <div class="grid-3">
             <div class="box" style="text-align: center">
-              <div class="kpi-num">53 / 53</div>
+              <div class="kpi-num">57 / 57</div>
               <div class="kpi-lbl">Vitest Unit, API &amp; Benchmark Tests Passed</div>
             </div>
             <div class="box" style="text-align: center">
-              <div class="kpi-num">7 / 7</div>
+              <div class="kpi-num">8 / 8</div>
               <div class="kpi-lbl">Playwright E2E + Axe WCAG 2.2 AA Specs Passed</div>
             </div>
             <div class="box" style="text-align: center">
@@ -442,7 +442,7 @@
 
       <div class="cover-foot">
         <div>
-          <strong>*Deployment Note at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, HTTP 200) are running the Round 2 build prior to final <code>git push</code> on <code>main</code>. All Round 3 API routes, CORS <code>DELETE</code> preflight, and dual-server builds are verified locally via <code>pnpm build</code> + Playwright E2E, pending push-triggered redeploy &amp; Upstash Redis env activation on Railway.
+          <strong>*Production Status at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, <code>mode: &quot;ai-configured&quot;</code>, <code>/api/clarify</code> live) are serving Round 3 on <code>main</code> (with final Phase A&ndash;D polish pushed concurrently); <code>ratelimit: &quot;memory&quot;</code> remains active until optional <code>UPSTASH_REDIS_REST_URL</code>/<code>TOKEN</code> env vars are set on Railway.
         </div>
       </div>
     </div>
@@ -498,9 +498,9 @@
           <td><code>api-analyze.test.ts</code>, E2E #5 &amp; #6</td>
         </tr>
         <tr>
-          <td><strong>Guided Decision Option Charts</strong></td>
-          <td><code>option-charts.ts</code> attaches 3&ndash;4 concrete clickable presets + editable fill-in templates to all 10 <code>KeyDecisionId</code> questions and vague style items in both the builder Questions tab and the client portal&mdash;preserving 100% verbatim quote verification.</td>
-          <td><code>phase3.test.ts</code> (lexicon clean), E2E #6</td>
+          <td><strong>Option Charts, Blueprints &amp; Guided Chatbot</strong></td>
+          <td><code>option-charts.ts</code> &amp; <code>scoping-templates.ts</code> power clickable Option Charts, 4 Starter Blueprints with explicit <code>v1</code> exclusions (<code>Constraints</code>), and a Step-by-Step Chatbot with live conflict hints inside both the workspace &amp; <code>/c/[token]</code> portal.</td>
+          <td><code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, E2E #6 &amp; #8</td>
         </tr>
         <tr>
           <td><strong><code>/c/[token]</code> Client Portal &amp; Sign-Off</strong></td>
@@ -513,9 +513,9 @@
           <td><code>phase3.test.ts</code>, E2E #6 CSV &amp; deep links</td>
         </tr>
         <tr>
-          <td><strong>Reliability, Persistence &amp; Accessibility</strong></td>
-          <td><code>localStorage</code> persistence restores active share tokens and auto-syncs on reload; graceful <code>404</code>/<code>410</code> expired-link cleanup; ref-locked double-submit prevention; empty/corrupt/scanned-PDF/over-limit error recovery; A4 print stylesheet; light &amp; dark WCAG 2.2 AA themes.</td>
-          <td>E2E #1&ndash;#7, <code>0</code> serious/critical Axe issues</td>
+          <td><strong>Reliability, Accessibility &amp; 3D Craft</strong></td>
+          <td><code>localStorage</code> share-session restore, <code>404</code>/<code>410</code> cleanup, double-submit ref locks, GPU CSS 3D Flowchart inspector (<code>interactive-flowchart-3d.tsx</code>), A4 print sheet, and Editorial Light &amp; Carbon Studio Dark WCAG 2.2 AA themes.</td>
+          <td>E2E #1&ndash;#8, <code>0</code> serious/critical Axe issues</td>
         </tr>
       </tbody>
     </table>
@@ -658,13 +658,13 @@
         </tr>
         <tr>
           <td><strong>Vitest Unit, API &amp; Benchmark Suite</strong></td>
-          <td><span class="st st-c">53 / 53 passed</span></td>
-          <td>11 files (<code>365ms</code>): multi-turn offsets &amp; overrides, emoji+decoy invariance, 5 feasibility rules, 10 Option Charts, Redis/memory clarify CRUD/submit/revoke, Milestone MD/CSV/URL/JSON, <code>24k</code>/<code>96 KB</code> guards, HTTP <code>429</code>, CORS <code>DELETE</code>.</td>
+          <td><span class="st st-c">57 / 57 passed</span></td>
+          <td>12 files (<code>396ms</code>): multi-turn offsets &amp; overrides, emoji+decoy invariance, 5 feasibility rules, 10 Option Charts, Starter Blueprint exclusions, Redis/memory clarify CRUD/submit/revoke (incl. 24K multi-doc snapshot), Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>.</td>
         </tr>
         <tr>
           <td><strong>Playwright E2E + Axe WCAG 2.2 AA</strong></td>
-          <td><span class="st st-c">7 / 7 passed</span></td>
-          <td><code>11.6s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 print preview, <code>/c/[token]</code> portal (desktop/mobile/dark Axe = 0 serious/critical), reload persistence, CSV download, revoke <code>404</code>, double-submit lock, corrupt/empty/unsupported files.</td>
+          <td><span class="st st-c">8 / 8 passed</span></td>
+          <td><code>12.9s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 print preview, 3D Flowchart inspector, Option 2 Blueprints + Step-by-Step Chatbot, <code>/c/[token]</code> portal (desktop/mobile/dark Axe = 0 serious/critical), reload sync, CSV download, revoke <code>404</code>, double-submit lock.</td>
         </tr>
         <tr>
           <td><strong>Adversarial Fixture Shift (<code>ten-fixtures.test.ts</code>)</strong></td>
@@ -688,7 +688,7 @@
             <strong>Zero-PAT GitHub Exports:</strong> Engineering Milestone export intentionally omits stored OAuth tokens/PATs, outputting auth-free Markdown, CSV, pre-filled <code>issues/new</code> URLs, and REST JSON payloads instead.
           </li>
           <li>
-            <strong>Live Redeploy Activation:</strong> Upstash Redis durability on Railway requires setting <code>UPSTASH_REDIS_REST_URL</code> + <code>TOKEN</code> and pushing final commits for live Vercel/Railway builds.
+            <strong>Optional Upstash Redis Env Activation:</strong> In-memory clarify &amp; rate-limit stores run cleanly on Railway today (<code>ratelimit: &quot;memory&quot;</code>); persisting share tokens across multi-restart Railway deploys requires adding optional <code>UPSTASH_REDIS_REST_URL</code> + <code>TOKEN</code> env vars.
           </li>
         </ul>
       </div>
@@ -748,7 +748,7 @@
         <tr>
           <td><strong>Ayush Srivastava</strong></td>
           <td>QA Suites, Axe Audits &amp; Documentation</td>
-          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>53/53</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>7/7</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
+          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, <code>57/57</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>8/8</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
           <td><strong>15%</strong></td>
         </tr>
       </tbody>
@@ -779,7 +779,7 @@
     <div class="box-tint" style="margin-top: 6pt">
       <h4>Integrity Attestation</h4>
       <p style="margin: 0">
-        All test counts (<code>53/53</code> Vitest, <code>7/7</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
+        All test counts (<code>57/57</code> Vitest, <code>8/8</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
       </p>
     </div>
   </body>
