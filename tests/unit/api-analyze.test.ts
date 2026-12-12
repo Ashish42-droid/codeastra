@@ -133,8 +133,8 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
       JSON.stringify({}),
       JSON.stringify({ text: 42 }),
       JSON.stringify({ text: '   \n\t  ' }),
-      JSON.stringify({ text: 'x'.repeat(6001) }),
-      JSON.stringify({ text: 'x'.repeat(25_000) }),
+      JSON.stringify({ text: 'x'.repeat(24_001) }),
+      JSON.stringify({ text: 'x'.repeat(100_000) }),
     ];
 
     for (const [idx, payload] of badInputs.entries()) {
@@ -211,5 +211,58 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
         server.close((err) => (err ? reject(err) : resolve())),
       );
     }
+  });
+
+  it('POST /api/analyze accepts multi-chunk provenance and computes v1->v2 revisionDiff', async () => {
+    const firstRes = await postAnalyze(
+      makeAnalyzeRequest(
+        JSON.stringify({
+          text: '',
+          chunks: [
+            {
+              id: 'c1',
+              sourceName: 'rfp.pdf',
+              sourceType: 'pdf',
+              pageOrSection: 'Page 1',
+              order: 0,
+              text: 'Build a 5 pages website.',
+            },
+          ],
+        }),
+        { ip: '198.51.100.88' },
+      ),
+    );
+    expect(firstRes.status).toBe(200);
+    const v1 = (await firstRes.json()) as {
+      clarity: { confirmed: number; total: 10; label: string; decisions: unknown[] };
+      questions: unknown[];
+      feasibilityWarnings: unknown[];
+    };
+    expect(v1.clarity.confirmed).toBe(1);
+
+    const secondRes = await postAnalyze(
+      makeAnalyzeRequest(
+        JSON.stringify({
+          text: '[Original Request]\nBuild a 5 pages website.\n\n[Follow-up Answers]\n- Budget & Constraints: $4500 fixed budget',
+          previousSnapshot: {
+            version: 1,
+            clarity: v1.clarity,
+            feasibilityCount: v1.feasibilityWarnings.length,
+            questionCount: v1.questions.length,
+          },
+        }),
+        { ip: '198.51.100.88' },
+      ),
+    );
+    expect(secondRes.status).toBe(200);
+    const v2 = await secondRes.json();
+    expect(AnalyzeResponseSchema.safeParse(v2).success).toBe(true);
+    expect(v2.revisionDiff).toMatchObject({
+      fromVersion: 1,
+      toVersion: 2,
+      previousConfirmed: 1,
+      nextConfirmed: 2,
+      clarityDelta: 1,
+    });
   });
 });

@@ -1,9 +1,15 @@
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import { POST as handleAnalyze } from './api/analyze';
+import {
+  DELETE_CLARIFY,
+  GET_CLARIFY,
+  POST_CREATE_CLARIFY,
+  POST_SUBMIT_CLARIFY,
+} from './api/clarify';
 import { GET as handleHealth } from './api/health';
 
-const MAX_INCOMING_BYTES = 32 * 1024;
+const MAX_INCOMING_BYTES = 128 * 1024;
 
 function normalizeOrigin(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, '');
@@ -48,7 +54,7 @@ function isOriginAllowed(origin: string, allowed: string[]): boolean {
 export function buildCorsHeaders(requestOrigin: string | undefined): Record<string, string> {
   const allowed = parseAllowedOrigins();
   const base: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Accept',
     'Access-Control-Expose-Headers': 'X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After',
     'Access-Control-Max-Age': '86400',
@@ -136,6 +142,30 @@ async function sendWebResponse(
   nodeStream.pipe(res);
 }
 
+async function readRequestOrRespondError(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  corsHeaders: Record<string, string>,
+): Promise<Buffer | null> {
+  try {
+    return await readRawBody(req);
+  } catch (err) {
+    const isTooLarge = err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE';
+    res.writeHead(400, {
+      ...corsHeaders,
+      'Content-Type': 'application/json; charset=utf-8',
+    });
+    res.end(
+      JSON.stringify({
+        error: isTooLarge
+          ? 'Request payload exceeds maximum allowed size.'
+          : 'Unable to read request body.',
+      }),
+    );
+    return null;
+  }
+}
+
 export function createBackendServer(): http.Server {
   return http.createServer(async (req, res) => {
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
@@ -168,22 +198,8 @@ export function createBackendServer(): http.Server {
           return;
         }
 
-        let rawBody: Buffer;
-        try {
-          rawBody = await readRawBody(req);
-        } catch (err) {
-          const isTooLarge = err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE';
-          res.writeHead(400, {
-            ...corsHeaders,
-            'Content-Type': 'application/json; charset=utf-8',
-          });
-          res.end(
-            JSON.stringify({
-              error: isTooLarge
-                ? 'Request payload exceeds maximum allowed size.'
-                : 'Unable to read request body.',
-            }),
-          );
+        const rawBody = await readRequestOrRespondError(req, res, corsHeaders);
+        if (!rawBody) {
           return;
         }
 
@@ -195,6 +211,74 @@ export function createBackendServer(): http.Server {
 
         const analyzeRes = await handleAnalyze(webReq);
         await sendWebResponse(res, analyzeRes, corsHeaders);
+        return;
+      }
+
+      if (url.pathname === '/api/clarify') {
+        if (method !== 'POST') {
+          res.writeHead(405, {
+            ...corsHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(JSON.stringify({ error: 'Method Not Allowed. Use POST /api/clarify.' }));
+          return;
+        }
+        const rawBody = await readRequestOrRespondError(req, res, corsHeaders);
+        if (!rawBody) {
+          return;
+        }
+        const webReq = new Request(url.toString(), {
+          method: 'POST',
+          headers: toHeaderInit(req),
+          body: new Uint8Array(rawBody),
+        });
+        const clarifyRes = await POST_CREATE_CLARIFY(webReq);
+        await sendWebResponse(res, clarifyRes, corsHeaders);
+        return;
+      }
+
+      const clarifySubmitMatch = /^\/api\/clarify\/([A-Za-z0-9_-]+)\/submit$/.exec(url.pathname);
+      if (clarifySubmitMatch) {
+        if (method !== 'POST') {
+          res.writeHead(405, {
+            ...corsHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(JSON.stringify({ error: 'Method Not Allowed.' }));
+          return;
+        }
+        const rawBody = await readRequestOrRespondError(req, res, corsHeaders);
+        if (!rawBody) {
+          return;
+        }
+        const webReq = new Request(url.toString(), {
+          method: 'POST',
+          headers: toHeaderInit(req),
+          body: new Uint8Array(rawBody),
+        });
+        const submitRes = await POST_SUBMIT_CLARIFY(clarifySubmitMatch[1]!, webReq);
+        await sendWebResponse(res, submitRes, corsHeaders);
+        return;
+      }
+
+      const clarifyTokenMatch = /^\/api\/clarify\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+      if (clarifyTokenMatch) {
+        const token = clarifyTokenMatch[1]!;
+        if (method === 'GET') {
+          const getRes = await GET_CLARIFY(token);
+          await sendWebResponse(res, getRes, corsHeaders);
+          return;
+        }
+        if (method === 'DELETE') {
+          const delRes = await DELETE_CLARIFY(token);
+          await sendWebResponse(res, delRes, corsHeaders);
+          return;
+        }
+        res.writeHead(405, {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8',
+        });
+        res.end(JSON.stringify({ error: 'Method Not Allowed.' }));
         return;
       }
 

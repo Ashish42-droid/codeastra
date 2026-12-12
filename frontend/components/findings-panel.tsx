@@ -96,8 +96,8 @@ export function FindingsPanel({
 
   return (
     <div ref={listRef} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] px-3.5 py-2.5 text-xs text-[#526077] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
-        <span className="inline-flex items-center gap-1.5 font-medium text-[#17243A] dark:text-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3.5 py-2.5 text-xs text-[#475569] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A] dark:text-slate-100">
           <ShieldCheck className="h-4 w-4 text-[#16865D]" aria-hidden="true" />
           Evidence check: {counts.Confirmed} confirmed, {vagueTerms.length} vague span
           {vagueTerms.length === 1 ? '' : 's'}, {downgradeCount} unverified claim
@@ -119,10 +119,10 @@ export function FindingsPanel({
               onClick={() => onFilterChange(option)}
               aria-pressed={active}
               className={cn(
-                'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8]',
+                'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63]',
                 active
-                  ? 'border-[#101D35] bg-[#101D35] text-white dark:border-indigo-500 dark:bg-indigo-700'
-                  : 'border-[#E5EAF1] bg-white text-[#17243A] hover:border-[#4778E8]/50 hover:bg-[#F7F9FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+                  ? 'border-[#0F172A] bg-[#0F172A] text-white dark:border-[#0D5C63] dark:bg-[#0D5C63]'
+                  : 'border-[#E2E5EB] bg-white text-[#0F172A] hover:border-[#0D5C63]/50 hover:bg-[#FAF9F5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
               )}
             >
               {option} ({counts[option]})
@@ -138,7 +138,7 @@ export function FindingsPanel({
             return (
               <div
                 key={groupLabel}
-                className="rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] px-4 py-3 text-sm text-[#526077] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-4 py-3 text-sm text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 No {groupLabel.toLowerCase()} findings in this request.
               </div>
@@ -147,7 +147,7 @@ export function FindingsPanel({
 
           return (
             <section key={groupLabel} aria-label={`${groupLabel} findings`} className="space-y-2.5">
-              <h3 className="text-xs font-bold tracking-wider text-[#526077] uppercase dark:text-slate-300">
+              <h3 className="text-xs font-bold tracking-wider text-[#475569] uppercase dark:text-slate-300">
                 {groupLabel} ({groupItems.length})
               </h3>
 
@@ -175,24 +175,49 @@ export function FindingsPanel({
                       className={cn(
                         'rounded-xl border bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs dark:bg-slate-900',
                         isSelected
-                          ? 'border-[#4778E8] ring-2 ring-[#4778E8]/25 dark:border-indigo-400 dark:ring-indigo-400/30'
-                          : 'border-[#E5EAF1] hover:border-[#CFD8E6] dark:border-slate-800 dark:hover:border-slate-700',
+                          ? 'border-[#0D5C63] ring-2 ring-[#0D5C63]/25 dark:border-[#0D5C63] dark:ring-[#2DD4BF]/30'
+                          : 'border-[#E2E5EB] hover:border-[#CFD8E6] dark:border-slate-800 dark:hover:border-slate-700',
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge label={item.label} />
-                          <span className="rounded-md bg-[#F7F9FC] px-2 py-0.5 text-xs font-medium text-[#526077] capitalize dark:bg-slate-800 dark:text-slate-300">
+                          <span className="rounded-md bg-[#FAF9F5] px-2 py-0.5 text-xs font-medium text-[#475569] capitalize dark:bg-slate-800 dark:text-slate-300">
                             {item.category}
                           </span>
                           {item.occurrenceCount && item.occurrenceCount > 1 && (
-                            <span className="rounded-md border border-[#E5EAF1] bg-[#F7F9FC] px-2 py-0.5 text-xs font-semibold text-[#17243A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="rounded-md border border-[#E2E5EB] bg-[#FAF9F5] px-2 py-0.5 text-xs font-semibold text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                               Repeated {item.occurrenceCount}&times;
+                            </span>
+                          )}
+                          {item.supersededBy && (
+                            <span className="rounded-md border border-[#F2D59B] bg-[#FEF7E7] px-2 py-0.5 text-xs font-semibold text-[#85580A] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                              Superseded
+                            </span>
+                          )}
+                          {item.supersedes && item.supersedes.length > 0 && (
+                            <span className="rounded-md border border-[#B7DFCE] bg-[#E7F5EF] px-2 py-0.5 text-xs font-semibold text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                              Latest update
+                            </span>
+                          )}
+                          {(item.sourceName || item.speaker || item.pageOrSection) && (
+                            <span className="rounded-md border border-[#E2E5EB] bg-[#FAF9F5] px-2 py-0.5 text-xs font-medium text-[#0D5C63] dark:border-slate-700 dark:bg-slate-800 dark:text-[#5EEAD4]">
+                              {[
+                                item.sourceName,
+                                item.pageOrSection,
+                                item.speaker
+                                  ? item.timestamp
+                                    ? `${item.speaker} · ${item.timestamp}`
+                                    : item.speaker
+                                  : item.timestamp,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-[#526077] dark:text-slate-400">
+                          <span className="text-xs font-medium text-[#475569] dark:text-slate-400">
                             {SOURCE_LABELS[item.source]}
                           </span>
                           {!isEditing && (
@@ -203,7 +228,7 @@ export function FindingsPanel({
                                 setDraftSummary(item.summary);
                               }}
                               aria-label={`Edit finding "${buildRequirementTitle(item)}"`}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF1] bg-white px-2 py-0.5 text-xs font-semibold text-[#17243A] hover:border-[#4778E8]/50 hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#E2E5EB] bg-white px-2 py-0.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D5C63]/50 hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-[#0D5C63] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             >
                               <Pencil className="h-3 w-3" aria-hidden="true" />
                               Edit
@@ -212,7 +237,7 @@ export function FindingsPanel({
                         </div>
                       </div>
 
-                      <h4 className="mt-2.5 text-sm font-bold text-[#101D35] dark:text-white">
+                      <h4 className="mt-2.5 text-sm font-bold text-[#0F172A] dark:text-white">
                         {buildRequirementTitle(item)}
                       </h4>
 
@@ -226,7 +251,7 @@ export function FindingsPanel({
                             rows={2}
                             value={draftSummary}
                             onChange={(e) => setDraftSummary(e.target.value)}
-                            className="w-full rounded-lg border border-[#4778E8] bg-white px-3 py-1.5 text-sm text-[#17243A] focus-visible:outline-none dark:bg-slate-950 dark:text-slate-100"
+                            className="w-full rounded-lg border border-[#0D5C63] bg-white px-3 py-1.5 text-sm text-[#0F172A] focus-visible:outline-none dark:bg-slate-950 dark:text-slate-100"
                           />
                           <div className="flex items-center gap-2">
                             <button
@@ -238,7 +263,7 @@ export function FindingsPanel({
                                 }
                                 setEditingId(null);
                               }}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#101D35] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#182B49] dark:bg-indigo-700"
+                              className="inline-flex items-center gap-1 rounded-md bg-[#0F172A] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0F172A] dark:bg-[#0D5C63]"
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
                               Save
@@ -246,7 +271,7 @@ export function FindingsPanel({
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF1] bg-white px-2.5 py-1 text-xs font-medium text-[#526077] hover:bg-[#F7F9FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#E2E5EB] bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-[#FAF9F5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               Cancel
@@ -254,7 +279,7 @@ export function FindingsPanel({
                           </div>
                         </div>
                       ) : (
-                        <p className="mt-1 text-sm text-[#526077] dark:text-slate-300">
+                        <p className="mt-1 text-sm text-[#475569] dark:text-slate-300">
                           {item.summary}
                         </p>
                       )}
@@ -264,11 +289,11 @@ export function FindingsPanel({
                           <button
                             type="button"
                             onClick={() => onSelectFinding(item.id)}
-                            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E5EAF1] bg-[#F7F9FC] px-2.5 py-1 text-left text-xs font-medium text-[#17243A] transition-colors hover:border-[#4778E8]/50 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E2E5EB] bg-[#FAF9F5] px-2.5 py-1 text-left text-xs font-medium text-[#0F172A] transition-colors hover:border-[#0D5C63]/50 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                           >
                             <span className="truncate">Quote: &ldquo;{item.quote}&rdquo;</span>
                             <ArrowUpRight
-                              className="h-3.5 w-3.5 shrink-0 text-[#4778E8] dark:text-indigo-300"
+                              className="h-3.5 w-3.5 shrink-0 text-[#0D5C63] dark:text-[#5EEAD4]"
                               aria-hidden="true"
                             />
                             <span className="sr-only">Locate quote in original request</span>
@@ -277,15 +302,15 @@ export function FindingsPanel({
                       )}
 
                       {item.why_vague && (
-                        <p className="mt-2 text-xs leading-relaxed text-[#526077] dark:text-slate-300">
-                          <strong className="text-[#17243A] dark:text-slate-100">Why vague:</strong>{' '}
+                        <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-300">
+                          <strong className="text-[#0F172A] dark:text-slate-100">Why vague:</strong>{' '}
                           {item.why_vague}
                         </p>
                       )}
 
                       {item.what_to_ask && (
-                        <p className="mt-1 text-xs leading-relaxed text-[#526077] dark:text-slate-300">
-                          <strong className="text-[#17243A] dark:text-slate-100">
+                        <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-slate-300">
+                          <strong className="text-[#0F172A] dark:text-slate-100">
                             Ask client:
                           </strong>{' '}
                           {item.what_to_ask}

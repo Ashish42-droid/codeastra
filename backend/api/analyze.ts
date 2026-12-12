@@ -3,7 +3,7 @@ import { runAnalyzePipeline, type AnalyzeStageEvent } from '../pipeline/orchestr
 import { checkRateLimit, getClientIp } from '../rate-limit';
 import { AnalyzeRequestSchema } from '../schemas/brief';
 
-const MAX_BODY_BYTES = 24 * 1024;
+const MAX_BODY_BYTES = 96 * 1024;
 
 function baseSecurityHeaders(): Record<string, string> {
   return {
@@ -64,17 +64,18 @@ export async function POST(request: Request) {
     return errorJson('Request body must be JSON with a string "text" field.', 400, rateHeaders);
   }
 
-  const guarded = guardInput(parsedRequest.data.text);
-  if (!guarded.ok) {
-    return errorJson(guarded.error, 400, rateHeaders);
-  }
-
   const wantsStream = request.headers.get('accept')?.includes('text/event-stream') ?? false;
-  const rulesOnlyOption = parsedRequest.data.rulesOnly ? { rulesOnly: true } : {};
+  const pipelineOptions = {
+    ...(parsedRequest.data.rulesOnly ? { rulesOnly: true } : {}),
+    ...(parsedRequest.data.chunks ? { chunks: parsedRequest.data.chunks } : {}),
+    ...(parsedRequest.data.previousSnapshot
+      ? { previousSnapshot: parsedRequest.data.previousSnapshot }
+      : {}),
+  };
 
   if (!wantsStream) {
     try {
-      const outcome = await runAnalyzePipeline(parsedRequest.data.text, rulesOnlyOption);
+      const outcome = await runAnalyzePipeline(parsedRequest.data.text, pipelineOptions);
       if (!outcome.ok) {
         return errorJson(outcome.error, 400, rateHeaders);
       }
@@ -90,6 +91,14 @@ export async function POST(request: Request) {
     }
   }
 
+  // Run fast preflight guard before opening SSE stream when raw text is sent directly without chunks
+  if (!parsedRequest.data.chunks?.length) {
+    const guarded = guardInput(parsedRequest.data.text);
+    if (!guarded.ok) {
+      return errorJson(guarded.error, 400, rateHeaders);
+    }
+  }
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -99,7 +108,7 @@ export async function POST(request: Request) {
 
       try {
         const outcome = await runAnalyzePipeline(parsedRequest.data.text, {
-          ...rulesOnlyOption,
+          ...pipelineOptions,
           onStage: (event) => send(event),
         });
         if (!outcome.ok) {

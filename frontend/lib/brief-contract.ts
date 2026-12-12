@@ -15,6 +15,24 @@ export type KeyDecisionId =
   | 'revision_rounds'
   | 'payment_ownership';
 
+export type SourceType = 'paste' | 'text' | 'pdf' | 'docx' | 'thread' | 'follow_up';
+
+export interface SourceChunkInput {
+  id: string;
+  sourceName: string;
+  sourceType: SourceType;
+  pageOrSection?: string | undefined;
+  speaker?: string | undefined;
+  timestamp?: string | undefined;
+  order: number;
+  text: string;
+}
+
+export interface SourceChunk extends SourceChunkInput {
+  globalStart: number;
+  globalEnd: number;
+}
+
 export interface VerifiedItem {
   id: string;
   category: Category;
@@ -29,6 +47,39 @@ export interface VerifiedItem {
   verifier_note?: string | undefined;
   why_vague?: string | undefined;
   what_to_ask?: string | undefined;
+  sourceId?: string | undefined;
+  sourceName?: string | undefined;
+  pageOrSection?: string | undefined;
+  speaker?: string | undefined;
+  timestamp?: string | undefined;
+  localStart?: number | undefined;
+  localEnd?: number | undefined;
+  supersededBy?: string | undefined;
+  supersedes?: string[] | undefined;
+}
+
+export interface ChronologicalOverride {
+  id: string;
+  decisionKey: KeyDecisionId;
+  previousItemId: string;
+  replacementItemId: string;
+  previousQuote: string;
+  replacementQuote: string;
+  previousSpeaker?: string | undefined;
+  replacementSpeaker?: string | undefined;
+  previousTimestamp?: string | undefined;
+  replacementTimestamp?: string | undefined;
+  reason: string;
+}
+
+export interface FeasibilityWarning {
+  id: string;
+  ruleId: string;
+  severity: 'high' | 'medium';
+  title: string;
+  detail: string;
+  involvedKeys: KeyDecisionId[];
+  quotes: string[];
 }
 
 export interface VagueTermHit {
@@ -75,6 +126,21 @@ export interface BriefDocument {
 
 export type QuestionPriority = 'High' | 'Medium' | 'Low';
 
+export interface OptionPreset {
+  id: string;
+  label: string;
+  hint: string;
+  templateText: string;
+}
+
+export interface OptionChartSpec {
+  chartKey: string;
+  title: string;
+  helperTip: string;
+  customTemplate: string;
+  presets: OptionPreset[];
+}
+
 export interface ClientQuestion {
   id: string;
   priority: QuestionPriority;
@@ -83,6 +149,7 @@ export interface ClientQuestion {
   sourceLabel: 'Unclear' | 'Missing';
   decisionKey?: KeyDecisionId | undefined;
   quote?: string | undefined;
+  optionChart?: OptionChartSpec | undefined;
 }
 
 export interface KeyDecisionStatus {
@@ -99,6 +166,34 @@ export interface ClaritySummary {
   decisions: KeyDecisionStatus[];
 }
 
+export interface DecisionTransition {
+  decisionKey: KeyDecisionId;
+  label: string;
+  fromStatus: 'confirmed' | 'unclear' | 'missing';
+  toStatus: 'confirmed' | 'unclear' | 'missing';
+  reason: string;
+  evidenceQuote?: string | undefined;
+}
+
+export interface ScopeRevisionDiff {
+  fromVersion: number;
+  toVersion: number;
+  previousConfirmed: number;
+  nextConfirmed: number;
+  clarityDelta: number;
+  transitions: DecisionTransition[];
+  newFeasibilityFlags: number;
+  resolvedQuestions: number;
+  contradictionNotes: string[];
+}
+
+export interface PreviousAnalysisSnapshot {
+  version: number;
+  clarity: ClaritySummary;
+  feasibilityCount?: number | undefined;
+  questionCount?: number | undefined;
+}
+
 export interface AnalyzeResponse {
   items: VerifiedItem[];
   vagueTerms: VagueTermHit[];
@@ -108,6 +203,50 @@ export interface AnalyzeResponse {
   mode: 'ai' | 'rules-only';
   warnings: string[];
   downgradeCount: number;
+  chunks: SourceChunk[];
+  overrides: ChronologicalOverride[];
+  feasibilityWarnings: FeasibilityWarning[];
+  revisionDiff?: ScopeRevisionDiff | undefined;
+}
+
+export interface ClarifyAnswerInput {
+  questionId: string;
+  label: string;
+  question: string;
+  answer: string;
+}
+
+export interface ClarifySubmissionRecord {
+  id: string;
+  submittedAt: string;
+  clientName?: string | undefined;
+  answers: ClarifyAnswerInput[];
+  signedOff: boolean;
+  clarityConfirmed: number;
+}
+
+export interface ClarifySignOff {
+  signedBy: string;
+  signedAt: string;
+  note?: string | undefined;
+}
+
+export interface ClarifySessionPublic {
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+  ttlSeconds: number;
+  revoked: boolean;
+  version: number;
+  briefTitle: string;
+  confirmedContext: BriefField[];
+  openQuestions: ClientQuestion[];
+  clarity: ClaritySummary;
+  revisionDiff?: ScopeRevisionDiff | undefined;
+  latestAnalysis?: AnalyzeResponse | undefined;
+  analyzedText?: string | undefined;
+  submissions: ClarifySubmissionRecord[];
+  signOff?: ClarifySignOff | undefined;
 }
 
 export type AnalyzeStageEvent =
@@ -141,7 +280,9 @@ export const KEY_DECISION_LABELS: Record<KeyDecisionId, string> = {
   payment_ownership: 'Payment & Ownership',
 };
 
-export const MAX_INPUT_CHARS = 6000;
+export const MAX_INPUT_CHARS = 24_000;
+export const MAX_SOURCE_CHUNKS = 30;
+export const MAX_IMPORT_FILES = 5;
 
 export type ClientInputGuardResult =
   | {

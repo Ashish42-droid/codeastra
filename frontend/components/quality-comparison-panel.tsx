@@ -23,13 +23,13 @@ export function QualityComparisonPanel({
   return (
     <section
       aria-label="Sample request quality comparison"
-      className="rounded-2xl border border-[#E5EAF1] bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 print:hidden"
+      className="rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 print:hidden"
     >
       <div className="mb-4">
-        <h2 className="text-base font-semibold text-[#17243A] dark:text-slate-100">
+        <h2 className="text-base font-semibold text-[#0F172A] dark:text-slate-100">
           Request Quality Comparison (Deterministic Rules Baseline)
         </h2>
-        <p className="mt-0.5 text-xs text-[#526077] dark:text-slate-300">
+        <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-300">
           See why vague requests keep fields marked &ldquo;To be confirmed&rdquo; while specific
           requests confirm scope cleanly.
         </p>
@@ -44,21 +44,21 @@ export function QualityComparisonPanel({
               <div
                 key={id}
                 data-comparison-card={id}
-                className="flex flex-col justify-between rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] p-4 dark:border-slate-700 dark:bg-slate-800/60"
+                className="flex flex-col justify-between rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 dark:border-slate-700 dark:bg-slate-800/60"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#17243A] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#0F172A] dark:text-slate-100">
                       {label}
                     </h3>
-                    <span className="rounded-full border border-[#E5EAF1] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#101D35] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                    <span className="rounded-full border border-[#E2E5EB] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#0F172A] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                       {confirmed} / {total} confirmed
                     </span>
                   </div>
 
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E5EAF1] dark:bg-slate-700">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E5EB] dark:bg-slate-700">
                     <div
-                      className="h-full rounded-full bg-[#101D35] dark:bg-indigo-500"
+                      className="h-full rounded-full bg-[#0F172A] dark:bg-[#2DD4BF]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -92,7 +92,7 @@ export function QualityComparisonPanel({
                 <button
                   type="button"
                   onClick={() => onLoadExample(text)}
-                  className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2559] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:outline-indigo-400"
+                  className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:outline-[#2DD4BF]"
                 >
                   Load into editor
                 </button>

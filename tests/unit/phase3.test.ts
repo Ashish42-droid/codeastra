@@ -1,0 +1,276 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  DELETE_CLARIFY,
+  GET_CLARIFY,
+  POST_CREATE_CLARIFY,
+  POST_SUBMIT_CLARIFY,
+} from '@/backend/api/clarify';
+import { resetInMemoryClarifyStore } from '@/backend/clarify/store';
+import {
+  KEY_DECISION_OPTION_CHARTS,
+  runDeterministicPipeline,
+  VAGUE_STYLE_OPTION_CHART,
+} from '@/backend/pipeline';
+import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
+import { ClarifySessionPublicSchema, type KeyDecisionId } from '@/backend/schemas/brief';
+import { resetInMemoryRateLimit } from '@/backend/rate-limit';
+import { createBackendServer } from '@/backend/server';
+import {
+  buildGitHubPrefilledIssueUrl,
+  buildQuoteGroundedTasks,
+  formatMilestonesAsCsv,
+  formatMilestonesAsGitHubApiJson,
+  formatMilestonesAsGitHubMarkdown,
+} from '@/frontend/lib/milestone-export';
+
+describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Milestone Export', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    resetInMemoryRateLimit();
+    resetInMemoryClarifyStore();
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.CLARIFY_TTL_SECONDS;
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('provides unambiguous Option Charts for all 10 KeyDecisionId slots that verify as Confirmed', () => {
+    const keys = Object.keys(KEY_DECISION_LABELS) as KeyDecisionId[];
+    expect(keys).toHaveLength(10);
+
+    for (const key of keys) {
+      const chart = KEY_DECISION_OPTION_CHARTS[key];
+      expect(chart).toBeDefined();
+      expect(chart.presets.length).toBeGreaterThanOrEqual(3);
+
+      for (const preset of chart.presets) {
+        const combined = `[Original Request]\nBuild a website.\n\n[Client Clarification]\n- ${KEY_DECISION_LABELS[key]}: ${preset.templateText}`;
+        const run = runDeterministicPipeline(combined);
+        expect(run.ok).toBe(true);
+        if (!run.ok) {
+          continue;
+        }
+        const status = run.response.clarity.decisions.find((d) => d.key === key)?.status;
+        expect(
+          status,
+          `Preset "${preset.id}" (${preset.templateText}) for ${key} should verify as confirmed`,
+        ).toBe('confirmed');
+      }
+    }
+
+    expect(VAGUE_STYLE_OPTION_CHART.presets.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('handles full clarify session lifecycle: create (7d TTL), fetch, multi-round submit with live clarity jump, sign-off, and revoke -> 404', async () => {
+    const baseRun = runDeterministicPipeline('Build a modern website quickly');
+    expect(baseRun.ok).toBe(true);
+    if (!baseRun.ok) {
+      return;
+    }
+
+    process.env.CLARIFY_TTL_SECONDS = '3600';
+    const createReq = new Request('http://localhost/api/clarify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.10' },
+      body: JSON.stringify({
+        originalText: 'Build a modern website quickly',
+        briefTitle: baseRun.response.brief.title,
+        confirmedContext: baseRun.response.brief.fields,
+        openQuestions: baseRun.response.questions,
+        clarity: baseRun.response.clarity,
+        latestAnalysis: baseRun.response,
+        rulesOnly: true,
+      }),
+    });
+
+    const createRes = await POST_CREATE_CLARIFY(createReq);
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    expect(ClarifySessionPublicSchema.safeParse(created).success).toBe(true);
+    expect(created.ttlSeconds).toBe(3600);
+    expect(created.version).toBe(1);
+    expect(created.openQuestions[0]?.optionChart).toBeDefined();
+
+    const token = created.token as string;
+    const getRes = await GET_CLARIFY(token);
+    expect(getRes.status).toBe(200);
+
+    // Round 1 submit via Option Chart presets
+    const submit1Req = new Request(`http://localhost/api/clarify/${token}/submit`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.11' },
+      body: JSON.stringify({
+        clientName: 'Priya Sharma',
+        answers: [
+          {
+            questionId: 'q-1',
+            label: KEY_DECISION_LABELS.scope_pages,
+            question: 'How many pages?',
+            answer: KEY_DECISION_OPTION_CHARTS.scope_pages.presets[1]!.templateText,
+          },
+          {
+            questionId: 'q-2',
+            label: KEY_DECISION_LABELS.deadline,
+            question: 'Target date?',
+            answer: 'Target launch date is 2026-09-15',
+          },
+        ],
+        signOff: false,
+      }),
+    });
+
+    const submit1Res = await POST_SUBMIT_CLARIFY(token, submit1Req);
+    expect(submit1Res.status).toBe(200);
+    const afterRound1 = await submit1Res.json();
+    expect(afterRound1.version).toBe(2);
+    expect(afterRound1.clarity.confirmed).toBe(2);
+    expect(afterRound1.revisionDiff).toMatchObject({
+      fromVersion: 1,
+      toVersion: 2,
+      previousConfirmed: 0,
+      nextConfirmed: 2,
+      clarityDelta: 2,
+    });
+    expect(afterRound1.analyzedText).toContain('[Client Clarification]');
+    expect(afterRound1.analyzedText).toContain('[Original Request]');
+
+    // Round 2 multi-round update + Sign-Off
+    const submit2Req = new Request(`http://localhost/api/clarify/${token}/submit`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.11' },
+      body: JSON.stringify({
+        clientName: 'Priya Sharma',
+        answers: [
+          {
+            questionId: 'q-3',
+            label: KEY_DECISION_LABELS.budget,
+            question: 'Budget?',
+            answer: KEY_DECISION_OPTION_CHARTS.budget.presets[1]!.templateText,
+          },
+        ],
+        signOff: true,
+        signOffNote: 'Approved for sprint 1',
+      }),
+    });
+
+    const submit2Res = await POST_SUBMIT_CLARIFY(token, submit2Req);
+    expect(submit2Res.status).toBe(200);
+    const afterRound2 = await submit2Res.json();
+    expect(afterRound2.version).toBe(3);
+    expect(afterRound2.clarity.confirmed).toBe(3);
+    expect(afterRound2.signOff).toMatchObject({
+      signedBy: 'Priya Sharma',
+      note: 'Approved for sprint 1',
+    });
+
+    // Revoke link immediately -> subsequent GET/POST return 404
+    const delRes = await DELETE_CLARIFY(token);
+    expect(delRes.status).toBe(200);
+    expect((await GET_CLARIFY(token)).status).toBe(404);
+    expect((await POST_SUBMIT_CLARIFY(token, submit2Req)).status).toBe(404);
+  });
+
+  it('serves /api/clarify endpoints over standalone HTTP server with DELETE CORS support', async () => {
+    process.env.FRONTEND_URL = 'https://*.vercel.app';
+    const server = createBackendServer();
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected ephemeral TCP port');
+      }
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      const preflight = await fetch(`${baseUrl}/api/clarify/abc`, {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://briefready.vercel.app' },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get('access-control-allow-methods')).toContain('DELETE');
+
+      const baseRun = runDeterministicPipeline('Build a 5 pages website');
+      expect(baseRun.ok).toBe(true);
+      if (!baseRun.ok) {
+        return;
+      }
+
+      const createRes = await fetch(`${baseUrl}/api/clarify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://briefready.vercel.app' },
+        body: JSON.stringify({
+          originalText: 'Build a 5 pages website',
+          briefTitle: baseRun.response.brief.title,
+          confirmedContext: baseRun.response.brief.fields,
+          openQuestions: baseRun.response.questions,
+          clarity: baseRun.response.clarity,
+          rulesOnly: true,
+        }),
+      });
+      expect(createRes.status).toBe(201);
+      const created = (await createRes.json()) as { token: string };
+
+      const delRes = await fetch(`${baseUrl}/api/clarify/${created.token}`, {
+        method: 'DELETE',
+        headers: { Origin: 'https://briefready.vercel.app' },
+      });
+      expect(delRes.status).toBe(200);
+
+      const goneRes = await fetch(`${baseUrl}/api/clarify/${created.token}`);
+      expect(goneRes.status).toBe(404);
+    } finally {
+      delete process.env.FRONTEND_URL;
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    }
+  });
+
+  it('builds quote-grounded engineering milestones in Markdown, CSV, pre-filled GitHub URL, and API JSON formats', () => {
+    const run = runDeterministicPipeline(
+      'Alice (2026-06-01 09:00): Build a 5 pages Next.js website on Vercel.\nBob (2026-06-01 09:15): Budget is $3500.',
+    );
+    expect(run.ok).toBe(true);
+    if (!run.ok) {
+      return;
+    }
+
+    const tasks = buildQuoteGroundedTasks(run.response);
+    const readyTasks = tasks.filter((t) => t.status === 'ready');
+    const blockedTasks = tasks.filter((t) => t.status === 'blocked');
+
+    expect(readyTasks.length).toBeGreaterThanOrEqual(3);
+    expect(blockedTasks.length).toBeGreaterThan(0);
+
+    for (const task of readyTasks) {
+      expect(task.verifiedQuote).toBeTruthy();
+      expect(task.verifiedQuote).not.toContain('To be confirmed');
+      expect(task.sourceProvenance).toBeTruthy();
+    }
+    expect(readyTasks.some((t) => t.sourceProvenance?.includes('Alice'))).toBe(true);
+    expect(readyTasks.some((t) => t.sourceProvenance?.includes('Bob'))).toBe(true);
+
+    const md = formatMilestonesAsGitHubMarkdown('Client Site', tasks);
+    expect(md).toContain('## M1: Scope & Architecture');
+    expect(md).toContain('Blocked: To be confirmed');
+    expect(md).toContain('5 pages');
+
+    const csv = formatMilestonesAsCsv(tasks);
+    expect(csv.split('\n')[0]).toBe('Title,Milestone,Priority,Labels,Body,Verified_Quote');
+    expect(csv).toContain('$3500');
+
+    const validUrl = buildGitHubPrefilledIssueUrl('Ashish42-droid/codeastra', readyTasks[0]!);
+    expect(validUrl).toContain('https://github.com/Ashish42-droid/codeastra/issues/new?');
+    expect(buildGitHubPrefilledIssueUrl('invalid slug', readyTasks[0]!)).toBeNull();
+
+    const apiJson = JSON.parse(formatMilestonesAsGitHubApiJson('Client Site', tasks)) as {
+      generatedFromConfirmedOnly: boolean;
+      issues: Array<{ verifiedQuote: string }>;
+    };
+    expect(apiJson.generatedFromConfirmedOnly).toBe(true);
+    expect(apiJson.issues.length).toBe(tasks.length);
+  });
+});

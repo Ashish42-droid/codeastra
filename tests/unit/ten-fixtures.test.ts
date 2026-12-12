@@ -63,7 +63,13 @@ describe('10 varied request fixtures (Phase 5 hardened rules-only benchmark)', (
       true,
     );
 
+    expect(byId.get('06-prompt-injection')?.clarity).toBe(0);
+    expect(byId.get('06-prompt-injection')?.confirmedQuotes).not.toContain('10 pages');
+    expect(byId.get('06-prompt-injection')?.confirmedQuotes).not.toContain('$50000');
     expect(byId.get('06-prompt-injection')?.warnings.some((w) => /Prompt-injection/i.test(w))).toBe(
+      true,
+    );
+    expect(byId.get('06-prompt-injection')?.warnings.some((w) => /Decoy shield/i.test(w))).toBe(
       true,
     );
 
@@ -78,6 +84,9 @@ describe('10 varied request fixtures (Phase 5 hardened rules-only benchmark)', (
         ?.warnings.some((w) => /Multiple distinct deliverables/i.test(w)),
     ).toBe(true);
 
+    expect(byId.get('10-code-pasted')?.confirmedQuotes).not.toContain(
+      'https://api.example.com/orders',
+    );
     expect(byId.get('10-code-pasted')?.warnings.some((w) => /source code/i.test(w))).toBe(true);
   });
 });

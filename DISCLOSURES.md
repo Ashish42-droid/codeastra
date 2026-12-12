@@ -12,15 +12,15 @@ Per competition General Rules 5-7 and Submission Integrity guidelines, this file
 - **Lucide React (`1.89.0`)** — ISC License (icons)
 - **fflate (`0.8.4`)**, **unpdf (`3.0.0`)** — MIT License (browser-local `.docx` ZIP/XML and selectable `.pdf` text extraction)
 - **Vercel AI SDK (`ai@7.1.1`)**, **@ai-sdk/anthropic (`4.0.115`)**, **@ai-sdk/openai (`4.0.130`)**, **@ai-sdk/google (`4.0.133`)** — Apache-2.0 License (provider-agnostic structured extraction)
-- **@upstash/ratelimit (`2.2.4`)**, **@upstash/redis (`1.41.1`)** — MIT License (sliding-window rate limiting with in-memory fallback)
+- **@upstash/ratelimit (`2.2.4`)**, **@upstash/redis (`1.41.1`)** — MIT License (sliding-window rate limiting and 7-day `/c/[token]` clarification session persistence with automatic in-memory fallback)
 - **TypeScript (`6.0.3`)**, **ESLint (`9.39.5`)**, **eslint-config-next (`16.5.1`)**, **Prettier (`3.10.2`)** — Apache-2.0 / MIT Licenses (static typing & formatting)
-- **Vitest (`5.1.2`)**, **@vitest/coverage-v8 (`5.1.2`)**, **@playwright/test (`1.65.2`)**, **@axe-core/playwright (`4.14.1`)**, **Husky (`9.1.7`)**, **lint-staged (`17.7.0`)** — MIT / MPL-2.0 Licenses (unit, E2E, accessibility testing & hooks)
+- **Vitest (`5.1.2`)**, **@vitest/coverage-v8 (`5.1.2`)**, **@playwright/test (`1.65.2`)**, **Playwright Chromium (`headless shell 1255`)**, **@axe-core/playwright (`4.14.1`)**, **Husky (`9.1.7`)**, **lint-staged (`17.7.0`)** — MIT / MPL-2.0 Licenses (unit, API/CORS, E2E, WCAG 2.2 AA accessibility testing, PDF export rendering & hooks)
 
 ## 2. Templates & Boilerplate
 
-- No third-party app templates, UI kits, or pre-built brief analyzers were copied. All `package.json`, workspace runners (`scripts/`), TypeScript, ESLint, Vitest, Playwright, CI, `/backend` (`server.ts`, `api/`, `data/lexicon.json`, `llm/`, `pipeline/`, `rate-limit/`, `schemas/`), and `/frontend` (`app/`, `components/`, `lib/`, `styles/`) modules were written specifically for BriefReady inside the official build window.
+- No third-party app templates, UI kits, or pre-built brief analyzers were copied. All `package.json`, workspace runners (`scripts/`), TypeScript, ESLint, Vitest, Playwright, CI, `/backend` (`server.ts`, `api/`, `clarify/`, `data/lexicon.json`, `llm/`, `pipeline/`, `rate-limit/`, `schemas/`), and `/frontend` (`app/`, `components/`, `lib/`, `styles/`) modules were written specifically for BriefReady inside the official build window.
 
 ## 3. AI Tools & Assistance
 
-- Round 1 planning document generation/editing and Phases 1–5 engineering implementation, unit/API/resilience/E2E/accessibility test creation, documentation, and 10-case benchmark logging were assisted by Google Antigravity AI coding assistant under direct human review and verification.
-- Runtime extraction calls the configured provider via `LLM_PROVIDER` (`anthropic`, `openai`, or `google`) with structured schema output and falls back to local deterministic rules when unconfigured or unavailable.
+- Round 1 planning, Round 2 MVP build, and Round 3 engineering implementation (Phases 1–5: multi-doc provenance, index-preserving Decoy Shield, feasibility matrix, `v1 → v2` revision diff, Guided Option Charts, `/c/[token]` portal, quote-grounded milestone exports, automated test expansion, documentation, and Final Submission PDF preparation) were assisted by Google Antigravity AI coding assistant under direct human review, command execution, and verification.
+- Runtime extraction calls the configured provider via `LLM_PROVIDER` (`anthropic`, `openai`, or `google`) with structured schema output and falls back cleanly to local deterministic rules (`mode: "rules-only"`) when unconfigured or unavailable.

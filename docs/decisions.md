@@ -47,3 +47,30 @@ This document explains why BriefReady follows or refines the reference stack cho
   - Replaced `NextResponse.json` in `backend/api/*.ts` with standard Web `Response.json` and added `backend/server.ts` (zero-dependency `node:http` server with CORS via `FRONTEND_URL` and live SSE streaming on `PORT`).
   - Added self-contained `frontend/lib/brief-contract.ts` + `frontend/lib/api.ts` (`NEXT_PUBLIC_API_URL`) + dynamic CSP `connect-src` / optional `BACKEND_URL` rewrite support in `frontend/next.config.ts`.
   - Locked parity between `frontend/lib/brief-contract.ts` / `frontend/lib/examples.ts` and `backend/pipeline` via automated Vitest sync assertions in `tests/unit/client-helpers.test.ts`.
+
+## 9. UTF-16 Index-Preserving Decoy Shield & Timestamp Normalization (Round 3)
+
+- **Context:** In Round 2 `rules-only` mode, explicit figures inside attacker prompt-injection decoys (`fake quote "10 pages approved for $50000"`) or pasted code (`fetch("https://api.example.com/orders")`) still matched regex rules. Naively deleting decoy substrings would shift character indices and break verbatim `start`/`end` highlight spans. Additionally, chat turn header timestamps (`Alice (2026-05-01 10:00):`) could be misread by date regexes as launch deadlines.
+- **Decision:** Implemented `buildDecoyMaskedText()` in `backend/pipeline/decoy-mask.ts` using UTF-16 code units (`text.split('')`) rather than `Array.from(text)` so surrogate-pair emojis before a decoy never shift indices relative to `String.prototype.matchAll`. Decoys, code blocks, XML/HTML tags, and thread header timestamps are replaced with spaces at exact indices strictly in the shadow fed to `runRuleEngine()`.
+- **Trade-off:** Keeps original source text untouched for quote verification and UI provenance highlighting while dropping false positive extractions on `06-prompt-injection` (`2/10 -> 0/10`) and `10-code-pasted`.
+
+## 10. Chronological Override Ledger vs. Contradiction Downgrades (Round 3)
+
+- **Context:** Multi-turn chat/email threads often refine earlier estimates (`Alice [10:00]: Budget $3000` -> `Alice [14:30]: Update budget to $4500`). Treating sequential revisions identically to single-message contradictions unfairly penalized clarity.
+- **Decision:** `resolveChronologicalOverrides()` in `backend/pipeline/source-chunks.ts` distinguishes multi-chunk chronological updates (recording explicit `supersededBy` links in `ChronologicalOverride[]` and letting the newest authoritative turn win) from unresolved single-turn conflicts (which `gap-checker.ts` still downgrades to `Unclear`).
+
+## 11. Guided Decision Option Charts Preserving "No Silent Assumptions" (Round 3)
+
+- **Context:** Real clients frequently leave technical scoping questions unanswered because they do not know what valid choices look like.
+- **Decision:** Attached structured **Option Charts** (3–4 concrete presets + customizable fill-in template per `KeyDecisionId`) via `backend/pipeline/option-charts.ts` and `frontend/components/option-chart-selector.tsx`.
+- **Why invariant-safe:** Selecting a preset fills an explicit editable phrase (`"Target launch timeline: within 4 weeks (fixed milestone)."`), which the client explicitly reviews and submits into the `[Client Clarification]` revision before `verifyQuotes()` confirms it verbatim. BriefReady still never auto-assumes an unsubmitted option.
+
+## 12. Scoped Clarification Store (`@upstash/redis` + Memory Fallback & 4s Polling) (Round 3)
+
+- **Context:** Sharing a client link requires persistent token state and live builder updates without introducing heavy user auth databases or WebSocket infrastructure on stateless hosts.
+- **Decision:** Built `backend/clarify/store.ts` with `@upstash/redis` (`CLARIFY_TTL_SECONDS = 604800`, 7 days default) and automatic process-local `Map` fallback, paired with `DELETE /api/clarify/:token` revocation, ~4s active polling + `window.focus` + manual **Check reply**, and `localStorage` persistence of active share tokens across reloads.
+
+## 13. Zero-PAT Quote-Grounded Engineering Milestone Export (Round 3)
+
+- **Context:** Converting confirmed scope into engineering backlog tasks should never require agencies or judges to grant GitHub Personal Access Tokens or OAuth write scopes during evaluation.
+- **Decision:** Implemented `frontend/lib/milestone-export.ts` emitting four auth-free artifacts (`GitHub Issues Markdown`, `CSV`, pre-filled `github.com/<owner>/<repo>/issues/new?...` deep links, and GitHub REST API JSON), pinning every ready task to its verified client quote & source chunk while marking missing prerequisites `Blocked: To be confirmed`.

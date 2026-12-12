@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BriefReady — Round 3 Final Product Submission</title>
+    <style>
+      :root {
+        --accent: #101d35;
+        --accent-mid: #182b49;
+        --accent-blue: #2856bd;
+        --accent-tint: #eef2f8;
+        --ink: #101d35;
+        --text: #17243a;
+        --muted: #526077;
+        --border: #cbd5e1;
+        --bg: #f7f9fc;
+        --c-fg: #16865d;
+        --c-bg: #e7f5ef;
+        --u-fg: #c58a25;
+        --u-bg: #fef7e7;
+        --m-fg: #d65b62;
+        --m-bg: #fdf0f1;
+      }
+
+      @page {
+        size: A4;
+        margin: 13mm 12mm 13mm 12mm;
+        @top-left {
+          content: 'BriefReady  |  Round 3 Final Product Submission';
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 7.5pt;
+          color: #526077;
+        }
+        @top-right {
+          content: 'Team UnfilteredEngineers';
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 7.5pt;
+          font-weight: 600;
+          color: #101d35;
+        }
+        @bottom-left {
+          content: 'UIET, CSJM University, Kanpur  |  github.com/Ashish42-droid/codeastra';
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 7.5pt;
+          color: #526077;
+        }
+        @bottom-right {
+          content: 'Page ' counter(page) ' of ' counter(pages);
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 7.5pt;
+          font-weight: 600;
+          color: #101d35;
+        }
+      }
+
+      @page :first {
+        margin: 0;
+        @top-left {
+          content: none;
+        }
+        @top-right {
+          content: none;
+        }
+        @bottom-left {
+          content: none;
+        }
+        @bottom-right {
+          content: none;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        font-size: 9.1pt;
+        line-height: 1.36;
+        color: var(--text);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .page-break {
+        page-break-before: always;
+        break-before: page;
+      }
+      h2,
+      h3,
+      .sec-head {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      p {
+        margin: 0 0 4pt 0;
+        orphans: 3;
+        widows: 3;
+      }
+      ul,
+      ol {
+        margin: 0 0 4pt 0;
+        padding-left: 13pt;
+      }
+      li {
+        margin-bottom: 1.8pt;
+      }
+      a {
+        color: var(--accent-blue);
+        text-decoration: none;
+      }
+
+      .cover {
+        width: 210mm;
+        height: 296mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #ffffff;
+      }
+      .cover-top {
+        background: #101d35;
+        color: #ffffff;
+        padding: 18mm 17mm 13mm 17mm;
+      }
+      .cover-kicker {
+        display: inline-block;
+        border: 1px solid #64748b;
+        padding: 3pt 8pt;
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.75px;
+        text-transform: uppercase;
+        margin-bottom: 9pt;
+        color: #e2e8f0;
+      }
+      .cover-h1 {
+        font-size: 34pt;
+        font-weight: 800;
+        margin: 0 0 6pt 0;
+        line-height: 1.05;
+      }
+      .cover-sub {
+        font-size: 11.2pt;
+        color: #e2e8f0;
+        max-width: 170mm;
+        margin: 0 0 11pt 0;
+        line-height: 1.38;
+      }
+      .cover-body {
+        padding: 8mm 17mm;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .cover-foot {
+        border-top: 1px solid var(--border);
+        padding: 7mm 17mm;
+        display: flex;
+        justify-content: space-between;
+        font-size: 8.2pt;
+        color: var(--muted);
+        background: var(--bg);
+      }
+
+      .sec-head {
+        border-bottom: 1.5pt solid var(--accent);
+        padding-bottom: 2.5pt;
+        margin: 7pt 0 4.5pt 0;
+        display: flex;
+        align-items: baseline;
+        gap: 7pt;
+      }
+      .sec-num {
+        color: var(--accent-blue);
+        font-size: 11.5pt;
+        font-weight: 800;
+      }
+      .sec-title {
+        font-size: 11.5pt;
+        font-weight: 800;
+        color: var(--accent);
+        margin: 0;
+      }
+      h3 {
+        font-size: 9.4pt;
+        font-weight: 700;
+        color: var(--accent);
+        margin: 5.5pt 0 2.5pt 0;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7.5pt;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6.5pt;
+      }
+      .box {
+        border: 1px solid var(--border);
+        border-radius: 3pt;
+        padding: 6pt 8pt;
+        background: #ffffff;
+        break-inside: avoid;
+      }
+      .box-tint {
+        border: 1px solid var(--border);
+        border-left: 3pt solid var(--accent-blue);
+        background: var(--bg);
+        padding: 5.5pt 8pt;
+        margin: 4pt 0 5pt 0;
+        break-inside: avoid;
+      }
+      .box h4,
+      .box-tint h4 {
+        margin: 0 0 2.5pt 0;
+        font-size: 8.8pt;
+        color: var(--accent);
+      }
+
+      .st {
+        display: inline-block;
+        font-size: 7.2pt;
+        font-weight: 700;
+        padding: 0.8pt 4.5pt;
+        border-radius: 2pt;
+        border: 0.7pt solid #cbd5e1;
+        border-left-width: 2.5pt;
+      }
+      .st-c {
+        border-left-color: var(--c-fg);
+        color: #0e5e41;
+        background: var(--c-bg);
+      }
+      .st-u {
+        border-left-color: var(--u-fg);
+        color: #85580a;
+        background: var(--u-bg);
+      }
+      .st-m {
+        border-left-color: var(--m-fg);
+        color: #9b232b;
+        background: var(--m-bg);
+      }
+
+      table.tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 7.85pt;
+        margin: 3pt 0 5pt 0;
+      }
+      table.tbl th {
+        background: var(--accent);
+        color: #ffffff;
+        text-align: left;
+        padding: 3.4pt 4.8pt;
+        font-weight: 700;
+        font-size: 7.75pt;
+      }
+      table.tbl td {
+        padding: 2.7pt 4.5pt;
+        border-bottom: 0.6pt solid #e2e8f0;
+        vertical-align: top;
+      }
+      table.tbl tr:nth-child(even) td {
+        background: #f8fafc;
+      }
+      table.tbl tr {
+        break-inside: avoid;
+      }
+
+      .fig {
+        border: 1px solid var(--border);
+        border-radius: 3pt;
+        padding: 4pt 5pt;
+        background: #ffffff;
+        margin: 3.5pt 0 5pt 0;
+        break-inside: avoid;
+      }
+      .fig svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .fig-cap {
+        font-size: 7.5pt;
+        color: var(--muted);
+        margin-top: 3pt;
+        border-top: 0.5pt solid #e2e8f0;
+        padding-top: 2.5pt;
+      }
+
+      code {
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 7.8pt;
+        background: #eef2f8;
+        color: #101d35;
+        padding: 0.4pt 2.5pt;
+        border-radius: 2pt;
+      }
+      .cover-top code {
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        border: 0.6pt solid rgba(255, 255, 255, 0.28);
+      }
+      .kpi-num {
+        font-size: 14pt;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.1;
+      }
+      .kpi-lbl {
+        font-size: 7.4pt;
+        color: var(--muted);
+        margin-top: 1.5pt;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ==================== PAGE 1: COVER ==================== -->
+    <div class="cover">
+      <div>
+        <div class="cover-top">
+          <div class="cover-kicker">
+            Round 3 Final Submission &amp; Product Dossier | Competition Finish
+          </div>
+          <h1 class="cover-h1">BriefReady</h1>
+          <p class="cover-sub">
+            Evidence-verified client scoping platform: ingest multi-file briefs and multi-turn threads, neutralize prompt-injection and code decoys, resolve ambiguities via a guided <code>/c/[token]</code> Option Chart portal, track <code>v1 &rarr; v2</code> scope diffs, and export quote-grounded GitHub milestones &mdash; without silently inventing requirements.
+          </p>
+          <div
+            style="
+              border-top: 1px solid rgba(255, 255, 255, 0.25);
+              padding-top: 8pt;
+              font-size: 8.6pt;
+              color: #e2e8f0;
+            "
+          >
+            <strong>Core Invariant (No Silent Assumptions):</strong>
+            &nbsp;<code>Confirmed</code> (source-pinned verbatim quote) &nbsp;|&nbsp;
+            <code>Unclear</code> (needs client clarification) &nbsp;|&nbsp;
+            <code>Missing</code> (locked as &ldquo;To be confirmed&rdquo;)
+          </div>
+        </div>
+
+        <div class="cover-body">
+          <div class="grid-3">
+            <div class="box" style="text-align: center">
+              <div class="kpi-num">53 / 53</div>
+              <div class="kpi-lbl">Vitest Unit, API &amp; Benchmark Tests Passed</div>
+            </div>
+            <div class="box" style="text-align: center">
+              <div class="kpi-num">7 / 7</div>
+              <div class="kpi-lbl">Playwright E2E + Axe WCAG 2.2 AA Specs Passed</div>
+            </div>
+            <div class="box" style="text-align: center">
+              <div class="kpi-num">0 / 10 &amp; 100%</div>
+              <div class="kpi-lbl">Injection Extraction Rate &amp; Offline Zero-Key Support</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="box">
+              <h4>Team &amp; Institution Details</h4>
+              <table class="tbl" style="margin: 0">
+                <tr>
+                  <td style="width: 34%"><strong>Team Name</strong></td>
+                  <td>UnfilteredEngineers</td>
+                </tr>
+                <tr>
+                  <td><strong>Team Lead</strong></td>
+                  <td>Priyam Mishra (Backend Pipeline, Portal &amp; Infra)</td>
+                </tr>
+                <tr>
+                  <td><strong>Members</strong></td>
+                  <td>
+                    Ashish Kumar (Frontend UI, Portal UX &amp; Vercel)<br />
+                    Ayush Jaiswal (Option Charts, Decoy Shield &amp; LLM)<br />
+                    Ayush Srivastava (E2E/Axe QA, Docs &amp; Dossier)
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Institution</strong></td>
+                  <td>UIET, CSJM University, Kanpur (B.Tech CSE, 2026)</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="box">
+              <h4>Public Source &amp; Deployment Links</h4>
+              <table class="tbl" style="margin: 0">
+                <tr>
+                  <td style="width: 34%"><strong>Version Date</strong></td>
+                  <td>2026-12-12 (Round 3 Product Complete)</td>
+                </tr>
+                <tr>
+                  <td><strong>GitHub Repo</strong></td>
+                  <td>https://github.com/Ashish42-droid/codeastra</td>
+                </tr>
+                <tr>
+                  <td><strong>Frontend URL</strong></td>
+                  <td>https://codeastra-zeta.vercel.app (Vercel CDN)*</td>
+                </tr>
+                <tr>
+                  <td><strong>Backend API</strong></td>
+                  <td>https://codeastra-production.up.railway.app (Railway)*</td>
+                </tr>
+                <tr>
+                  <td><strong>Contact</strong></td>
+                  <td>xyzmishra220@gmail.com | ashkumar91980@gmail.com</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="box-tint">
+            <h4>What Round 3 Delivered Beyond the Round 2 MVP</h4>
+            <p>
+              Round 2 established a decoupled quote-verified single-message analyzer. Round 3 closes every Round 2 boundary and delivers all three committed upgrades plus guided UX innovations:
+              <strong>(1)</strong> multi-file <code>.pdf</code> / <code>.docx</code> / <code>.eml</code> / thread ingestion (up to 5 files / 24,000 chars / 30 chunks) with source-pinned offsets and a <strong>Chronological Override Ledger</strong>;
+              <strong>(2)</strong> an index-preserving UTF-16 <strong>Decoy Shield</strong> (dropping <code>06-prompt-injection</code> offline extraction from <code>2/10</code> to <code>0/10</code>), 5-rule cross-slot <strong>Feasibility Matrix</strong>, and <strong><code>v1 &rarr; v2</code> Scope Revision Diff</strong>; and
+              <strong>(3)</strong> clickable <strong>Guided Decision Option Charts</strong> across all 10 decisions, a 7-day TTL shareable <code>/c/[token]</code> Client Clarification &amp; Sign-Off Portal (<code>@upstash/redis</code> + memory fallback), and 4-format <strong>Quote-Grounded Engineering Milestone Exports</strong>.
+            </p>
+          </div>
+
+          <div class="box">
+            <h4>Local Zero-Key Judge Evaluation (Runs Immediately Offline)</h4>
+            <p style="margin: 0">
+              Clone &amp; run cleanly in deterministic <code>rules-only</code> mode with zero LLM keys or Redis credentials:
+              <code>git clone https://github.com/Ashish42-droid/codeastra.git &amp;&amp; cd codeastra &amp;&amp; pnpm install &amp;&amp; pnpm dev</code>
+              (Frontend on <code>http://localhost:3000</code>, Backend on <code>http://localhost:4000</code>). Production dual-server mode: <code>pnpm build &amp;&amp; pnpm start</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-foot">
+        <div>
+          <strong>*Deployment Note at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, HTTP 200) are running the Round 2 build prior to final <code>git push</code> on <code>main</code>. All Round 3 API routes, CORS <code>DELETE</code> preflight, and dual-server builds are verified locally via <code>pnpm build</code> + Playwright E2E, pending push-triggered redeploy &amp; Upstash Redis env activation on Railway.
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 2: PROBLEM, FIT & COMPLETE FEATURES ==================== -->
+    <div class="page-break"></div>
+
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2 class="sec-title">Problem Statement, Real-World Fit &amp; Complete Feature List</h2>
+    </div>
+
+    <p>
+      <strong>The Scoping Gap:</strong> Freelancers, boutique agencies, and student engineering teams routinely start builds from fragmented client threads across WhatsApp, Slack, PDFs, and Word docs (<em>&ldquo;Build a modern website quickly... actually make budget $4500&rdquo;</em>). When developers or generic LLM wrappers fill missing requirements with unverified guesses, teams suffer scope creep, unpaid revisions, and missed launch expectations.
+    </p>
+    <p>
+      <strong>BriefReady&rsquo;s Solution:</strong> Every requirement claim passes deterministic quote verification (<code>verifyQuotes()</code>) before appearing as confirmed. Anything ambiguous stays isolated in <strong>Needs Clarification</strong>, missing scope locks safely as <code>To be confirmed</code>, and uncertain clients receive an interactive <code>/c/[token]</code> <strong>Option Chart</strong> link to pick concrete deliverables and sign off&mdash;converting messy threads cleanly into verified engineering backlog tasks.
+    </p>
+
+    <h3>Complete Feature Matrix (MVP + Round 3 Capabilities)</h3>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 21%">Capability Area</th>
+          <th style="width: 57%">Implemented Behavior &amp; Key Modules</th>
+          <th style="width: 22%">Verification Scope</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Multi-Doc &amp; Thread Ingestion</strong></td>
+          <td>Browser-local extraction for up to 5 files (<code>.pdf</code> page-by-page via <code>unpdf</code>, <code>.docx</code> section-by-section via <code>fflate</code>, <code>.eml</code>, <code>.md</code>, <code>.txt</code>; max 24,000 chars / 30 chunks) + timestamped WhatsApp/Slack/email turn parser (<code>speaker</code> + <code>timestamp</code>) + optional PII email/phone mask (<code>document-import.ts</code>, <code>redact.ts</code>, <code>source-chunks.ts</code>).</td>
+          <td><code>phase1-phase2.test.ts</code>, <code>client-helpers.test.ts</code>, E2E #6 &amp; #7</td>
+        </tr>
+        <tr>
+          <td><strong>Provenance &amp; Chronological Overrides</strong></td>
+          <td>Pins every finding with <code>{ sourceId, sourceName, pageOrSection, speaker, timestamp, globalStart/End, localStart/End }</code>; renders clickable evidence citations and tooltips; resolves multi-turn budget/deadline/scope updates cleanly with <code>supersededBy</code> instead of false contradiction penalties.</td>
+          <td><code>phase1-phase2.test.ts</code>, <code>annotated-request-pane.tsx</code></td>
+        </tr>
+        <tr>
+          <td><strong>UTF-16 Index-Preserving Decoy Shield</strong></td>
+          <td><code>buildDecoyMaskedText()</code> replaces fenced/inline code, script/HTML/XML tags, JS/TS declarations, <code>fake quote &quot;...&quot;</code> prompt injections, and chat header timestamps with spaces at exact UTF-16 indices (<code>text.split('')</code>) before rule extraction runs.</td>
+          <td><code>ten-fixtures.test.ts</code> (<code>06</code> &rarr; <code>0/10</code>), emoji regression</td>
+        </tr>
+        <tr>
+          <td><strong>Cross-Slot Feasibility Matrix</strong></td>
+          <td>5 deterministic relational rules in <code>gap-checker.ts</code> inspect <code>Scope &times; Budget &times; Timeline &times; Content Ownership</code> combinations (e.g., multi-platform scope on micro-budget, near-term deadline lacking content owner, missing revision caps).</td>
+          <td><code>phase1-phase2.test.ts</code>, <code>analysis-banners.tsx</code></td>
+        </tr>
+        <tr>
+          <td><strong>v1 &rarr; v2 Scope Revision Diff</strong></td>
+          <td>Tracks delta transitions across revisions (<code>Missing &rarr; Confirmed</code>, <code>Confirmed &rarr; Conflicting</code>, <code>+Delta Clarity Score</code>) with per-field change cards in <code>revision-diff.ts</code> &amp; <code>analysis-banners.tsx</code>.</td>
+          <td><code>api-analyze.test.ts</code>, E2E #5 &amp; #6</td>
+        </tr>
+        <tr>
+          <td><strong>Guided Decision Option Charts</strong></td>
+          <td><code>option-charts.ts</code> attaches 3&ndash;4 concrete clickable presets + editable fill-in templates to all 10 <code>KeyDecisionId</code> questions and vague style items in both the builder Questions tab and the client portal&mdash;preserving 100% verbatim quote verification.</td>
+          <td><code>phase3.test.ts</code> (lexicon clean), E2E #6</td>
+        </tr>
+        <tr>
+          <td><strong><code>/c/[token]</code> Client Portal &amp; Sign-Off</strong></td>
+          <td>Token-scoped clarification session (<code>@upstash/redis</code> 7-day TTL + automatic in-memory fallback, immediate <code>DELETE</code> revoke, optional Client Name &amp; Sign-Off checkbox, live 4s polling + <code>window.focus</code> + manual check).</td>
+          <td><code>phase3.test.ts</code>, E2E #6 (desktop, mobile, dark axe)</td>
+        </tr>
+        <tr>
+          <td><strong>Quote-Grounded Milestone Export</strong></td>
+          <td><code>milestone-export.ts</code> builds M1&ndash;M4 developer tasks where every task cites its verified client quote &amp; source chunk (or <code>Blocked: To be confirmed</code>) across 4 zero-PAT formats: GitHub Markdown, CSV, pre-filled <code>github.com/&lt;owner&gt;/&lt;repo&gt;/issues/new</code> links, and REST JSON.</td>
+          <td><code>phase3.test.ts</code>, E2E #6 CSV &amp; deep links</td>
+        </tr>
+        <tr>
+          <td><strong>Reliability, Persistence &amp; Accessibility</strong></td>
+          <td><code>localStorage</code> persistence restores active share tokens and auto-syncs on reload; graceful <code>404</code>/<code>410</code> expired-link cleanup; ref-locked double-submit prevention; empty/corrupt/scanned-PDF/over-limit error recovery; A4 print stylesheet; light &amp; dark WCAG 2.2 AA themes.</td>
+          <td>E2E #1&ndash;#7, <code>0</code> serious/critical Axe issues</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ==================== PAGE 3: ARCHITECTURE & ROUND 3 IMPROVEMENTS ==================== -->
+    <div class="page-break"></div>
+
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2 class="sec-title">Technical Architecture &amp; Round 2 &rarr; Round 3 Improvements</h2>
+    </div>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BriefReady Round 3 Architecture Diagram">
+        <rect x="0" y="0" width="760" height="220" fill="#FFFFFF" />
+        <!-- Frontend Column -->
+        <rect x="10" y="10" width="215" height="200" rx="6" fill="#F7F9FC" stroke="#CBD5E1" />
+        <text x="117" y="27" text-anchor="middle" font-size="10" font-weight="800" fill="#101D35">Vercel Frontend (frontend/)</text>
+        <text x="117" y="40" text-anchor="middle" font-size="8" fill="#526077">Next.js 16.5.1 + React 19 + Tailwind v4</text>
+        <rect x="20" y="50" width="195" height="34" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="117" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">document-import.ts + redact.ts</text>
+        <text x="117" y="77" text-anchor="middle" font-size="7.4" fill="#526077">.pdf (unpdf), .docx (fflate), .eml, threads, PII mask</text>
+        <rect x="20" y="92" width="195" height="36" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="117" y="107" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">4-Tab Builder + Option Charts + Diff</text>
+        <text x="117" y="119" text-anchor="middle" font-size="7.4" fill="#526077">Provenance panes, v1-&gt;v2 diff, Milestone Export</text>
+        <rect x="20" y="136" width="195" height="32" rx="4" fill="#EEF2F8" stroke="#4778E8" />
+        <text x="117" y="150" text-anchor="middle" font-size="8.2" font-weight="700" fill="#101D35">/c/[token] Client Clarification Portal</text>
+        <text x="117" y="161" text-anchor="middle" font-size="7.4" fill="#526077">Confirmed context + Option Charts + Sign-Off</text>
+        <rect x="20" y="175" width="195" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1" />
+        <text x="117" y="191" text-anchor="middle" font-size="7.4" fill="#526077">localStorage History &amp; Share Token Sync</text>
+
+        <!-- Arrows -->
+        <line x1="225" y1="68" x2="263" y2="68" stroke="#2856BD" stroke-width="1.6" />
+        <polygon points="263,64 271,68 263,72" fill="#2856BD" />
+        <text x="248" y="61" text-anchor="middle" font-size="7" font-weight="700" fill="#2856BD">POST/SSE</text>
+
+        <line x1="271" y1="152" x2="233" y2="152" stroke="#16865D" stroke-width="1.6" />
+        <polygon points="233,148 225,152 233,156" fill="#16865D" />
+        <text x="248" y="145" text-anchor="middle" font-size="7" font-weight="700" fill="#16865D">Clarify API</text>
+
+        <!-- Backend Column -->
+        <rect x="272" y="10" width="235" height="200" rx="6" fill="#F7F9FC" stroke="#CBD5E1" />
+        <text x="390" y="27" text-anchor="middle" font-size="10" font-weight="800" fill="#101D35">Railway Backend (backend/)</text>
+        <text x="390" y="40" text-anchor="middle" font-size="8" fill="#526077">Zero-Next node:http (GET, POST, DELETE, SSE)</text>
+        <rect x="282" y="50" width="215" height="34" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="390" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Rate Limit (20/min/IP) &amp; Input Guard</text>
+        <text x="390" y="77" text-anchor="middle" font-size="7.4" fill="#526077">24,000 chars / 30 chunks, script &amp; code checks</text>
+        <rect x="282" y="92" width="215" height="36" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="390" y="107" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">source-chunks.ts + decoy-mask.ts</text>
+        <text x="390" y="119" text-anchor="middle" font-size="7.4" fill="#526077">UTF-16 index-preserving decoy + header mask</text>
+        <rect x="282" y="136" width="215" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="390" y="150" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Orchestrator (SSE: guard-&gt;rules-&gt;llm-&gt;verify)</text>
+        <text x="390" y="161" text-anchor="middle" font-size="7.4" fill="#526077">Strict post-verification emission + fallback</text>
+        <rect x="282" y="175" width="215" height="26" rx="4" fill="#E7F5EF" stroke="#16865D" />
+        <text x="390" y="191" text-anchor="middle" font-size="7.8" font-weight="700" fill="#0E5E41">clarify/store.ts (Upstash Redis 7d TTL / Map)</text>
+
+        <!-- Arrow to Core -->
+        <line x1="507" y1="110" x2="537" y2="110" stroke="#101D35" stroke-width="1.6" />
+        <polygon points="537,106 545,110 537,114" fill="#101D35" />
+
+        <!-- Pipeline Core Column -->
+        <rect x="546" y="10" width="204" height="200" rx="6" fill="#EEF2F8" stroke="#94A3B8" />
+        <text x="648" y="27" text-anchor="middle" font-size="10" font-weight="800" fill="#101D35">Verification &amp; Output Core</text>
+        <text x="648" y="40" text-anchor="middle" font-size="8" fill="#526077">100% Deterministic Zero-Key Ready</text>
+        <rect x="556" y="50" width="184" height="34" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="648" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Rule Engine + Optional AI SDK v7</text>
+        <text x="648" y="77" text-anchor="middle" font-size="7.4" fill="#526077">71-word lexicon + Gemini/OpenAI/Claude</text>
+        <rect x="556" y="92" width="184" height="36" rx="4" fill="#E7F5EF" stroke="#16865D" />
+        <text x="648" y="107" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0E5E41">verifyQuotes() + Override Ledger</text>
+        <text x="648" y="119" text-anchor="middle" font-size="7.4" fill="#0E5E41">Source-pinned offsets &amp; supersededBy</text>
+        <rect x="556" y="136" width="184" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="648" y="150" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Feasibility Matrix + 10 Decisions</text>
+        <text x="648" y="161" text-anchor="middle" font-size="7.4" fill="#526077">Scope x Budget x Timeline cross-checks</text>
+        <rect x="556" y="175" width="184" height="26" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
+        <text x="648" y="191" text-anchor="middle" font-size="7.8" font-weight="700" fill="#101D35">Option Charts + Brief + v1-&gt;v2 Diff</text>
+      </svg>
+      <div class="fig-cap">
+        <strong>Figure 1.</strong> BriefReady Round 3 decoupled split architecture preserving zero cross-package build dependencies, post-verification SSE streaming, and 100% deterministic local fallback.
+      </div>
+    </div>
+
+    <h3>Exact Round 2 Commitments Delivered &amp; Round 2 Limitations Resolved</h3>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 24%">Round 2 Commitment</th>
+          <th style="width: 39%">Built Architecture &amp; Innovation</th>
+          <th style="width: 37%">Round 2 Gap Closed / Proof</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Multi-Doc &amp; Thread Provenance</strong></td>
+          <td>Upgraded ingestion to 5 files (<code>.pdf</code> page chunks, <code>.docx</code> section chunks, <code>.eml</code>, threads) up to 24,000 chars / 30 chunks; source-pinned <code>verifyQuotes()</code> + Chronological Override Ledger.</td>
+          <td>Closed Round 2&rsquo;s <em>single-message-only</em> limit without sacrificing offset precision; sequential turn updates record <code>supersededBy</code> cleanly.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Decoy Shield, Feasibility &amp; Revision Diff</strong></td>
+          <td>UTF-16 index-preserving Decoy Shield (<code>decoy-mask.ts</code>) + 5-rule Feasibility Matrix (<code>gap-checker.ts</code>) + structured <code>v1 &rarr; v2</code> Scope Revision Diff (<code>revision-diff.ts</code>).</td>
+          <td>Closed Round 2&rsquo;s <em>offline decoy regex blind spot</em>: <code>06-prompt-injection</code> dropped from <code>2/10</code> to <code>0/10</code>; pasted code URLs masked cleanly.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Client Portal, Option Charts &amp; Milestones</strong></td>
+          <td>Guided Option Charts for all 10 <code>KeyDecisionId</code> questions + Redis/memory <code>/c/[token]</code> portal (7d TTL, revoke, sign-off, 4s poll) + 4-format Quote-Grounded Milestone Export.</td>
+          <td>Empowers uncertain clients with concrete clickable choices that pass verbatim <code>verifyQuotes()</code> and directly export verified engineering tasks.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ==================== PAGE 4: TESTING, BENCHMARKS & LIMITATIONS ==================== -->
+    <div class="page-break"></div>
+
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2 class="sec-title">Testing Evidence, Quantitative Benchmarks &amp; Honest Limitations</h2>
+    </div>
+
+    <p>
+      Every automated check below was executed cleanly after the final Round 3 implementation and Phase 4 hardening edits with zero skipped or relaxed assertions:
+    </p>
+
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 25%">Verification Gate</th>
+          <th style="width: 20%">Observed Outcome</th>
+          <th style="width: 55%">Coverage Verified in Suite</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Static Hygiene Gates</strong></td>
+          <td><span class="st st-c">0 errors</span></td>
+          <td><code>pnpm format:check</code> (Prettier), <code>pnpm lint</code> (ESLint React Hooks &amp; Next vitals), <code>pnpm typecheck</code> (TypeScript strict mode, <code>noUncheckedIndexedAccess</code>, <code>exactOptionalPropertyTypes</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Production Workspace Build</strong></td>
+          <td><span class="st st-c">Exit 0</span></td>
+          <td><code>pnpm build</code> compiled Railway <code>backend/</code> (<code>tsc</code>) and Vercel <code>frontend/</code> (Next.js <code>16.5.1</code> Turbopack: <code>/</code>, <code>/c/[token]</code>, and API proxy routes).</td>
+        </tr>
+        <tr>
+          <td><strong>Vitest Unit, API &amp; Benchmark Suite</strong></td>
+          <td><span class="st st-c">53 / 53 passed</span></td>
+          <td>11 files (<code>365ms</code>): multi-turn offsets &amp; overrides, emoji+decoy invariance, 5 feasibility rules, 10 Option Charts, Redis/memory clarify CRUD/submit/revoke, Milestone MD/CSV/URL/JSON, <code>24k</code>/<code>96 KB</code> guards, HTTP <code>429</code>, CORS <code>DELETE</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Playwright E2E + Axe WCAG 2.2 AA</strong></td>
+          <td><span class="st st-c">7 / 7 passed</span></td>
+          <td><code>11.6s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 print preview, <code>/c/[token]</code> portal (desktop/mobile/dark Axe = 0 serious/critical), reload persistence, CSV download, revoke <code>404</code>, double-submit lock, corrupt/empty/unsupported files.</td>
+        </tr>
+        <tr>
+          <td><strong>Adversarial Fixture Shift (<code>ten-fixtures.test.ts</code>)</strong></td>
+          <td><span class="st st-c">0 / 10 on decoy</span></td>
+          <td><code>06-prompt-injection</code> dropped from <code>2/10</code> (false <code>10 pages</code> / <code>$50000</code> match) to <code>0/10</code>; <code>10-code-pasted</code> masks <code>fetch(...)</code> URLs; <code>08-contradictory-deadlines</code> stays <code>0/10</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2">
+      <div class="box">
+        <h4>Honest Known Limitations &amp; Guardrails</h4>
+        <ul>
+          <li>
+            <strong>Selectable PDF Text Only:</strong> Scanned image-only PDFs contain no embedded text stream; browser extraction halts safely and prompts the user to paste text or run OCR.
+          </li>
+          <li>
+            <strong>Rules-Only Non-English Boundary:</strong> Offline deterministic regex/lexicon rules target English tokens; non-English requests (e.g., Hindi Devanagari) trigger an explicit script warning recommending <code>LLM_API_KEY</code> extraction.
+          </li>
+          <li>
+            <strong>Zero-PAT GitHub Exports:</strong> Engineering Milestone export intentionally omits stored OAuth tokens/PATs, outputting auth-free Markdown, CSV, pre-filled <code>issues/new</code> URLs, and REST JSON payloads instead.
+          </li>
+          <li>
+            <strong>Live Redeploy Activation:</strong> Upstash Redis durability on Railway requires setting <code>UPSTASH_REDIS_REST_URL</code> + <code>TOKEN</code> and pushing final commits for live Vercel/Railway builds.
+          </li>
+        </ul>
+      </div>
+
+      <div class="box">
+        <h4>Post-Hackathon Product Roadmap</h4>
+        <ul>
+          <li>
+            <strong>Stage 1 — Cloud Sync &amp; Observability:</strong> Activate Upstash Redis + Round 3 Railway/Vercel builds; add latency/error counters on clarify endpoints (preserving zero-quote logging).
+          </li>
+          <li>
+            <strong>Stage 2 — Client OCR &amp; Multilingual Packs:</strong> Optional in-browser WASM OCR for scanned contract PDFs and localized rule lexicons (Spanish, Hindi, German).
+          </li>
+          <li>
+            <strong>Stage 3 — Team Workspace Integrations:</strong> Optional opt-in Linear / Jira / GitHub App connectors with agency-customizable Option Chart templates and signed webhook notifications.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 5: CONTRIBUTIONS & DISCLOSURES ==================== -->
+    <div class="page-break"></div>
+
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2 class="sec-title">Team Member Contributions, Disclosures &amp; Integrity Attestation</h2>
+    </div>
+
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 19%">Team Member</th>
+          <th style="width: 21%">Primary Ownership</th>
+          <th style="width: 50%">Concrete Modules &amp; Round 3 Deliverables Built</th>
+          <th style="width: 10%">Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Priyam Mishra</strong><br /><span style="color: #526077">Team Lead</span></td>
+          <td>Backend Pipeline, Quote Gate &amp; Clarification Store</td>
+          <td>Built <code>source-chunks.ts</code> provenance &amp; override resolver, <code>gap-checker.ts</code> feasibility rules, <code>revision-diff.ts</code>, <code>clarify/store.ts</code> (Upstash Redis 7d TTL + fallback), <code>api/clarify.ts</code>, <code>server.ts</code> CORS <code>DELETE</code>, and Railway/Vercel sync checks.</td>
+          <td><strong>35%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Ashish Kumar</strong></td>
+          <td>Frontend Workspace, Portal UI &amp; Cloud Setup</td>
+          <td>Implemented multi-file <code>document-import.ts</code> UI, provenance badges/tooltips, <code>clarify-portal-client.tsx</code> (<code>/c/[token]</code>), <code>milestone-export-panel.tsx</code>, <code>history.ts</code> reload restore, ref double-click locks, and WCAG 2.2 AA polish.</td>
+          <td><strong>30%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Ayush Jaiswal</strong></td>
+          <td>Decoy Shield, Option Charts &amp; Contracts</td>
+          <td>Built UTF-16 index-preserving <code>decoy-mask.ts</code>, Guided <code>option-charts.ts</code> catalog &amp; templates, <code>milestone-export.ts</code> zero-PAT formatters, synced Zod/TS contracts (<code>brief.ts</code> &harr; <code>brief-contract.ts</code>), and LLM schemas.</td>
+          <td><strong>20%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Ayush Srivastava</strong></td>
+          <td>QA Suites, Axe Audits &amp; Documentation</td>
+          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>53/53</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>7/7</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
+          <td><strong>15%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="box">
+      <h4>Third-Party Packages &amp; AI Assistance Disclosures (<code>DISCLOSURES.md</code>)</h4>
+      <table class="tbl" style="margin: 2pt 0 0 0">
+        <tr>
+          <td style="width: 24%"><strong>Core Runtime</strong></td>
+          <td>Next.js <code>16.5.1</code>, React <code>19.3.1</code>, Tailwind CSS <code>4.3.5</code>, Zod <code>4.6.7</code>, Radix UI (<code>tabs</code>, <code>switch</code>, <code>hover-card</code>, <code>accordion</code>), Motion <code>15.0.2</code>, Lucide React <code>1.89.0</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Round 3 Parsing &amp; Store</strong></td>
+          <td><code>unpdf@3.0.0</code> (selectable PDF extraction), <code>fflate@0.8.4</code> (<code>.docx</code> ZIP/XML extraction), <code>@upstash/redis@1.41.1</code> &amp; <code>@upstash/ratelimit@2.2.4</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>AI SDK &amp; QA Tooling</strong></td>
+          <td>Vercel AI SDK <code>7.1.1</code> (Google, OpenAI, Anthropic adapters), TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code> + Chromium, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier <code>3.10.2</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>AI Coding Disclosure</strong></td>
+          <td>Google Antigravity AI coding assistant assisted across implementation, automated test expansion, documentation, and Round 3 dossier preparation under direct human engineering review and test execution. No external UI templates or scraped datasets were used.</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="box-tint" style="margin-top: 6pt">
+      <h4>Integrity Attestation</h4>
+      <p style="margin: 0">
+        All test counts (<code>53/53</code> Vitest, <code>7/7</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
+      </p>
+    </div>
+  </body>
+</html>

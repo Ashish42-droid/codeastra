@@ -17,7 +17,7 @@ describe('input-guard', () => {
     expect(guardInput('\x00\x07\x1F')).toMatchObject({ ok: false, code: 'EMPTY_INPUT' });
   });
 
-  it('enforces the 6000-character limit strictly', () => {
+  it('enforces the 24,000-character limit strictly', () => {
     const atLimit = 'a'.repeat(MAX_INPUT_CHARS);
     expect(guardInput(atLimit).ok).toBe(true);
 

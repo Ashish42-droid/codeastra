@@ -3,13 +3,14 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { FileCheck2, ListChecks, MessageSquareMore, SearchCheck } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnalysisBanners, type ClarityDeltaInfo } from '@/components/analysis-banners';
 import { AnnotatedRequestPane } from '@/components/annotated-request-pane';
 import { BriefEditorPanel } from '@/components/brief-editor-panel';
 import { ChecklistPanel } from '@/components/checklist-panel';
 import { ExportToolbar } from '@/components/export-toolbar';
 import { FindingsPanel, type FindingsFilter } from '@/components/findings-panel';
+import { MilestoneExportPanel } from '@/components/milestone-export-panel';
 import { PrintBriefSheet } from '@/components/print-brief-sheet';
 import { QuestionsPanel } from '@/components/questions-panel';
 import { cn } from '@/lib/cn';
@@ -22,7 +23,12 @@ import {
   type BriefSectionKey,
   type EditableBriefState,
 } from '@/lib/export';
-import type { AnalyzeResponse, ClientQuestion, KeyDecisionStatus } from '@/lib/brief-contract';
+import type {
+  AnalyzeResponse,
+  ClarifySessionPublic,
+  ClientQuestion,
+  KeyDecisionStatus,
+} from '@/lib/brief-contract';
 
 export type RightTabKey = 'brief' | 'checklist' | 'questions' | 'findings';
 
@@ -38,6 +44,7 @@ interface ResultsWorkspaceProps {
   editableState: EditableBriefState;
   redactionCounts: { emails: number; phones: number } | null;
   activeTab: RightTabKey;
+  autoScrollNonce?: number;
   onActiveTabChange: (tab: RightTabKey) => void;
   findingsFilter: FindingsFilter;
   onFindingsFilterChange: (filter: FindingsFilter) => void;
@@ -64,6 +71,14 @@ interface ResultsWorkspaceProps {
   onDownload: (content: string, filename: string, mimeType: string) => void;
   clarityDelta?: ClarityDeltaInfo | null;
   onSelectDecision?: (decision: KeyDecisionStatus) => void;
+  shareSession?: ClarifySessionPublic | null;
+  isCreatingShare?: boolean;
+  isCheckingShare?: boolean;
+  isRevokingShare?: boolean;
+  onCreateShareLink?: () => void;
+  onCopyShareLink?: () => void;
+  onCheckShareReply?: () => void;
+  onRevokeShareLink?: () => void;
 }
 
 export function ResultsWorkspace({
@@ -72,6 +87,7 @@ export function ResultsWorkspace({
   editableState,
   redactionCounts,
   activeTab,
+  autoScrollNonce = 0,
   onActiveTabChange,
   findingsFilter,
   onFindingsFilterChange,
@@ -98,10 +114,22 @@ export function ResultsWorkspace({
   onDownload,
   clarityDelta,
   onSelectDecision,
+  shareSession,
+  isCreatingShare = false,
+  isCheckingShare = false,
+  isRevokingShare = false,
+  onCreateShareLink,
+  onCopyShareLink,
+  onCheckShareReply,
+  onRevokeShareLink,
 }: ResultsWorkspaceProps) {
   const workspaceTopRef = useRef<HTMLDivElement>(null);
+  const [showMilestones, setShowMilestones] = useState(false);
 
   useEffect(() => {
+    if (autoScrollNonce <= 0) {
+      return;
+    }
     const el = workspaceTopRef.current;
     if (!el) {
       return;
@@ -113,14 +141,14 @@ export function ResultsWorkspace({
       behavior: reduced ? 'auto' : 'smooth',
       block: 'start',
     });
-  }, [analysis]);
+  }, [autoScrollNonce]);
 
   const tabClasses = (tab: RightTabKey) =>
     cn(
-      'inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:focus-visible:outline-indigo-400',
+      'inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-semibold transition-all duration-150 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:focus-visible:outline-[#2DD4BF]',
       activeTab === tab
-        ? 'border-[#101D35] text-[#101D35] dark:border-indigo-400 dark:text-indigo-200'
-        : 'border-transparent text-[#526077] hover:text-[#17243A] dark:text-slate-300 dark:hover:text-white',
+        ? 'border-[#0F172A] text-[#0F172A] dark:border-[#2DD4BF] dark:text-[#2DD4BF]'
+        : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]',
     );
 
   return (
@@ -140,6 +168,9 @@ export function ResultsWorkspace({
           downgradeCount={analysis.downgradeCount}
           redactionCounts={redactionCounts}
           clarityDelta={clarityDelta ?? null}
+          revisionDiff={analysis.revisionDiff ?? null}
+          overrides={analysis.overrides}
+          feasibilityWarnings={analysis.feasibilityWarnings}
           {...(onSelectDecision ? { onSelectDecision } : {})}
           onJumpToQuestions={() => onActiveTabChange('questions')}
           onJumpToBrief={() => onActiveTabChange('brief')}
@@ -167,7 +198,19 @@ export function ResultsWorkspace({
             )
           }
           onPrintPdf={() => window.print()}
+          showMilestones={showMilestones}
+          onToggleMilestones={() => setShowMilestones((prev) => !prev)}
         />
+
+        {showMilestones && (
+          <MilestoneExportPanel
+            analysis={analysis}
+            editableState={editableState}
+            onCopyToClipboard={onCopyToClipboard}
+            onDownload={onDownload}
+            onClose={() => setShowMilestones(false)}
+          />
+        )}
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 print:hidden">
           <div className="lg:sticky lg:top-24 lg:col-span-5">
@@ -175,6 +218,7 @@ export function ResultsWorkspace({
               sourceText={analyzedText}
               items={analysis.items}
               vagueTerms={analysis.vagueTerms}
+              chunks={analysis.chunks}
               selectedItemId={selection.itemId}
               selectionSource={selection.source}
               selectionNonce={selection.nonce}
@@ -183,14 +227,14 @@ export function ResultsWorkspace({
             />
           </div>
 
-          <div className="rounded-2xl border border-[#E5EAF1] bg-white shadow-xs lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#E2E5EB] bg-white shadow-xs lg:col-span-7 dark:border-[#1F2937] dark:bg-[#11161F]">
             <Tabs.Root
               value={activeTab}
               onValueChange={(value) => onActiveTabChange(value as RightTabKey)}
             >
               <Tabs.List
                 aria-label="Workspace result views"
-                className="flex flex-wrap gap-1 border-b border-[#E5EAF1] px-4 pt-1 sm:px-5 dark:border-slate-800"
+                className="flex flex-wrap gap-1 border-b border-[#E2E5EB] px-4 pt-1 sm:px-5 dark:border-[#1F2937]"
               >
                 <Tabs.Trigger value="brief" className={tabClasses('brief')}>
                   <FileCheck2 className="h-4 w-4" aria-hidden="true" />
@@ -253,6 +297,14 @@ export function ResultsWorkspace({
                       )
                     }
                     onAddCustom={onAddCustomQuestion}
+                    shareSession={shareSession ?? null}
+                    isCreatingShare={isCreatingShare}
+                    isCheckingShare={isCheckingShare}
+                    isRevokingShare={isRevokingShare}
+                    {...(onCreateShareLink ? { onCreateShareLink } : {})}
+                    {...(onCopyShareLink ? { onCopyShareLink } : {})}
+                    {...(onCheckShareReply ? { onCheckShareReply } : {})}
+                    {...(onRevokeShareLink ? { onRevokeShareLink } : {})}
                   />
                 </Tabs.Content>
 

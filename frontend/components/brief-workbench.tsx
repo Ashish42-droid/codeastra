@@ -26,22 +26,32 @@ import {
 import {
   clearSavedRequests,
   deleteSavedRequest,
+  getActiveWorkspaceEntry,
   getSavedRequestsServerSnapshot,
   getSavedRequestsSnapshot,
   saveOrUpdateRequestEntry,
+  setActiveWorkspaceOriginalRequest,
   subscribeSavedRequests,
   type SavedRequestEntry,
 } from '@/lib/history';
 import { redactSensitiveInfo } from '@/lib/redact';
-import { describeFetchFailure, getAnalyzeEndpoint, validateEndpointForBrowser } from '@/lib/api';
+import {
+  describeFetchFailure,
+  getAnalyzeEndpoint,
+  getClarifyEndpoint,
+  validateEndpointForBrowser,
+} from '@/lib/api';
 import {
   KEY_DECISION_LABELS,
   preflightGuardInput as guardInput,
   type AnalyzeResponse,
   type AnalyzeStageEvent,
+  type ClarifySessionPublic,
   type ClaritySummary,
   type ClientQuestion,
   type KeyDecisionStatus,
+  type PreviousAnalysisSnapshot,
+  type SourceChunkInput,
   type VagueTermHit,
 } from '@/lib/brief-contract';
 
@@ -61,7 +71,7 @@ const ResultsWorkspace = dynamic(
   () => import('@/components/results-workspace').then((m) => m.ResultsWorkspace),
   {
     loading: () => (
-      <div className="rounded-2xl border border-[#E5EAF1] bg-white p-6 text-sm text-[#526077] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      <div className="rounded-2xl border border-[#E2E5EB] bg-white p-6 text-sm text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
         Loading results workspace...
       </div>
     ),
@@ -74,6 +84,8 @@ interface BriefWorkbenchProps {
 
 export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const [rawInput, setRawInput] = useState('');
+  const [importedChunks, setImportedChunks] = useState<SourceChunkInput[]>([]);
+  const [analysisVersion, setAnalysisVersion] = useState(1);
   const [redactContactInfo, setRedactContactInfo] = useState(false);
   const [showComparison, setShowComparison] = useState(false);
   const [showPreviousRequests, setShowPreviousRequests] = useState(false);
@@ -104,12 +116,23 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   } | null>(null);
 
   const [activeTab, setActiveTab] = useState<RightTabKey>('findings');
+  const [autoScrollNonce, setAutoScrollNonce] = useState(0);
   const [findingsFilter, setFindingsFilter] = useState<FindingsFilter>('All');
   const [selection, setSelection] = useState<SelectionState>({
     itemId: null,
     source: null,
     nonce: 0,
   });
+
+  const [shareSession, setShareSession] = useState<ClarifySessionPublic | null>(null);
+  const [isCreatingShare, setIsCreatingShare] = useState(false);
+  const [isCheckingShare, setIsCheckingShare] = useState(false);
+  const [isRevokingShare, setIsRevokingShare] = useState(false);
+
+  const isAnalyzingRef = useRef(false);
+  const isCreatingShareRef = useRef(false);
+  const isCheckingShareRef = useRef(false);
+  const isRevokingShareRef = useRef(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,6 +146,9 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       nextTab?: RightTabKey;
       toastOnSuccess?: string;
       previousClarity?: ClaritySummary;
+      previousSnapshot?: PreviousAnalysisSnapshot;
+      chunksToSend?: readonly SourceChunkInput[];
+      nextVersion?: number;
       appliedAnswersCount?: number;
       rulesOnly?: boolean;
     };
@@ -150,15 +176,21 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       cachedEditableState: editableState,
       cachedAnalyzedText: analyzedText,
       cachedRedactionCounts: redactionCounts,
+      cachedChunks: importedChunks,
+      cachedVersion: analysisVersion,
+      cachedShareSession: shareSession,
     });
   }, [
     analysis,
+    analysisVersion,
     analyzedText,
     editableState,
     followUpAnswers,
+    importedChunks,
     isLoading,
     originalRequestText,
     redactionCounts,
+    shareSession,
   ]);
 
   useEffect(() => {
@@ -178,6 +210,195 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     toastTimerRef.current = setTimeout(() => {
       setToastMessage(null);
     }, 3500);
+  };
+
+  const syncShareTokenSession = async (
+    targetSession: ClarifySessionPublic,
+    options: { silent?: boolean; currentVersion?: number } = {},
+  ) => {
+    if (isCheckingShareRef.current) {
+      return;
+    }
+    const endpoint = getClarifyEndpoint(`/${encodeURIComponent(targetSession.token)}`);
+    isCheckingShareRef.current = true;
+    if (!options.silent) {
+      setIsCheckingShare(true);
+    }
+    try {
+      const res = await fetch(endpoint, { cache: 'no-store' });
+      if (res.status === 404 || res.status === 410) {
+        setShareSession(null);
+        showToast('Clarification link expired or was revoked.');
+        return;
+      }
+      if (!res.ok) {
+        return;
+      }
+      const data = (await res.json()) as ClarifySessionPublic;
+      const baseVer = options.currentVersion ?? targetSession.version;
+      const hadUpdate = data.version > baseVer || Boolean(data.signOff && !targetSession.signOff);
+      setShareSession(data);
+      if (data.latestAnalysis && data.version > baseVer) {
+        const nextAnalysis = data.latestAnalysis;
+        const nextEditable = createEditableBriefState(nextAnalysis);
+        setAnalysis(nextAnalysis);
+        if (data.analyzedText) {
+          setAnalyzedText(data.analyzedText);
+        }
+        setAnalysisVersion(data.version);
+        setEditableState(nextEditable);
+        if (data.revisionDiff) {
+          setClarityDelta({
+            previousConfirmed: data.revisionDiff.previousConfirmed,
+            nextConfirmed: data.revisionDiff.nextConfirmed,
+            newlyConfirmedLabels: data.revisionDiff.transitions
+              .filter((t) => t.toStatus === 'confirmed')
+              .map((t) => t.label),
+            appliedAnswersCount: data.submissions.at(-1)?.answers.length ?? 0,
+          });
+        }
+        showToast(`Client replied (v${data.version}): ${nextAnalysis.clarity.label}`);
+      } else if (!options.silent && !hadUpdate) {
+        showToast('No new client replies yet.');
+      }
+    } catch {
+      if (!options.silent) {
+        showToast('Unable to check client portal right now.');
+      }
+    } finally {
+      isCheckingShareRef.current = false;
+      if (!options.silent) {
+        setIsCheckingShare(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const activeEntry = getActiveWorkspaceEntry();
+    if (!activeEntry?.cachedAnalysis || !activeEntry.cachedEditableState) {
+      return;
+    }
+
+    const restoreAsync = async () => {
+      await Promise.resolve();
+      if (!active || !activeEntry.cachedAnalysis || !activeEntry.cachedEditableState) {
+        return;
+      }
+      skipNextHistorySyncRef.current = true;
+      setRawInput(activeEntry.originalRequest);
+      setOriginalRequestText(activeEntry.originalRequest);
+      setFollowUpAnswers(activeEntry.followUps);
+      setAnalyzedText(
+        activeEntry.cachedAnalyzedText ??
+          buildCombinedFollowUpRequest(activeEntry.originalRequest, activeEntry.followUps),
+      );
+      setAnalysis(activeEntry.cachedAnalysis);
+      const restoredVersion = activeEntry.cachedVersion ?? 1;
+      setAnalysisVersion(restoredVersion);
+      setImportedChunks(activeEntry.cachedChunks ?? []);
+      setEditableState(activeEntry.cachedEditableState);
+      setRedactionCounts(activeEntry.cachedRedactionCounts ?? null);
+      if (activeEntry.cachedShareSession && !activeEntry.cachedShareSession.revoked) {
+        setShareSession(activeEntry.cachedShareSession);
+        void syncShareTokenSession(activeEntry.cachedShareSession, {
+          silent: true,
+          currentVersion: restoredVersion,
+        });
+      }
+    };
+
+    void restoreAsync();
+    return () => {
+      active = false;
+    };
+    // Restore active workspace once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCheckShareReply = async (silent = false) => {
+    if (!shareSession) {
+      return;
+    }
+    await syncShareTokenSession(shareSession, { silent, currentVersion: analysisVersion });
+  };
+
+  useEffect(() => {
+    if (!shareSession || shareSession.revoked) {
+      return;
+    }
+    const intervalId = setInterval(() => {
+      void handleCheckShareReply(true);
+    }, 4000);
+    const onFocus = () => {
+      void handleCheckShareReply(true);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareSession?.token, shareSession?.version, shareSession?.revoked, analysisVersion]);
+
+  const handleCreateShareLink = async () => {
+    if (!analysis || !editableState || isCreatingShare || isCreatingShareRef.current) {
+      return;
+    }
+    isCreatingShareRef.current = true;
+    setIsCreatingShare(true);
+    const endpoint = getClarifyEndpoint();
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          originalText: originalRequestText || analyzedText,
+          ...(importedChunks.length > 0 && !redactContactInfo ? { chunks: importedChunks } : {}),
+          briefTitle: editableState.title || analysis.brief.title,
+          confirmedContext: analysis.brief.fields,
+          openQuestions: editableState.questions,
+          clarity: analysis.clarity,
+          latestAnalysis: analysis,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        (ClarifySessionPublic & { error?: string }) | null;
+      if (!res.ok || !data) {
+        throw new Error(data?.error ?? 'Failed to create client portal link.');
+      }
+      setShareSession(data);
+      const fullUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/c/${data.token}`
+          : `/c/${data.token}`;
+      await navigator.clipboard?.writeText(fullUrl).catch(() => {});
+      showToast('Created & copied 7-day client clarification link.');
+    } catch (err) {
+      setErrorMessage(describeFetchFailure(err, endpoint));
+    } finally {
+      isCreatingShareRef.current = false;
+      setIsCreatingShare(false);
+    }
+  };
+
+  const handleRevokeShareLink = async () => {
+    if (!shareSession || isRevokingShare || isRevokingShareRef.current) {
+      return;
+    }
+    isRevokingShareRef.current = true;
+    setIsRevokingShare(true);
+    const endpoint = getClarifyEndpoint(`/${encodeURIComponent(shareSession.token)}`);
+    try {
+      await fetch(endpoint, { method: 'DELETE' });
+    } catch {
+      // Clear locally regardless
+    } finally {
+      isRevokingShareRef.current = false;
+      setIsRevokingShare(false);
+    }
+    setShareSession(null);
+    showToast('Clarification link revoked.');
   };
 
   const jumpToAnalyze = () => {
@@ -205,6 +426,9 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       nextTab?: RightTabKey;
       toastOnSuccess?: string;
       previousClarity?: ClaritySummary;
+      previousSnapshot?: PreviousAnalysisSnapshot;
+      chunksToSend?: readonly SourceChunkInput[];
+      nextVersion?: number;
       appliedAnswersCount?: number;
       rulesOnly?: boolean;
     },
@@ -222,6 +446,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     abortControllerRef.current = controller;
     pendingRequestRef.current = { textToSend, meta };
 
+    isAnalyzingRef.current = true;
     setIsLoading(true);
     setLoadingStage('guard');
     setStatusMessage(
@@ -249,6 +474,10 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         body: JSON.stringify({
           text: textToSend,
           ...(meta.rulesOnly ? { rulesOnly: true } : {}),
+          ...(meta.chunksToSend && meta.chunksToSend.length > 0
+            ? { chunks: meta.chunksToSend }
+            : {}),
+          ...(meta.previousSnapshot ? { previousSnapshot: meta.previousSnapshot } : {}),
         }),
         signal: controller.signal,
       });
@@ -325,17 +554,20 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         };
       }
 
+      const resolvedVersion = meta.nextVersion ?? 1;
       skipNextHistorySyncRef.current = true;
       setOriginalRequestText(meta.immutableOriginal);
       setFollowUpAnswers(meta.nextFollowUps);
       setAnswerDrafts({});
       setAnalyzedText(cleanedSource);
       setAnalysis(finalResponse);
+      setAnalysisVersion(resolvedVersion);
       setEditableState(initialEditable);
       setRedactionCounts(meta.redactionCounts);
       setClarityDelta(nextDelta);
       setFindingsFilter('All');
       setActiveTab(meta.nextTab ?? 'findings');
+      setAutoScrollNonce((prev) => prev + 1);
       setSelection({ itemId: null, source: null, nonce: 0 });
 
       saveOrUpdateRequestEntry({
@@ -349,7 +581,12 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         cachedEditableState: initialEditable,
         cachedAnalyzedText: cleanedSource,
         cachedRedactionCounts: meta.redactionCounts,
+        ...(meta.chunksToSend ? { cachedChunks: [...meta.chunksToSend] } : {}),
+        cachedVersion: resolvedVersion,
+        ...(meta.previousSnapshot ? { cachedPreviousSnapshot: meta.previousSnapshot } : {}),
+        cachedShareSession: shareSession,
       });
+      setActiveWorkspaceOriginalRequest(meta.immutableOriginal);
 
       if (meta.toastOnSuccess) {
         showToast(meta.toastOnSuccess);
@@ -361,6 +598,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       setErrorMessage(describeFetchFailure(err, endpoint));
     } finally {
       if (abortControllerRef.current === controller) {
+        isAnalyzingRef.current = false;
         setIsLoading(false);
         pendingRequestRef.current = null;
       }
@@ -370,6 +608,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const handleCancelAnalysis = () => {
     abortControllerRef.current?.abort();
     pendingRequestRef.current = null;
+    isAnalyzingRef.current = false;
     setIsLoading(false);
     showToast('Analysis cancelled.');
   };
@@ -388,6 +627,9 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   };
 
   const handleAnalyze = async () => {
+    if (isLoading || isAnalyzingRef.current) {
+      return;
+    }
     let textForPipeline = rawInput;
     let appliedRedaction: { emails: number; phones: number } | null = null;
     if (redactContactInfo) {
@@ -406,16 +648,36 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     }
 
     const cleanOriginal = extractOriginalRequest(preflight.text);
+    const activeChunks =
+      importedChunks.length > 0 && !redactContactInfo ? importedChunks : undefined;
+    const prevSnapshot: PreviousAnalysisSnapshot | undefined =
+      analysis && cleanOriginal === originalRequestText
+        ? {
+            version: analysisVersion,
+            clarity: analysis.clarity,
+            feasibilityCount: analysis.feasibilityWarnings.length,
+            questionCount: analysis.questions.length,
+          }
+        : undefined;
+
     await executePipelineRequest(textForPipeline, {
       immutableOriginal: cleanOriginal,
       nextFollowUps: [],
       redactionCounts: appliedRedaction,
       nextTab: 'findings',
+      ...(activeChunks ? { chunksToSend: activeChunks } : {}),
+      ...(prevSnapshot
+        ? {
+            previousClarity: analysis!.clarity,
+            previousSnapshot: prevSnapshot,
+            nextVersion: analysisVersion + 1,
+          }
+        : { nextVersion: 1 }),
     });
   };
 
   const handleApplyAnswers = async () => {
-    if (!editableState || !analysis) {
+    if (!editableState || !analysis || isLoading || isAnalyzingRef.current) {
       return;
     }
     const baseOriginal = originalRequestText || extractOriginalRequest(rawInput);
@@ -455,12 +717,21 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     }
 
     const combinedPayload = buildCombinedFollowUpRequest(baseOriginal, mergedAnswers);
+    const prevSnapshot: PreviousAnalysisSnapshot = {
+      version: analysisVersion,
+      clarity: analysis.clarity,
+      feasibilityCount: analysis.feasibilityWarnings.length,
+      questionCount: analysis.questions.length,
+    };
     await executePipelineRequest(combinedPayload, {
       immutableOriginal: baseOriginal,
       nextFollowUps: mergedAnswers,
       redactionCounts,
       nextTab: 'brief',
       previousClarity: analysis.clarity,
+      previousSnapshot: prevSnapshot,
+      nextVersion: analysisVersion + 1,
+      ...(importedChunks.length > 0 ? { chunksToSend: importedChunks } : {}),
       appliedAnswersCount: newlyAnswered.length,
       toastOnSuccess: `Applied ${newlyAnswered.length} client answer${newlyAnswered.length === 1 ? '' : 's'} and updated the brief.`,
     });
@@ -493,13 +764,26 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         entry.cachedAnalyzedText ??
           buildCombinedFollowUpRequest(entry.originalRequest, entry.followUps),
       );
+      const restoredVersion = entry.cachedVersion ?? 1;
       setAnalysis(entry.cachedAnalysis);
+      setAnalysisVersion(restoredVersion);
+      setImportedChunks(entry.cachedChunks ?? []);
       setEditableState(entry.cachedEditableState);
       setRedactionCounts(entry.cachedRedactionCounts ?? null);
       setClarityDelta(null);
       setFindingsFilter('All');
       setActiveTab('brief');
       setSelection({ itemId: null, source: null, nonce: 0 });
+      setActiveWorkspaceOriginalRequest(entry.originalRequest);
+      if (entry.cachedShareSession && !entry.cachedShareSession.revoked) {
+        setShareSession(entry.cachedShareSession);
+        void syncShareTokenSession(entry.cachedShareSession, {
+          silent: true,
+          currentVersion: restoredVersion,
+        });
+      } else {
+        setShareSession(null);
+      }
       showToast('Restored saved brief & edits instantly (offline cache).');
       return;
     }
@@ -519,8 +803,13 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const handleClear = () => {
     abortControllerRef.current?.abort();
     pendingRequestRef.current = null;
+    isAnalyzingRef.current = false;
+    setActiveWorkspaceOriginalRequest(null);
     setIsLoading(false);
     setRawInput('');
+    setImportedChunks([]);
+    setAnalysisVersion(1);
+    setShareSession(null);
     setOriginalRequestText('');
     setFollowUpAnswers([]);
     setAnswerDrafts({});
@@ -756,7 +1045,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-[#17243A] dark:bg-[#090E1A] dark:text-slate-100 print:bg-white print:text-slate-900">
+    <div className="min-h-screen bg-[#FAF9F5] text-[#0F172A] dark:bg-[#0A0D12] dark:text-slate-100 print:bg-white print:text-slate-900">
       <div className="print:hidden">
         <SiteNavbar
           savedRequestCount={savedRequests.length}
@@ -790,7 +1079,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
           ref={workspaceSectionRef}
           id="analyze-workspace"
           aria-label="BriefReady interactive workspace"
-          className="scroll-mt-24 border-t border-[#E5EAF1] bg-[#F7F9FC] py-14 sm:py-16 dark:border-slate-800 dark:bg-[#090E1A] print:border-0 print:bg-white print:py-0"
+          className="scroll-mt-24 border-t border-[#E2E5EB] bg-[#FAF9F5] py-14 sm:py-16 dark:border-slate-800 dark:bg-[#0A0D12] print:border-0 print:bg-white print:py-0"
         >
           <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 print:max-w-none print:p-0">
             {showPreviousRequests && (
@@ -824,6 +1113,8 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
             <RequestInputPanel
               value={rawInput}
               onChange={setRawInput}
+              importedChunks={importedChunks}
+              onImportedChunksChange={setImportedChunks}
               redactContactInfo={redactContactInfo}
               onRedactChange={setRedactContactInfo}
               isLoading={isLoading}
@@ -856,6 +1147,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 editableState={editableState}
                 redactionCounts={redactionCounts}
                 activeTab={activeTab}
+                autoScrollNonce={autoScrollNonce}
                 onActiveTabChange={setActiveTab}
                 findingsFilter={findingsFilter}
                 onFindingsFilterChange={setFindingsFilter}
@@ -886,6 +1178,23 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                 onDownload={triggerDownload}
                 clarityDelta={clarityDelta}
                 onSelectDecision={handleSelectDecision}
+                shareSession={shareSession}
+                isCreatingShare={isCreatingShare}
+                isCheckingShare={isCheckingShare}
+                isRevokingShare={isRevokingShare}
+                onCreateShareLink={() => void handleCreateShareLink()}
+                onCopyShareLink={() => {
+                  if (!shareSession) {
+                    return;
+                  }
+                  const url =
+                    typeof window !== 'undefined'
+                      ? `${window.location.origin}/c/${shareSession.token}`
+                      : `/c/${shareSession.token}`;
+                  void copyToClipboard(url, 'Copied client clarification link.');
+                }}
+                onCheckShareReply={() => void handleCheckShareReply(false)}
+                onRevokeShareLink={() => void handleRevokeShareLink()}
               />
             )}
           </div>

@@ -1,13 +1,21 @@
 import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '../llm/extract';
 import { checkGaps, collectScopeWarnings } from './gap-checker';
-import { guardInput } from './input-guard';
+import { guardInput, MAX_INPUT_CHARS, MAX_SOURCE_CHUNKS } from './input-guard';
 import { mergeFindings } from './merge';
 import { generateBrief } from './brief-generator';
 import { generateQuestions } from './question-generator';
 import { computeClarityScore } from './clarity-score';
 import { verifyQuotes } from './quote-verifier';
 import { runRuleEngine } from './rule-engine';
-import type { AnalyzeResponse, VagueTermHit, VerifiedItem } from '../schemas/brief';
+import { computeScopeRevisionDiff } from './revision-diff';
+import { buildCanonicalChunks } from './source-chunks';
+import type {
+  AnalyzeResponse,
+  PreviousAnalysisSnapshot,
+  SourceChunkInput,
+  VagueTermHit,
+  VerifiedItem,
+} from '../schemas/brief';
 
 export type AnalyzeStageEvent =
   | { type: 'stage'; stage: 'guard'; message: string }
@@ -32,6 +40,8 @@ export interface PipelineOptions {
   extractor?: LlmExtractorFn;
   timeoutMs?: number;
   rulesOnly?: boolean;
+  chunks?: readonly SourceChunkInput[];
+  previousSnapshot?: PreviousAnalysisSnapshot;
   onStage?: (event: AnalyzeStageEvent) => void;
 }
 
@@ -43,14 +53,14 @@ export type OrchestratorResult =
     }
   | {
       ok: false;
-      code: 'INVALID_TYPE' | 'EMPTY_INPUT' | 'INPUT_TOO_LONG';
+      code: 'INVALID_TYPE' | 'EMPTY_INPUT' | 'INPUT_TOO_LONG' | 'TOO_MANY_CHUNKS';
       error: string;
     };
 
 /**
- * Full 10-stage BriefReady pipeline orchestrator.
- * Never returns unverified LLM quotes and automatically degrades to rules-only mode
- * when no API key is configured or the LLM fails, times out, or emits invalid JSON.
+ * Full BriefReady pipeline orchestrator.
+ * Supports multi-document & multi-turn SourceChunk[] provenance, index-preserving decoy masking,
+ * chronological override resolution, cross-slot feasibility checks, and v1->v2 revision diffs.
  */
 export async function runAnalyzePipeline(
   rawInput: unknown,
@@ -60,13 +70,59 @@ export async function runAnalyzePipeline(
   const emit = options.onStage;
 
   emit?.({ type: 'stage', stage: 'guard', message: 'Validating request...' });
-  const guarded = guardInput(rawInput);
+
+  if (options.chunks && options.chunks.length > MAX_SOURCE_CHUNKS) {
+    return {
+      ok: false,
+      code: 'TOO_MANY_CHUNKS',
+      error: `Request exceeds the maximum of ${MAX_SOURCE_CHUNKS} document/thread chunks.`,
+    };
+  }
+
+  let effectiveRawInput: unknown = rawInput;
+  if (
+    (typeof rawInput !== 'string' || rawInput.trim().length === 0) &&
+    options.chunks &&
+    options.chunks.length > 0
+  ) {
+    effectiveRawInput = options.chunks
+      .map((c) => c.text.trim())
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  const guarded = guardInput(effectiveRawInput);
   if (!guarded.ok) {
     return guarded;
   }
 
+  const { text: canonicalText, chunks } = buildCanonicalChunks(guarded.text, options.chunks);
+  if (canonicalText.length === 0) {
+    return {
+      ok: false,
+      code: 'EMPTY_INPUT',
+      error: 'Please paste a project request before analysing.',
+    };
+  }
+  if (canonicalText.length > MAX_INPUT_CHARS) {
+    return {
+      ok: false,
+      code: 'INPUT_TOO_LONG',
+      error: `Combined project request exceeds the ${MAX_INPUT_CHARS.toLocaleString('en-US')}-character limit (${canonicalText.length.toLocaleString('en-US')} characters provided).`,
+    };
+  }
+
   const warnings = [...guarded.warnings];
-  const { vagueTerms, ruleItems } = runRuleEngine(guarded.text);
+  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons } = runRuleEngine(
+    canonicalText,
+    chunks,
+  );
+
+  if (decoyMaskCount > 0) {
+    warnings.push(
+      `Decoy shield masked ${decoyMaskCount} ${decoyReasons.join('/')} span${decoyMaskCount === 1 ? '' : 's'} to prevent false rule extraction.`,
+    );
+  }
 
   emit?.({
     type: 'stage',
@@ -86,7 +142,7 @@ export async function runAnalyzePipeline(
     emit?.({ type: 'stage', stage: 'llm', message: 'Extracting requirements...' });
     const extractor = options.extractor ?? extractWithLlm;
     const llmOutcome = await extractor(
-      guarded.text,
+      canonicalText,
       options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {},
     );
 
@@ -94,7 +150,7 @@ export async function runAnalyzePipeline(
 
     if (llmOutcome.ok) {
       mode = 'ai';
-      const verification = verifyQuotes(guarded.text, llmOutcome.items);
+      const verification = verifyQuotes(canonicalText, llmOutcome.items, chunks);
       verifiedLlmItems = verification.items;
       downgradeCount = verification.downgradeCount;
       if (downgradeCount > 0) {
@@ -139,13 +195,31 @@ export async function runAnalyzePipeline(
 
   const merged = mergeFindings(ruleItems, verifiedLlmItems, vagueTerms);
   emit?.({ type: 'stage', stage: 'gaps', message: 'Identifying missing decisions...' });
-  const { items, decisions } = checkGaps(merged);
+  const { items, decisions, overrides, feasibilityWarnings } = checkGaps(merged, chunks);
   warnings.push(...collectScopeWarnings(items));
 
   emit?.({ type: 'stage', stage: 'brief', message: 'Building project brief...' });
   const brief = generateBrief(items);
   const questions = generateQuestions(items);
   const clarity = computeClarityScore(decisions);
+
+  const revisionDiff = options.previousSnapshot
+    ? computeScopeRevisionDiff({
+        fromVersion: options.previousSnapshot.version,
+        toVersion: options.previousSnapshot.version + 1,
+        previousClarity: options.previousSnapshot.clarity,
+        nextClarity: clarity,
+        ...(options.previousSnapshot.feasibilityCount !== undefined
+          ? { previousFeasibilityCount: options.previousSnapshot.feasibilityCount }
+          : {}),
+        nextFeasibilityWarnings: feasibilityWarnings,
+        ...(options.previousSnapshot.questionCount !== undefined
+          ? { previousQuestionCount: options.previousSnapshot.questionCount }
+          : {}),
+        nextQuestionCount: questions.length,
+        items,
+      })
+    : undefined;
 
   const response: AnalyzeResponse = {
     items,
@@ -156,6 +230,10 @@ export async function runAnalyzePipeline(
     mode,
     warnings,
     downgradeCount,
+    chunks,
+    overrides,
+    feasibilityWarnings,
+    ...(revisionDiff ? { revisionDiff } : {}),
   };
 
   // Log only non-PII counters (never log request text or user quotes)
@@ -164,6 +242,9 @@ export async function runAnalyzePipeline(
     downgradeCount,
     confirmedDecisions: clarity.confirmed,
     warningsCount: warnings.length,
+    chunksCount: chunks.length,
+    overridesCount: overrides.length,
+    feasibilityCount: feasibilityWarnings.length,
     durationMs: Date.now() - startedAt,
   });
 
@@ -171,7 +252,7 @@ export async function runAnalyzePipeline(
 
   return {
     ok: true,
-    cleanedText: guarded.text,
+    cleanedText: canonicalText,
     response,
   };
 }

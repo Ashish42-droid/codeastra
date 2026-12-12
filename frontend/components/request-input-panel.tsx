@@ -14,14 +14,21 @@ import {
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { importRequestFile, type DocumentImportResult } from '@/lib/document-import';
+import { importMultipleRequestFiles, type DocumentImportResult } from '@/lib/document-import';
 import { REQUEST_EXAMPLES } from '@/lib/examples';
-import { MAX_INPUT_CHARS } from '@/lib/brief-contract';
+import {
+  MAX_IMPORT_FILES,
+  MAX_INPUT_CHARS,
+  MAX_SOURCE_CHUNKS,
+  type SourceChunkInput,
+} from '@/lib/brief-contract';
 import { redactSensitiveInfo } from '@/lib/redact';
 
 interface RequestInputPanelProps {
   value: string;
   onChange: (next: string) => void;
+  importedChunks: readonly SourceChunkInput[];
+  onImportedChunksChange: (chunks: SourceChunkInput[]) => void;
   redactContactInfo: boolean;
   onRedactChange: (enabled: boolean) => void;
   isLoading: boolean;
@@ -37,6 +44,8 @@ interface RequestInputPanelProps {
 export function RequestInputPanel({
   value,
   onChange,
+  importedChunks,
+  onImportedChunksChange,
   redactContactInfo,
   onRedactChange,
   isLoading,
@@ -51,12 +60,13 @@ export function RequestInputPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isImportingFile, setIsImportingFile] = useState(false);
-  const [importNotice, setImportNotice] = useState<DocumentImportResult | null>(null);
+  const [importedDocs, setImportedDocs] = useState<DocumentImportResult[]>([]);
   const [importError, setImportError] = useState<string | null>(null);
 
   const charCount = value.length;
   const trimmedCount = value.trim().length;
   const isOverLimit = trimmedCount > MAX_INPUT_CHARS;
+  const isOverChunkLimit = importedChunks.length > MAX_SOURCE_CHUNKS;
 
   const redactionPreview = useMemo(() => {
     if (!redactContactInfo || value.length === 0) {
@@ -77,29 +87,55 @@ export function RequestInputPanel({
     }
   };
 
-  const handleProcessFile = async (file: File | undefined) => {
-    if (!file || isLoading) {
+  const syncDocsToChunksAndText = (docs: DocumentImportResult[]) => {
+    const nextChunks: SourceChunkInput[] = [];
+    for (const doc of docs) {
+      for (const chunk of doc.chunks) {
+        nextChunks.push({
+          ...chunk,
+          order: nextChunks.length,
+        });
+      }
+    }
+    setImportedDocs(docs);
+    onImportedChunksChange(nextChunks);
+    onChange(nextChunks.map((c) => c.text).join('\n\n'));
+  };
+
+  const handleProcessFiles = async (files: FileList | readonly File[] | null | undefined) => {
+    if (!files || files.length === 0 || isLoading) {
       return;
     }
     setImportError(null);
-    setImportNotice(null);
     setIsImportingFile(true);
     try {
-      const result = await importRequestFile(file);
-      onChange(result.text);
-      setImportNotice(result);
-      onNotify?.(`Imported ${result.fileName} (${result.charCount.toLocaleString()} chars).`);
+      const result = await importMultipleRequestFiles(files, importedDocs.length);
+      const nextDocs = [...importedDocs, ...result.documents];
+      if (nextDocs.length > MAX_IMPORT_FILES) {
+        throw new Error(`You can import at most ${MAX_IMPORT_FILES} files per analysis.`);
+      }
+      syncDocsToChunksAndText(nextDocs);
+      const totalChars = nextDocs.reduce((sum, d) => sum + d.charCount, 0);
+      onNotify?.(
+        `Imported ${result.documents.length} file${result.documents.length === 1 ? '' : 's'} (${totalChars.toLocaleString()} chars locally).`,
+      );
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Unable to extract text from this file.');
+      setImportError(err instanceof Error ? err.message : 'Unable to extract text from file(s).');
     } finally {
       setIsImportingFile(false);
     }
   };
 
+  const handleRemoveImportedDoc = (idxToRemove: number) => {
+    const nextDocs = importedDocs.filter((_, idx) => idx !== idxToRemove);
+    setImportError(null);
+    syncDocsToChunksAndText(nextDocs);
+  };
+
   const handleFileInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = '';
-    await handleProcessFile(file);
+    await handleProcessFiles(files);
   };
 
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
@@ -124,55 +160,47 @@ export function RequestInputPanel({
     if (isLoading) {
       return;
     }
-    const file = event.dataTransfer.files[0];
-    if (!file) {
+    const files = event.dataTransfer.files;
+    if (!files || files.length === 0) {
       return;
     }
     event.preventDefault();
-    await handleProcessFile(file);
+    await handleProcessFiles(files);
   };
 
   const handleTrimToLimit = () => {
     const trimmed = value.trim().slice(0, MAX_INPUT_CHARS).trimEnd();
     onChange(trimmed);
-    if (importNotice) {
-      setImportNotice({
-        ...importNotice,
-        text: trimmed,
-        charCount: trimmed.length,
-        exceedsLimit: false,
-      });
-    }
+    onImportedChunksChange([]);
     onNotify?.(`Trimmed imported text to ${MAX_INPUT_CHARS.toLocaleString()} characters.`);
   };
 
   return (
     <section
       aria-label="Project request input"
-      className="rounded-2xl border border-[#E5EAF1] bg-white p-4 shadow-[0_6px_28px_-14px_rgba(16,29,53,0.1)] transition-all duration-200 hover:border-[#CFD8E6] sm:p-7 dark:border-slate-800 dark:bg-[#101829] dark:hover:border-slate-700 print:hidden"
+      className="rounded-2xl border border-[#E2E5EB] bg-white p-4 shadow-[0_8px_28px_-16px_rgba(15,23,42,0.12)] transition-all duration-200 hover:border-[#CBD5E1] sm:p-6 dark:border-[#1F2937] dark:bg-[#11161F] dark:hover:border-slate-700 print:hidden"
     >
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <label
             id="input-heading"
             htmlFor="project-request-textarea"
-            className="block text-xl font-bold tracking-tight text-[#101D35] dark:text-white"
+            className="block text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]"
           >
             Analyze a Project Request
           </label>
-          <p className="mt-1 text-sm text-[#526077] dark:text-slate-300">
-            Paste one client email, WhatsApp/Slack thread, or drop a <code>.txt</code>,{' '}
-            <code>.md</code>, <code>.eml</code>, <code>.docx</code>, or <code>.pdf</code> file.
+          <p className="mt-1 text-xs font-medium text-[#475569] sm:text-sm dark:text-[#CBD5E1]">
+            Paste an email/chat thread or drop up to {MAX_IMPORT_FILES} <code>.txt</code>,{' '}
+            <code>.md</code>, <code>.eml</code>, <code>.docx</code>, or <code>.pdf</code> files.
           </p>
         </div>
 
-        {/* Compact horizontal-scroll chip bar on mobile so the textarea stays above the fold */}
         <div
           className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="group"
           aria-label="Sample inputs and file import"
         >
-          <span className="shrink-0 text-xs font-semibold text-[#526077] dark:text-slate-400">
+          <span className="shrink-0 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
             Examples:
           </span>
           {REQUEST_EXAMPLES.map((example) => {
@@ -183,17 +211,18 @@ export function RequestInputPanel({
                 type="button"
                 onClick={() => {
                   onChange(example.text);
-                  setImportNotice(null);
+                  setImportedDocs([]);
+                  onImportedChunksChange([]);
                   setImportError(null);
                 }}
                 aria-pressed={active}
                 title={example.hint}
                 disabled={isLoading}
                 className={cn(
-                  'shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8]',
+                  'shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63]',
                   active
-                    ? 'border-[#101D35] bg-[#101D35] text-white dark:border-indigo-500 dark:bg-indigo-700'
-                    : 'border-[#E5EAF1] bg-[#F7F9FC] text-[#17243A] hover:border-[#4778E8]/50 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+                    ? 'border-[#0F172A] bg-[#0F172A] text-white dark:border-[#0D5C63] dark:bg-[#0D5C63]'
+                    : 'border-[#E2E5EB] bg-[#FAF9F5] text-[#0F172A] hover:border-[#0D5C63]/50 hover:bg-white dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#F8FAFC] dark:hover:border-[#2DD4BF]/50',
                 )}
               >
                 {example.label}
@@ -204,9 +233,12 @@ export function RequestInputPanel({
             type="button"
             onClick={onToggleComparison}
             aria-expanded={showComparison}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5EAF1] bg-white px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-[#182B49] hover:border-[#4778E8]/50 hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-200"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E5EB] bg-white px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-[#0F172A] hover:border-[#0D5C63]/50 hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#2DD4BF]"
           >
-            <BarChart3 className="h-3.5 w-3.5 text-[#4778E8]" aria-hidden="true" />
+            <BarChart3
+              className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]"
+              aria-hidden="true"
+            />
             Compare sample quality
           </button>
         </div>
@@ -217,15 +249,16 @@ export function RequestInputPanel({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative mt-3.5 rounded-xl border transition-colors',
+          'relative mt-3.5 rounded-xl border transition-all duration-200',
           isDraggingFile
-            ? 'border-dashed border-[#2856BD] bg-[#EEF3FD]/70 dark:border-indigo-400 dark:bg-indigo-950/40'
+            ? '-translate-y-0.5 scale-[1.006] border-dashed border-[#0D5C63] bg-[#E6F4F4]/70 shadow-md dark:border-[#2DD4BF] dark:bg-[#0D5C63]/20'
             : 'border-transparent',
         )}
       >
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           aria-label="Import brief document file"
           accept=".txt,.md,.markdown,.eml,.csv,.json,.docx,.pdf"
           onChange={handleFileInputChange}
@@ -239,6 +272,10 @@ export function RequestInputPanel({
           value={value}
           onChange={(e) => {
             onChange(e.target.value);
+            if (importedChunks.length > 0) {
+              onImportedChunksChange([]);
+              setImportedDocs([]);
+            }
             if (importError) {
               setImportError(null);
             }
@@ -246,40 +283,42 @@ export function RequestInputPanel({
           onKeyDown={handleKeyDown}
           disabled={isLoading || isImportingFile}
           aria-describedby="char-counter privacy-notice"
-          aria-invalid={errorMessage || isOverLimit || importError ? 'true' : 'false'}
-          placeholder="Paste your client's project request here, or drag & drop a .txt, .md, .eml, .docx, or .pdf file..."
+          aria-invalid={
+            errorMessage || isOverLimit || isOverChunkLimit || importError ? 'true' : 'false'
+          }
+          placeholder="Paste a request or chat/email thread, or drop up to 5 .txt, .md, .eml, .docx, or .pdf files..."
           className={cn(
-            'w-full resize-y rounded-xl border bg-[#F7F9FC]/60 px-4 py-3.5 text-sm leading-relaxed text-[#17243A] transition-colors placeholder:text-[#526077]/80 focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] disabled:bg-slate-50 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-950 dark:disabled:bg-slate-900',
-            errorMessage || isOverLimit || importError
+            'w-full resize-y rounded-xl border bg-[#FAF9F5]/70 px-4 py-3.5 text-sm leading-relaxed text-[#0F172A] transition-colors placeholder:text-[#475569]/80 focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:bg-slate-50 dark:bg-[#0A0D12] dark:text-[#F8FAFC] dark:placeholder:text-[#94A3B8] dark:focus:bg-[#0A0D12] dark:disabled:bg-[#11161F]',
+            errorMessage || isOverLimit || isOverChunkLimit || importError
               ? 'border-[#D65B62] dark:border-rose-500'
-              : 'border-[#E5EAF1] focus:border-[#4778E8] dark:border-slate-700',
+              : 'border-[#E2E5EB] focus:border-[#0D5C63] dark:border-[#1F2937] dark:focus:border-[#2DD4BF]',
           )}
         />
 
         {isDraggingFile && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-[#EEF3FD]/85 text-sm font-semibold text-[#101D35] dark:bg-slate-900/90 dark:text-indigo-200">
-            Drop document to extract text locally in your browser
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-[#E6F4F4]/90 text-sm font-semibold text-[#0D5C63] dark:bg-[#11161F]/90 dark:text-[#2DD4BF]">
+            Drop up to {MAX_IMPORT_FILES} documents to extract pages &amp; sections locally
           </div>
         )}
       </div>
 
-      {(importNotice || importError || isImportingFile) && (
+      {(importedDocs.length > 0 || importError || isImportingFile || isOverChunkLimit) && (
         <div
           className={cn(
-            'mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs',
-            importError
+            'mt-2.5 flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 text-xs',
+            importError || isOverChunkLimit
               ? 'border-[#F1C4C7] bg-[#FDF0F1] font-medium text-[#9B232B] dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200'
-              : 'border-[#E5EAF1] bg-[#F7F9FC] text-[#17243A] dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200',
+              : 'border-[#E2E5EB] bg-[#FAF9F5] text-[#0F172A] dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200',
           )}
-          role={importError ? 'alert' : 'status'}
+          role={importError || isOverChunkLimit ? 'alert' : 'status'}
         >
           {isImportingFile ? (
             <span className="inline-flex items-center gap-2 font-medium">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4778E8]" aria-hidden="true" />
-              Extracting document text locally inside your browser...
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C63]" aria-hidden="true" />
+              Extracting document pages & sections locally inside your browser...
             </span>
           ) : importError ? (
-            <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span>{importError}</span>
               <button
                 type="button"
@@ -288,41 +327,73 @@ export function RequestInputPanel({
               >
                 Dismiss
               </button>
-            </>
-          ) : importNotice ? (
+            </div>
+          ) : (
             <>
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-[#2856BD] dark:text-indigo-300" />
-                Imported <strong>{importNotice.fileName}</strong>
-                {importNotice.pageCount ? ` (${importNotice.pageCount} pages)` : ''} —{' '}
-                {importNotice.charCount.toLocaleString()} chars locally.
-                {isOverLimit && ' Exceeds the 6,000-character limit.'}
-              </span>
-              <div className="flex items-center gap-2">
-                {isOverLimit && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <FileText className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#5EEAD4]" />
+                  {importedDocs.length} file{importedDocs.length === 1 ? '' : 's'} ·{' '}
+                  {importedChunks.length} provenance chunk{importedChunks.length === 1 ? '' : 's'}
+                  {isOverLimit &&
+                    ` — exceeds ${MAX_INPUT_CHARS.toLocaleString('en-US')}-char limit.`}
+                  {isOverChunkLimit &&
+                    ` — exceeds ${MAX_SOURCE_CHUNKS}-chunk limit (${importedChunks.length} chunks).`}
+                </span>
+                <div className="flex items-center gap-2">
+                  {isOverLimit && (
+                    <button
+                      type="button"
+                      onClick={handleTrimToLimit}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#F2D59B] bg-[#FEF7E7] px-2.5 py-1 font-semibold text-[#85580A] hover:bg-[#FCECC8] dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+                    >
+                      <Scissors className="h-3 w-3" aria-hidden="true" />
+                      Trim to {MAX_INPUT_CHARS.toLocaleString('en-US')} chars
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={handleTrimToLimit}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#F2D59B] bg-[#FEF7E7] px-2.5 py-1 font-semibold text-[#85580A] hover:bg-[#FCECC8] dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+                    onClick={() => {
+                      setImportedDocs([]);
+                      onImportedChunksChange([]);
+                    }}
+                    className="font-semibold text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
                   >
-                    <Scissors className="h-3 w-3" aria-hidden="true" />
-                    Trim to 6,000 chars
+                    Detach files
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setImportNotice(null)}
-                  className="font-semibold text-[#526077] hover:text-[#17243A] dark:text-slate-400 dark:hover:text-white"
-                >
-                  Dismiss
-                </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {importedDocs.map((doc, idx) => (
+                  <span
+                    key={`${doc.fileName}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E5EB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F172A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <span>
+                      {doc.fileName} (
+                      {doc.pageCount
+                        ? `${doc.pageCount}p`
+                        : `${doc.chunks.length} ${doc.chunks.length === 1 ? 'part' : 'parts'}`}
+                      , {doc.charCount.toLocaleString()} chars)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImportedDoc(idx)}
+                      aria-label={`Remove ${doc.fileName}`}
+                      className="rounded p-0.5 text-[#475569] hover:bg-[#FDF0F1] hover:text-[#9B232B] dark:text-slate-400"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
               </div>
             </>
-          ) : null}
+          )}
         </div>
       )}
 
-      <div className="mt-3.5 flex flex-col gap-3 border-t border-[#E5EAF1] pt-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+      <div className="mt-3.5 flex flex-col gap-3 border-t border-[#E2E5EB] pt-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2.5">
             <Switch.Root
@@ -331,10 +402,10 @@ export function RequestInputPanel({
               onCheckedChange={onRedactChange}
               disabled={isLoading}
               className={cn(
-                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-[#E5EAF1] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-600',
+                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-[#E2E5EB] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937]',
                 redactContactInfo
-                  ? 'border-[#101D35] bg-[#101D35] dark:border-indigo-500 dark:bg-indigo-600'
-                  : 'bg-slate-200 dark:bg-slate-700',
+                  ? 'border-[#0F172A] bg-[#0F172A] dark:border-[#0D5C63] dark:bg-[#0D5C63]'
+                  : 'bg-slate-200 dark:bg-[#1F2937]',
               )}
             >
               <Switch.Thumb
@@ -346,7 +417,7 @@ export function RequestInputPanel({
             </Switch.Root>
             <label
               htmlFor="redact-contact-switch"
-              className="cursor-pointer text-sm font-medium text-[#17243A] dark:text-slate-200"
+              className="cursor-pointer text-sm font-medium text-[#0F172A] dark:text-slate-200"
             >
               Redact emails and phone numbers
             </label>
@@ -359,7 +430,7 @@ export function RequestInputPanel({
                   'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
                   detectedMaskTotal > 0
                     ? 'border-[#B7DFCE] bg-[#E7F5EF] text-[#0E5E41] dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200'
-                    : 'border-[#E5EAF1] bg-[#F7F9FC] text-[#526077] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                    : 'border-[#E2E5EB] bg-[#FAF9F5] text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
                 )}
               >
                 {detectedMaskTotal > 0
@@ -374,7 +445,7 @@ export function RequestInputPanel({
                     onNotify?.('Applied local email/phone masking in editor.');
                   }}
                   disabled={isLoading}
-                  className="rounded-lg border border-[#E5EAF1] bg-white px-2 py-0.5 text-xs font-semibold text-[#182B49] hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-200"
+                  className="rounded-lg border border-[#E2E5EB] bg-white px-2 py-0.5 text-xs font-semibold text-[#0F172A] hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-700 dark:bg-slate-800 dark:text-[#5EEAD4]"
                 >
                   Mask in editor
                 </button>
@@ -388,7 +459,7 @@ export function RequestInputPanel({
               'text-xs font-semibold tabular-nums',
               isOverLimit
                 ? 'text-[#9B232B] dark:text-rose-300'
-                : 'text-[#526077] dark:text-slate-300',
+                : 'text-[#475569] dark:text-slate-300',
             )}
           >
             {charCount}/{MAX_INPUT_CHARS}
@@ -400,23 +471,24 @@ export function RequestInputPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={isLoading || isImportingFile}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5EAF1] bg-white px-3.5 py-2 text-xs font-semibold text-[#17243A] transition-colors hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            disabled={isLoading || isImportingFile || importedDocs.length >= MAX_IMPORT_FILES}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E5EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:opacity-50 dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#F8FAFC] dark:hover:bg-[#1F2937]"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            Import file
+            Import files ({importedDocs.length}/{MAX_IMPORT_FILES})
           </button>
 
           {value.length > 0 && (
             <button
               type="button"
               onClick={() => {
-                setImportNotice(null);
+                setImportedDocs([]);
+                onImportedChunksChange([]);
                 setImportError(null);
                 onClear();
               }}
               disabled={isLoading}
-              className="inline-flex items-center gap-1 rounded-full border border-[#E5EAF1] bg-white px-3.5 py-2 text-sm font-semibold text-[#526077] transition-colors hover:bg-[#F7F9FC] hover:text-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-full border border-[#E2E5EB] bg-white px-3.5 py-2 text-sm font-semibold text-[#475569] transition-colors hover:bg-[#FAF9F5] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:opacity-50 dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#CBD5E1] dark:hover:bg-[#1F2937]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               Clear
@@ -425,8 +497,8 @@ export function RequestInputPanel({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={isLoading || isImportingFile || isOverLimit}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#101D35] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 hover:scale-[1.01] hover:bg-[#182B49] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto dark:bg-indigo-700 dark:hover:bg-indigo-600"
+            disabled={isLoading || isImportingFile || isOverLimit || isOverChunkLimit}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 hover:bg-[#1E293B] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -449,7 +521,7 @@ export function RequestInputPanel({
           className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F1C4C7] bg-[#FDF0F1] px-4 py-3 text-sm font-medium text-[#9B232B] dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200"
         >
           <span>{errorMessage}</span>
-          {trimmedCount > 0 && !isOverLimit && !isLoading && (
+          {trimmedCount > 0 && !isOverLimit && !isOverChunkLimit && !isLoading && (
             <button
               type="button"
               onClick={onSubmit}
@@ -464,16 +536,15 @@ export function RequestInputPanel({
 
       <p
         id="privacy-notice"
-        className="mt-3.5 flex items-start gap-2 rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] px-3.5 py-2.5 text-xs leading-relaxed text-[#526077] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300"
+        className="mt-3 flex items-center gap-2 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3.5 py-2 text-xs text-[#475569] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#CBD5E1]"
       >
         <ShieldCheck
-          className="mt-0.5 h-4 w-4 shrink-0 text-[#16865D] dark:text-emerald-400"
+          className="h-4 w-4 shrink-0 text-[#16865D] dark:text-[#2DD4BF]"
           aria-hidden="true"
         />
         <span>
-          <strong className="text-[#17243A] dark:text-slate-100">Privacy notice:</strong> Imported
-          files are read locally in your browser; requests are never logged or stored on any server
-          database. Saved history remains solely in browser local storage.
+          <strong className="text-[#0F172A] dark:text-[#F8FAFC]">Local privacy:</strong> Files are
+          parsed in-browser; zero request DB storage; history stays in localStorage.
         </span>
       </p>
     </section>

@@ -1,4 +1,5 @@
-import type { LlmExtractionItem, VerifiedItem } from '../schemas/brief';
+import type { LlmExtractionItem, SourceChunk, VerifiedItem } from '../schemas/brief';
+import { attachChunkProvenance } from './source-chunks';
 
 interface NormalizedMap {
   normalized: string;
@@ -84,6 +85,7 @@ export interface QuoteVerificationResult {
 export function verifyQuotes(
   originalText: string,
   candidates: readonly LlmExtractionItem[],
+  chunks: readonly SourceChunk[] = [],
 ): QuoteVerificationResult {
   const { normalized: haystack, indexMap } = buildNormalizedMap(originalText);
   let downgradeCount = 0;
@@ -177,7 +179,7 @@ export function verifyQuotes(
     const origEnd = origEndBase + lastStep;
     const exactSlice = originalText.slice(origStart, origEnd);
 
-    verified.push({
+    const verifiedItem: VerifiedItem = {
       id: item.id,
       category: item.category,
       label: item.label,
@@ -187,7 +189,9 @@ export function verifyQuotes(
       end: origEnd,
       source: 'llm',
       ...decisionPart,
-    });
+    };
+
+    verified.push(chunks.length > 0 ? attachChunkProvenance(verifiedItem, chunks) : verifiedItem);
   }
 
   return { items: verified, downgradeCount };

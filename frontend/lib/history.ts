@@ -1,4 +1,9 @@
-import type { AnalyzeResponse } from './brief-contract';
+import type {
+  AnalyzeResponse,
+  ClarifySessionPublic,
+  PreviousAnalysisSnapshot,
+  SourceChunkInput,
+} from './brief-contract';
 import type { EditableBriefState } from './export';
 import type { FollowUpAnswer } from './follow-up';
 
@@ -16,9 +21,14 @@ export interface SavedRequestEntry {
   cachedEditableState?: EditableBriefState;
   cachedAnalyzedText?: string;
   cachedRedactionCounts?: { emails: number; phones: number } | null;
+  cachedChunks?: SourceChunkInput[];
+  cachedVersion?: number;
+  cachedPreviousSnapshot?: PreviousAnalysisSnapshot | null;
+  cachedShareSession?: ClarifySessionPublic | null;
 }
 
 const HISTORY_STORAGE_KEY = 'briefready-previous-requests-v1';
+const ACTIVE_WORKSPACE_SESSION_KEY = 'briefready-active-workspace-id-v1';
 const HISTORY_EVENT = 'briefready-history-change';
 const MAX_SAVED_REQUESTS = 25;
 const SERVER_EMPTY_SNAPSHOT: SavedRequestEntry[] = [];
@@ -139,6 +149,44 @@ export interface UpsertSavedRequestInput {
   cachedEditableState?: EditableBriefState;
   cachedAnalyzedText?: string;
   cachedRedactionCounts?: { emails: number; phones: number } | null;
+  cachedChunks?: SourceChunkInput[];
+  cachedVersion?: number;
+  cachedPreviousSnapshot?: PreviousAnalysisSnapshot | null;
+  cachedShareSession?: ClarifySessionPublic | null;
+}
+
+export function setActiveWorkspaceOriginalRequest(originalRequest: string | null): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    if (!originalRequest) {
+      window.sessionStorage.removeItem(ACTIVE_WORKSPACE_SESSION_KEY);
+    } else {
+      window.sessionStorage.setItem(ACTIVE_WORKSPACE_SESSION_KEY, originalRequest.trim());
+    }
+  } catch {
+    // Ignore sessionStorage restrictions cleanly
+  }
+}
+
+export function getActiveWorkspaceEntry(): SavedRequestEntry | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const targetOriginal = window.sessionStorage.getItem(ACTIVE_WORKSPACE_SESSION_KEY);
+    if (!targetOriginal) {
+      return null;
+    }
+    return (
+      getSavedRequestsSnapshot().find(
+        (entry) => entry.originalRequest.trim() === targetOriginal.trim(),
+      ) ?? null
+    );
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -160,6 +208,14 @@ export function saveOrUpdateRequestEntry(input: UpsertSavedRequestInput): SavedR
       : {}),
     ...(input.cachedRedactionCounts !== undefined
       ? { cachedRedactionCounts: input.cachedRedactionCounts }
+      : {}),
+    ...(input.cachedChunks !== undefined ? { cachedChunks: input.cachedChunks } : {}),
+    ...(input.cachedVersion !== undefined ? { cachedVersion: input.cachedVersion } : {}),
+    ...(input.cachedPreviousSnapshot !== undefined
+      ? { cachedPreviousSnapshot: input.cachedPreviousSnapshot }
+      : {}),
+    ...(input.cachedShareSession !== undefined
+      ? { cachedShareSession: input.cachedShareSession }
       : {}),
   };
 
@@ -210,6 +266,7 @@ export function deleteSavedRequest(id: string): SavedRequestEntry[] {
 export function clearSavedRequests(): SavedRequestEntry[] {
   cachedRawJson = '[]';
   cachedEntries = SERVER_EMPTY_SNAPSHOT;
+  setActiveWorkspaceOriginalRequest(null);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(HISTORY_STORAGE_KEY);

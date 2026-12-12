@@ -26,6 +26,12 @@ export function getAnalyzeEndpoint(): string {
   return base ? `${base}/api/analyze` : '/api/analyze';
 }
 
+export function getClarifyEndpoint(suffix = ''): string {
+  const base = getApiBaseUrl();
+  const cleanSuffix = suffix ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : '';
+  return base ? `${base}/api/clarify${cleanSuffix}` : `/api/clarify${cleanSuffix}`;
+}
+
 export function validateEndpointForBrowser(endpoint: string): string | null {
   if (typeof window === 'undefined') {
     return null;

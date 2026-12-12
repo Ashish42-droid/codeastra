@@ -14,7 +14,7 @@ interface SiteNavbarProps {
 
 const NAV_LINKS = [
   { href: '#how-it-works', label: 'How it works' },
-  { href: '#features', label: 'Features' },
+  { href: '#features', label: 'Round 3 Stack' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#faq', label: 'FAQ' },
 ] as const;
@@ -48,35 +48,35 @@ export function SiteNavbar({
       className={cn(
         'sticky top-0 z-40 w-full border-b transition-all duration-300 print:hidden',
         scrolled
-          ? 'border-[#E5EAF1] bg-white/95 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]/95'
-          : 'border-transparent bg-[#F7F9FC]/95 dark:bg-[#090E1A]/95',
+          ? 'border-[#E2E5EB] bg-white/95 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F]/95'
+          : 'border-transparent bg-[#FAF9F5]/95 dark:bg-[#0A0D12]/95',
       )}
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <a
           href="#top"
           onClick={() => setActiveAnchor('')}
-          className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4778E8]"
+          className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D5C63] dark:focus-visible:outline-[#2DD4BF]"
         >
           <svg
-            width="34"
-            height="34"
+            width="32"
+            height="32"
             viewBox="0 0 36 36"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
             className="shrink-0"
           >
-            <rect width="36" height="36" rx="9" fill="#101D35" />
+            <rect width="36" height="36" rx="8" fill="#0F172A" />
             <path
               d="M11 11.5H20.5C22.9853 11.5 25 13.5147 25 16C25 18.4853 22.9853 20.5 20.5 20.5H11V11.5Z"
               stroke="#FFFFFF"
               strokeWidth="2.2"
             />
-            <path d="M11 20.5H19.5C21.7091 20.5 23.5 22.2909 23.5 24.5H11V20.5Z" fill="#4778E8" />
+            <path d="M11 20.5H19.5C21.7091 20.5 23.5 22.2909 23.5 24.5H11V20.5Z" fill="#0D5C63" />
             <circle cx="25.5" cy="11.5" r="2.2" fill="#16865D" />
           </svg>
-          <span className="text-lg font-bold tracking-tight text-[#101D35] dark:text-white">
+          <span className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             BriefReady
           </span>
         </a>
@@ -90,17 +90,17 @@ export function SiteNavbar({
                 href={item.href}
                 onClick={() => handleAnchorClick(item.href)}
                 className={cn(
-                  'relative py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4778E8]',
+                  'relative py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D5C63] dark:focus-visible:outline-[#2DD4BF]',
                   isActive
-                    ? 'text-[#101D35] dark:text-white'
-                    : 'text-[#526077] hover:text-[#101D35] dark:text-slate-300 dark:hover:text-white',
+                    ? 'text-[#0F172A] dark:text-[#F8FAFC]'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]',
                 )}
               >
                 {item.label}
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-[#4778E8] transition-transform duration-200',
+                    'absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-[#0D5C63] transition-transform duration-200 dark:bg-[#2DD4BF]',
                     isActive ? 'scale-x-100' : 'scale-x-0',
                   )}
                 />
@@ -114,9 +114,12 @@ export function SiteNavbar({
             type="button"
             onClick={onTogglePreviousRequests}
             aria-expanded={showPreviousRequests}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF1] bg-white px-3 py-2 text-xs font-semibold text-[#17243A] transition-colors hover:border-[#4778E8]/50 hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0D5C63]/50 hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC] dark:hover:border-[#2DD4BF]/50 dark:hover:bg-[#161C28]"
           >
-            <History className="h-3.5 w-3.5 text-[#4778E8]" aria-hidden="true" />
+            <History
+              className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]"
+              aria-hidden="true"
+            />
             Previous requests ({savedRequestCount})
           </button>
 
@@ -125,11 +128,11 @@ export function SiteNavbar({
           <button
             type="button"
             onClick={onJumpToAnalyze}
-            className="group inline-flex items-center gap-2 rounded-full bg-[#101D35] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#182B49] hover:px-5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:bg-indigo-700 dark:hover:bg-indigo-600"
+            className="group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-all duration-200 hover:bg-[#1E293B] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]"
           >
             Analyze a Request
             <ArrowRight
-              className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </button>
@@ -142,7 +145,7 @@ export function SiteNavbar({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] bg-white p-2 text-[#17243A] hover:bg-[#F7F9FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="inline-flex items-center justify-center rounded-lg border border-[#E2E5EB] bg-white p-2 text-[#0F172A] hover:bg-[#FAF9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC]"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -154,29 +157,32 @@ export function SiteNavbar({
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-[#E5EAF1] bg-white px-4 py-4 shadow-sm lg:hidden dark:border-slate-800 dark:bg-[#0D1526]">
-          <nav aria-label="Mobile navigation" className="flex flex-col space-y-2">
+        <div className="border-t border-[#E2E5EB] bg-white px-4 py-4 shadow-sm lg:hidden dark:border-[#1F2937] dark:bg-[#11161F]">
+          <nav aria-label="Mobile navigation" className="flex flex-col space-y-1.5">
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => handleAnchorClick(item.href)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[#17243A] hover:bg-[#F7F9FC] dark:text-slate-100 dark:hover:bg-slate-800"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#FAF9F5] dark:text-[#F8FAFC] dark:hover:bg-[#161C28]"
               >
                 {item.label}
               </a>
             ))}
           </nav>
-          <div className="mt-4 flex flex-col gap-2 border-t border-[#E5EAF1] pt-3 dark:border-slate-800">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[#E2E5EB] pt-3 dark:border-[#1F2937]">
             <button
               type="button"
               onClick={() => {
                 onTogglePreviousRequests();
                 setMobileMenuOpen(false);
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#E5EAF1] bg-[#F7F9FC] px-3 py-2 text-xs font-semibold text-[#17243A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#E2E5EB] bg-[#FAF9F5] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#F8FAFC]"
             >
-              <History className="h-3.5 w-3.5 text-[#4778E8]" aria-hidden="true" />
+              <History
+                className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]"
+                aria-hidden="true"
+              />
               Previous requests ({savedRequestCount})
             </button>
             <button
@@ -185,7 +191,7 @@ export function SiteNavbar({
                 setMobileMenuOpen(false);
                 onJumpToAnalyze();
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#101D35] px-4 py-2.5 text-sm font-semibold text-white dark:bg-indigo-700"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white dark:bg-[#0D5C63]"
             >
               Analyze a Request
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

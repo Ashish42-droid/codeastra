@@ -17,8 +17,8 @@ export { BRIEF_EXPORT_FOOTER, TBC_TEXT };
  * strictly from verified Confirmed items. Never inserts Unclear or Missing claims as facts.
  */
 export function generateBrief(items: readonly VerifiedItem[]): BriefDocument {
-  const confirmedItems = items.filter((item) => item.label === 'Confirmed');
-  const unclearItems = items.filter((item) => item.label === 'Unclear');
+  const confirmedItems = items.filter((item) => item.label === 'Confirmed' && !item.supersededBy);
+  const unclearItems = items.filter((item) => item.label === 'Unclear' && !item.supersededBy);
 
   const deliverableItems = confirmedItems.filter(
     (item) => item.category === 'deliverable' && !item.decisionKey,

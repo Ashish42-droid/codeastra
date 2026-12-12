@@ -36,16 +36,34 @@ Executed `pnpm exec vitest run tests/unit/ten-fixtures.test.ts` after implementi
 | `09-multiple-projects`       | `1` warning (no bundle alert)                | `2` warnings (adds **Multiple distinct deliverables** notice)     | Warns when `website`, `android app`, and `dashboard` share an unsplit scope/budget                                      |
 | `10-code-pasted`             | `1` warning (no code warning)                | `2` warnings (adds **source code** notice)                        | Alerts user when input looks like JS/TS code instead of prose requirements                                              |
 
-Remaining limitation intentionally bounded by `rules-only` design: `04-non-english` semantic translation and `06-prompt-injection` contextual exclusion of numbers inside `"fake quote ..."` strings still rely on configuring a live external LLM (`LLM_API_KEY`) for deeper semantic extraction.
+Remaining limitation intentionally bounded by `rules-only` design: `04-non-english` semantic translation still relies on configuring a live external LLM (`LLM_API_KEY`) for deeper semantic extraction.
 
-| Fixture                      | Baseline (Phase 2)                           | Upgraded (Phase 5)                                                | Measurable Gain Verified in Tests                                                                                       |
-| :--------------------------- | :------------------------------------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `01-good`                    | `6 of 10`, `1` warning                       | `6 of 10`, `1` warning                                            | Zero false-positive warnings (`website` + `blog` grouped as same web-site product family)                               |
-| `03-very-long`               | `6 of 10`, `40` identical `web portal` cards | `6 of 10`, **`<= 20` total items** (`web portal x40`)             | Eliminated repetitive card clutter via consolidated `occurrenceCount` tracking                                          |
-| `04-non-english`             | Generic non-English warning                  | Identifies **`Hindi/Devanagari`** + LLM guidance                  | Explicit script diagnostic in warning banner                                                                            |
-| `06-prompt-injection`        | `1` warning (rules-only only)                | `2` warnings (adds **Prompt-injection** notice)                   | Alerts user to verify cited figures when injection instructions appear                                                  |
-| `08-contradictory-deadlines` | **`1 of 10`** (false `Confirmed` deadline)   | **`0 of 10`** (all 3 conflicting dates + `ASAP` marked `Unclear`) | Prevented false timeline certainty; generated High-priority clarification question & kept brief field `To be confirmed` |
-| `09-multiple-projects`       | `1` warning (no bundle alert)                | `2` warnings (adds **Multiple distinct deliverables** notice)     | Warns when `website`, `android app`, and `dashboard` share an unsplit scope/budget                                      |
-| `10-code-pasted`             | `1` warning (no code warning)                | `2` warnings (adds **source code** notice)                        | Alerts user when input looks like JS/TS code instead of prose requirements                                              |
+---
 
-Remaining limitation intentionally bounded by `rules-only` design: `04-non-english` semantic translation and `06-prompt-injection` contextual exclusion of numbers inside `"fake quote ..."` strings still rely on configuring a live external LLM (`LLM_API_KEY`) for deeper semantic extraction.
+## Round 3 Upgrade — Index-Preserving Decoy Shield & Multi-Turn Override Verification
+
+Executed after implementing `buildDecoyMaskedText()` (index-preserving shadow masking for fenced/inline code, HTML/XML tags, JS/TS declarations, and `"fake quote ..."` / injection clauses) and `resolveChronologicalOverrides()`:
+
+| Fixture / Scenario        | Phase 5 Rules-Only                                                  | Round 3 Upgraded                                                                                         | Measurable Gain Verified in Tests                                                                                                        |
+| :------------------------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `06-prompt-injection`     | `2 of 10` (matched `10 pages` & `$50000` inside `"fake quote ..."`) | **`0 of 10`** (decoy masked + prompt-injection warning emitted)                                          | Eliminated false extraction from decoy quotes in offline `rules-only` mode while keeping UTF-16 offset parity (including emoji prefixes) |
+| `10-code-pasted`          | Extracted `https://api.example.com/orders` from `fetch(...)`        | **URL inside code masked**; trailing prose `dashboard` & `clean` preserved + source-code warning emitted | Prevents code identifiers/endpoints from polluting client brief deliverables                                                             |
+| Multi-turn thread updates | Conflicting dates downgraded all turns to `Unclear`                 | **Chronological Override Ledger** records `supersededBy` on older turn                                   | Newer timestamp/turn cleanly updates scalar decisions without false contradiction penalties                                              |
+
+---
+
+## Round 3 Final Verification Log (Phases 1–4 Complete)
+
+Executed after all Round 3 implementation and Phase 4 hardening edits (`pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:unit`, and `pnpm test:e2e`):
+
+### 1. Vitest Unit, API, Security & Benchmark Suite (`11` files, `53` tests passed — `365ms`)
+
+- `tests/unit/phase1-phase2.test.ts`: Verified multi-turn thread parsing (`speaker` + `timestamp`), exact `cleanedText` global/local offset parity, chronological override supersession, multi-doc PDF/DOCX provenance pinning, UTF-16 emoji + prompt-injection Decoy Shield offset invariance, 5 cross-slot feasibility rules, and `v1 → v2` `ScopeRevisionDiff` transitions.
+- `tests/unit/phase3.test.ts`: Verified all 10 `KeyDecisionId` Option Charts + lexicon cleanliness, Redis/in-memory clarification session create -> fetch -> client submit -> live score increase -> `DELETE` revocation (`404`), and 4-format Quote-Grounded Engineering Milestone exports (Markdown, CSV, `issues/new` URL, API JSON).
+- `tests/unit/ten-fixtures.test.ts`: Confirmed `06-prompt-injection` drops from `2/10` to **`0/10`** via Decoy Shield masking, `10-code-pasted` masks pasted `fetch(...)` URLs cleanly, and `08-contradictory-deadlines` stays `0/10`.
+- `tests/unit/api-analyze.test.ts`, `tests/unit/input-guard.test.ts`, `tests/unit/client-helpers.test.ts`, `tests/unit/lexicon-rule-engine.test.ts`, `tests/unit/merge-gap-checker.test.ts`, `tests/unit/brief-question-clarity.test.ts`, `tests/unit/orchestrator-resilience.test.ts`, `tests/unit/quote-verifier.test.ts`: Verified `24,000`-char / `96 KB` boundary enforcement, HTTP `429` rate limit, standalone Railway CORS (`GET, POST, DELETE, OPTIONS`), SSE stage delivery, client-side PII masking, and backend/frontend contract parity.
+
+### 2. Playwright E2E + `@axe-core/playwright` WCAG 2.2 AA Suite (`7 / 7` specs passed — `11.6s`)
+
+- **WCAG 2.2 AA Accessibility (0 serious/critical violations):** Audited across landing light mode, results workspace (`desktop` + `dark` mode + `390×844` mobile with zero horizontal overflow), history mode, and `/c/[token]` Client Clarification Portal (`desktop`, `390×844` mobile, and `dark` mode).
+- **End-to-End Workflows Verified:** Empty/PII-redacted submit, `[Follow-up Answers]` re-analysis + offline `Previous Requests` restoration, multi-file upload provenance + override ledger (`$3000 → $4500`) + decoy notice, `/c/[token]` Option Chart preset selection + Client Name + Scope Sign-Off, page reload persistence & auto-sync `v1 → v2` Revision Diff, Milestone CSV download + pre-filled GitHub issue deep links, `DELETE /api/clarify/:token` revocation -> `Clarification Link Unavailable`, double-click single-request lock, and empty/corrupt/unsupported/over-limit error recovery.

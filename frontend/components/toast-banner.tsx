@@ -16,7 +16,7 @@ export function ToastBanner({ message, onDismiss }: ToastBannerProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-[#1b2559] bg-[#1b2559] px-4 py-3 text-sm font-medium text-white shadow-lg dark:border-indigo-500 dark:bg-indigo-900 print:hidden"
+      className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-[#0F172A] bg-[#0F172A] px-4 py-3 text-sm font-medium text-white shadow-lg dark:border-[#0D5C63] dark:bg-[#0D5C63] print:hidden"
     >
       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
       <span className="flex-1">{message}</span>

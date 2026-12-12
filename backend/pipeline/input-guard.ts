@@ -1,4 +1,6 @@
-export const MAX_INPUT_CHARS = 6000;
+export const MAX_INPUT_CHARS = 24_000;
+export const MAX_SOURCE_CHUNKS = 30;
+export const MAX_IMPORT_FILES = 5;
 
 export type InputGuardResult =
   | {

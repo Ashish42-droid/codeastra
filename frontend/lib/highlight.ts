@@ -29,7 +29,8 @@ function findMatchingVagueHit(
 
 /**
  * Splits sourceText into non-overlapping segments covering every character in [0, sourceText.length).
- * Handles overlapping Confirmed/Unclear spans cleanly, giving Unclear precedence so vague modifiers stay visible.
+ * Handles overlapping Confirmed/Unclear spans cleanly, giving Unclear precedence so vague modifiers stay visible,
+ * and preferring active (non-superseded) items over superseded turns.
  */
 export function buildHighlightedSegments(
   sourceText: string,
@@ -95,8 +96,10 @@ export function buildHighlightedSegments(
       continue;
     }
 
-    const unclearCovering = covering.filter((item) => item.label === 'Unclear');
-    const candidatePool = unclearCovering.length > 0 ? unclearCovering : covering;
+    const activeCovering = covering.filter((item) => !item.supersededBy);
+    const poolBase = activeCovering.length > 0 ? activeCovering : covering;
+    const unclearCovering = poolBase.filter((item) => item.label === 'Unclear');
+    const candidatePool = unclearCovering.length > 0 ? unclearCovering : poolBase;
     const primaryItem =
       candidatePool.slice().sort((a, b) => a.end - a.start - (b.end - b.start))[0] ?? null;
 

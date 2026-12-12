@@ -5,6 +5,7 @@ import type {
   VerifiedItem,
 } from '../schemas/brief';
 import { KEY_DECISIONS } from './gap-checker';
+import { resolveOptionChartForQuestion } from './option-charts';
 
 export const MAX_CLIENT_QUESTIONS = 8;
 
@@ -89,8 +90,8 @@ export function generateQuestions(items: readonly VerifiedItem[]): ClientQuestio
 
   // Process Unclear items first so quote-specific questions take priority over generic missing prompts
   const orderedSource = [
-    ...items.filter((item) => item.label === 'Unclear'),
-    ...items.filter((item) => item.label === 'Missing'),
+    ...items.filter((item) => item.label === 'Unclear' && !item.supersededBy),
+    ...items.filter((item) => item.label === 'Missing' && !item.supersededBy),
   ];
 
   let qIdx = 1;
@@ -110,6 +111,12 @@ export function generateQuestions(items: readonly VerifiedItem[]): ClientQuestio
     }
     seenQuestions.add(normalizedQuestion);
 
+    const optionChart = resolveOptionChartForQuestion({
+      ...(item.decisionKey ? { decisionKey: item.decisionKey } : {}),
+      ...(item.quote ? { quote: item.quote } : {}),
+      question,
+    });
+
     candidates.push({
       id: `q-${qIdx++}`,
       priority: resolvePriority(item),
@@ -118,6 +125,7 @@ export function generateQuestions(items: readonly VerifiedItem[]): ClientQuestio
       sourceLabel: item.label === 'Unclear' ? 'Unclear' : 'Missing',
       ...(item.decisionKey ? { decisionKey: item.decisionKey } : {}),
       ...(item.quote ? { quote: item.quote } : {}),
+      optionChart,
     });
   }
 

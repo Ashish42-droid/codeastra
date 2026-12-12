@@ -1,99 +1,147 @@
 # BriefReady
 
-Turn one unstructured client project request (email, chat message, or rough note) into an editable, quote-verified project brief, readiness checklist, and prioritised list of client questions **without silently inventing missing facts**.
+Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`, `.eml`, `.docx`, or multi-page selectable `.pdf` files — into a **quote-verified project brief**, **10-decision readiness checklist**, **shareable Client Clarification Portal (`/c/[token]`) with Guided Option Charts**, **`v1 → v2` Scope Revision Diff**, and **quote-grounded engineering milestone exports** without silently inventing missing facts.
 
 ## Core Principle: No Silent Assumptions
 
-- Every extracted point is labeled **`Confirmed`**, **`Unclear`**, or **`Missing`**.
-- Every **`Confirmed`** or **`Unclear`** claim must cite an exact verbatim phrase from your pasted input (verified with offset mapping by `verifyQuotes`). Unverified LLM citations are automatically stripped and downgraded to **`Missing`**.
-- Unresolved fields in the draft brief remain visibly marked **`To be confirmed`**, and vague phrases live in a separate **Needs Clarification** block.
-- Exported Markdown, plain text, and print/PDF sheets always carry the statement:
+- Every extracted claim is labeled **`Confirmed`**, **`Unclear`**, or **`Missing`**.
+- Every **`Confirmed`** or **`Unclear`** item must pass deterministic `verifyQuotes()` substring + character-offset verification against cleaned source text, pinned to its exact `{ sourceId, sourceName, pageOrSection, speaker, timestamp, localStart, localEnd }` provenance chunk. Unverified LLM claims are automatically stripped and downgraded to **`Missing`**.
+- Unresolved fields stay explicitly locked as **`To be confirmed`**, and ambiguous wording (`"modern"`, `"quickly"`, `"fast"`, `"clean"`) is isolated in **Needs Clarification**.
+- All Brief Markdown, plain-text, print/PDF exports carry:
   `Generated from confirmed statements only. Items marked To be confirmed need client input.`
+- Every exported Engineering Milestone task cites its verified client quote and source provenance, while tasks with missing prerequisites remain explicitly marked `Blocked: To be confirmed`.
+
+## End-to-End Round 3 Workflow
+
+1. **Multi-Doc & Multi-Turn Thread Ingestion (up to 5 files · 24,000 chars · 30 chunks):**
+   - Browser-local parsing extracts `.pdf` page-by-page (`unpdf`), `.docx` section-by-section (`fflate`), `.eml`, `.md`, and `.txt`, or parses timestamped multi-turn WhatsApp/Slack/email transcripts into structured `SourceChunk[]` provenance.
+   - Optional **Redact emails and phone numbers** switch masks PII locally in your browser before leaving the client.
+2. **Chronological Override Ledger & Index-Preserving Decoy Shield:**
+   - Newer messages/documents updating a scalar decision (such as revising `$3000` to `$4500` or moving a launch date) resolve cleanly via `supersededBy` in the **Chronological Override Ledger** without false contradiction penalties.
+   - `buildDecoyMaskedText()` creates a UTF-16 index-preserving shadow that masks fenced/inline code blocks, HTML/script tags, JS/TS declarations, prompt-injection `"fake quote ..."` decoys, and chat header timestamps before deterministic rules run, preventing false extractions while keeping highlight character offsets exact.
+   - Cross-slot **Feasibility Matrix** checks (`Scope × Budget × Timeline × Content Ownership`) warn early on micro-budget/multi-platform mismatches, aggressive timelines, or missing sign-off caps.
+3. **Guided Decision Option Charts & Shareable `/c/[token]` Client Portal:**
+   - Every one of the 10 mandatory `KeyDecisionId` questions (plus vague style questions) includes a clickable **Option Chart** (3–4 unambiguous scope presets + editable fill-in template) in both the **Client Questions** tab and the shareable `/c/[token]` Client Portal.
+   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control).
+   - Client submissions (with optional Client Name and **Scope Sign-Off** checkbox) append an immutable `[Client Clarification]` revision, re-run `verifyQuotes()`, raise the live 0–10 clarity score, and sync back to the builder via ~4s polling, `window.focus`, or **Check reply**.
+4. **`v1 → v2` Scope Revision Diff & Quote-Grounded Milestone Export:**
+   - Each re-analysis computes exact decision transitions (`Missing → Confirmed`, `Confirmed → Conflicting`, `+Δ Clarity Score`) across versions.
+   - Confirmed decisions unlock **Quote-Grounded Engineering Milestones** in 4 zero-auth formats (no GitHub PATs or OAuth required): GitHub Issues Markdown checklist, CSV, pre-filled `github.com/<owner>/<repo>/issues/new?...` links, and GitHub REST API JSON payload.
 
 ## Privacy & Data Flow
 
-- **No accounts, no server database, no analytics:** BriefReady does not store or log your pasted requests or generated briefs on any server. Any saved entries in **Previous Requests** live solely in your browser's `localStorage` (with original requests preserved apart from follow-up answers) and can be cleared anytime.
-- **Radix UI & Motion:** `@radix-ui/react-tabs`, `@radix-ui/react-switch`, `@radix-ui/react-hover-card`, `@radix-ui/react-accordion`, and `motion` (`prefers-reduced-motion` aware).
-- **Browser-side PII redaction:** Toggle **Redact emails and phone numbers** to mask email addresses and phone numbers locally in your browser before anything is sent to `/api/analyze`.
-- **Deterministic vs. AI execution:**
-  - When `LLM_API_KEY` (or a provider-specific key) is **not** set, BriefReady runs **100% locally** on Next.js using the deterministic rule engine (`backend/data/lexicon.json` + regex checks) with zero external API calls.
-  - When an LLM provider key **is** configured, the sanitized request text (post optional redaction) is forwarded solely in the user turn inside `<project_request>` delimiters to that configured provider (`anthropic`, `openai`, or `google`) to extract structured requirements, and automatically falls back to deterministic rules on timeout (`10s`) or error.
+- **Zero user accounts, zero permanent server database, zero analytics:** Original analysis requests live only in request memory during `/api/analyze` and in browser `localStorage` if saved locally under **Previous Requests** (which restores active share sessions across refreshes cleanly).
+- **Scoped Clarification Links (`/c/[token]`):** Only shared clarification snapshots live in `@upstash/redis` (or process memory when Redis env vars are unset) until `CLARIFY_TTL_SECONDS` expires or **Revoke link** (`DELETE /api/clarify/:token`) deletes them immediately.
+- **Deterministic vs. AI execution:** Runs 100% offline/locally in `rules-only` mode when `LLM_API_KEY` is omitted; wraps untrusted user text inside `<project_request>` delimiters when an LLM provider (`anthropic`, `openai`, or `google`) is configured, with automatic fallback to deterministic rules.
 
-## Quickstart (Local Development)
+## Quickstart (Clone & Run Locally)
 
-**Prerequisites:** Node.js `24+` (tested on Node `26.7.0`) and `pnpm` `11.18+`.
+**Prerequisites:** Node.js `22+` (tested on Node `26.7.0`) and `pnpm` `11.18+`.
 
 ```bash
+git clone https://github.com/Ashish42-droid/codeastra.git
+cd codeastra
 pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The app works end-to-end immediately in **Deterministic Rules-Only** mode with zero API keys.
+Open [http://localhost:3000](http://localhost:3000) (Next.js frontend) connected to the standalone backend on [http://localhost:4000](http://localhost:4000). The full workflow — including multi-doc upload, decoy shield, clarification portal `/c/[token]`, `v1 → v2` diffs, and milestone export — runs immediately in **Deterministic Rules-Only** mode with zero API keys or Redis credentials.
+
+To test the production dual-server build locally:
+
+```bash
+pnpm build
+pnpm start
+```
 
 ### Optional Environment Configuration
 
-Copy `.env.example` to `.env.local` to enable AI extraction or distributed Redis rate limiting:
+Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` to `.env.local` as needed:
 
 ```env
-LLM_PROVIDER=anthropic        # anthropic | openai | google
-LLM_MODEL=claude-haiku-4-5    # optional model override
+# Backend AI extraction (optional; defaults to 100% local deterministic rules-only mode)
+LLM_PROVIDER=google           # google | openai | anthropic
+LLM_MODEL=gemini-3.5-flash    # optional model override
 LLM_API_KEY=                  # provider API key (server-side only)
 
-UPSTASH_REDIS_REST_URL=       # optional Upstash Redis for multi-instance rate limiting
+# Backend Redis store for durable rate limiting + 7-day /c/[token] sessions (optional; auto-falls back to memory)
+UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
+CLARIFY_TTL_SECONDS=604800    # default: 7 days
+
+# CORS & Frontend wiring
+FRONTEND_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:4000
+BACKEND_URL=http://localhost:4000
 ```
 
 ## Verification & Testing Commands
 
 ```bash
-pnpm format:check   # Prettier style check
-pnpm lint           # ESLint (Next.js core-web-vitals + TypeScript)
-pnpm typecheck      # tsc --noEmit (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes)
-pnpm test:unit      # Vitest unit, resilience, API, and 10-fixture tests
-pnpm test:e2e       # Playwright production build + headless Chromium + @axe-core/playwright WCAG 2.2 AA tests
-pnpm build          # Next.js optimized production build
+pnpm format:check   # Prettier formatting check
+pnpm lint           # ESLint (Next.js core-web-vitals + React Hooks + TypeScript)
+pnpm typecheck      # Workspace tsc --noEmit (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes)
+pnpm test:unit      # Vitest unit, API, CORS, clarify store, Option Chart, resilience & 10-fixture suites
+pnpm test:e2e       # Playwright production build + headless Chromium + @axe-core/playwright WCAG 2.2 AA scans
+pnpm build          # Production build for both backend/ and frontend/
 ```
 
 ## Project Structure
 
 ```text
-backend/              Standalone Railway-deployable Node.js/TS HTTP backend (`server.ts`, api/, llm/, pipeline/, rate-limit/, data/, railway.json)
-frontend/             Standalone Vercel-deployable Next.js 16 frontend (app/, components/, lib/, styles/, next.config.ts)
-scripts/              Cross-platform workspace dev/start runners (`dev.mjs`, `start.mjs`)
-tests/unit/           Vitest unit, contract sync, backend HTTP/CORS/SSE, resilience, and 10-fixture suites
-tests/e2e/            Playwright dual-server workflow, mobile, dark mode, print CSS, and axe accessibility specs
-docs/                 architecture.md, decisions.md, and test-log.md
-DISCLOSURES.md        Third-party libraries, templates, and AI assistance disclosures
+backend/
+  api/              analyze.ts, clarify.ts, health.ts
+  clarify/          store.ts (@upstash/redis + TTL + in-memory fallback)
+  data/             lexicon.json (71 vague/domain/feasibility rules)
+  llm/              Vercel AI SDK adapters (Google, OpenAI, Anthropic), XML-isolated prompt
+  pipeline/         source-chunks.ts, decoy-mask.ts, input-guard.ts, rule-engine.ts,
+                    quote-verifier.ts, merge.ts, gap-checker.ts, option-charts.ts,
+                    revision-diff.ts, brief-generator.ts, question-generator.ts, clarity-score.ts, orchestrator.ts
+  rate-limit/       Sliding-window 20 req/min/IP limiter (@upstash/ratelimit + memory fallback)
+  schemas/          brief.ts (shared Zod schemas & TS types)
+  server.ts         Zero-dependency node:http server (CORS GET/POST/DELETE/OPTIONS, SSE streaming)
+frontend/
+  app/              /, /c/[token], and /api/* proxy/fallback routes
+  components/       brief-workbench.tsx, request-input-panel.tsx, annotated-request-pane.tsx,
+                    results-workspace.tsx, brief-editor-panel.tsx, checklist-panel.tsx,
+                    questions-panel.tsx, option-chart-selector.tsx, clarify-portal-client.tsx,
+                    milestone-export-panel.tsx, analysis-banners.tsx, export-toolbar.tsx, etc.
+  lib/              brief-contract.ts (strict sync with backend/schemas/brief.ts), document-import.ts
+                    (.pdf/.docx/.txt/.md/.eml + thread parser), option-charts.ts, milestone-export.ts,
+                    follow-up.ts, highlight.ts, history.ts, redact.ts, export.ts, api.ts
+scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`)
+tests/unit/         11 Vitest files (53 tests covering backend, frontend helpers, phase 1–3, fixtures)
+tests/e2e/          Playwright E2E + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark specs
+docs/               architecture.md, decisions.md, test-log.md
+DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attribution
 ```
 
 ## Deploying Backend on Railway & Frontend on Vercel
 
 ### 1. Deploy Backend (`backend/`) to Railway
 
-1. Create a new project in Railway -> **Deploy from GitHub repo** -> select `Ashish42-droid/codeastra`.
-2. In **Service Settings -> Source -> Root Directory**, set **`backend`**. Railway automatically picks up [backend/railway.json](backend/railway.json) and [backend/package.json](backend/package.json) (`npm run build` + `npm run start`, health check `/api/health`).
-3. Add environment variables in Railway:
-   - `LLM_PROVIDER` (`google`, `openai`, or `anthropic`)
-   - `LLM_MODEL` (e.g., `gemini-3.5-flash`)
-   - `LLM_API_KEY` (your provider API key)
-   - `FRONTEND_URL` (your deployed Vercel origin, e.g., `https://briefready.vercel.app`)
-   - Optional: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
-4. Generate a public domain in **Settings -> Networking** (e.g., `https://briefready-backend.up.railway.app`) and confirm `GET /api/health` returns `200 OK`.
+1. Create a Railway project from `Ashish42-droid/codeastra` and set **Root Directory** to **`backend`** ([backend/railway.json](backend/railway.json)).
+2. Configure environment variables:
+   - `FRONTEND_URL=https://codeastra-zeta.vercel.app` (comma-separated allowed origins)
+   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (recommended for persistent `/c/[token]` links & distributed rate limiting)
+   - `CLARIFY_TTL_SECONDS=604800` (optional 7-day default)
+   - Optional AI mode: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`
+3. Verify `GET /api/health` returns `200 OK` and `OPTIONS` allows `GET, POST, DELETE, OPTIONS`.
 
 ### 2. Deploy Frontend (`frontend/`) to Vercel
 
-1. In Vercel Dashboard -> **Add New Project** -> import `Ashish42-droid/codeastra`.
-2. Set **Root Directory** to **`frontend`** (Next.js framework preset).
-3. Add Environment Variable:
-   - `NEXT_PUBLIC_API_URL=https://briefready-backend.up.railway.app` (your Railway public URL without trailing slash — enables direct SSE streaming and configures CSP `connect-src` automatically)
-   - Optional: `BACKEND_URL=https://briefready-backend.up.railway.app`
-4. Deploy. Update `FRONTEND_URL` in Railway with your final `.vercel.app` URL (and custom domain if attached) so CORS restricts to your frontend origin cleanly.
+1. Import `Ashish42-droid/codeastra` in Vercel with **Root Directory** set to **`frontend`**.
+2. Configure environment variables:
+   - `NEXT_PUBLIC_API_URL=https://codeastra-production.up.railway.app` (no trailing slash)
+   - `BACKEND_URL=https://codeastra-production.up.railway.app`
+3. Deploy and confirm `FRONTEND_URL` on Railway includes the live Vercel URL.
 
-## Further Documentation
+## Documentation & Submission Artifacts
 
-- [System Architecture & Mermaid Pipeline Diagram](docs/architecture.md)
-- [Engineering & Stack Decisions](docs/decisions.md)
-- [10-Case Evaluation Test Log & Phase 5 Benchmarks](docs/test-log.md)
+- [System Architecture & Pipeline Diagram](docs/architecture.md)
+- [Engineering & Trade-off Decisions](docs/decisions.md)
+- [Evaluation Benchmarks & Test Log](docs/test-log.md)
 - [Disclosures & Attribution](DISCLOSURES.md)
+- [Round 3 Product Dossier](BriefReady_Round3_Submission.pdf)
 
-Built by **UnfilteredEngineers** (Priyam Mishra, Ashish Kumar, Ayush Jaiswal, Ayush Srivastava) — UIET, CSJM University, Kanpur.
+Built by **Team UnfilteredEngineers** (Priyam Mishra, Ashish Kumar, Ayush Jaiswal, Ayush Srivastava) — UIET, CSJM University, Kanpur.

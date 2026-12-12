@@ -61,19 +61,19 @@ export function AnalysisProgress({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         aria-label="Analysis progress"
-        className="space-y-4 rounded-2xl border border-[#E5EAF1] bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#101829] print:hidden"
+        className="space-y-4 rounded-2xl border border-[#E2E5EB] bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#11161F] print:hidden"
       >
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div role="status" aria-live="polite" className="flex items-center gap-2.5">
             <Loader2
-              className="h-4 w-4 animate-spin text-[#4778E8] dark:text-indigo-300"
+              className="h-4 w-4 animate-spin text-[#0D5C63] dark:text-[#5EEAD4]"
               aria-hidden="true"
             />
-            <span className="text-sm font-semibold text-[#101D35] dark:text-slate-100">
+            <span className="text-sm font-semibold text-[#0F172A] dark:text-slate-100">
               {statusMessage}
             </span>
             {elapsedSeconds >= 2 && (
-              <span className="text-xs font-medium text-[#526077] tabular-nums dark:text-slate-400">
+              <span className="text-xs font-medium text-[#475569] tabular-nums dark:text-slate-400">
                 ({elapsedSeconds}s)
               </span>
             )}
@@ -91,7 +91,7 @@ export function AnalysisProgress({
               <button
                 type="button"
                 onClick={onSwitchToInstantRules}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#4778E8]/40 bg-[#EEF3FD] px-2.5 py-1 text-xs font-semibold text-[#182B49] hover:bg-[#DFE8FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#0D5C63]/40 bg-[#E6F4F4] px-2.5 py-1 text-xs font-semibold text-[#0F172A] hover:bg-[#D5ECEC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/30 dark:text-[#5EEAD4] dark:hover:bg-[#0D5C63]/50"
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                 Use instant rules-only now
@@ -101,7 +101,7 @@ export function AnalysisProgress({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF1] bg-white px-2.5 py-1 text-xs font-semibold text-[#526077] hover:bg-[#F7F9FC] hover:text-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#475569] hover:bg-[#FAF9F5] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Cancel
@@ -109,9 +109,9 @@ export function AnalysisProgress({
           </div>
         </div>
 
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5EAF1] dark:bg-slate-800">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E5EB] dark:bg-slate-800">
           <motion.div
-            className="h-full rounded-full bg-[#4778E8] dark:bg-indigo-400"
+            className="h-full rounded-full bg-[#0D5C63] dark:bg-[#2DD4BF]"
             initial={{ width: '12%' }}
             animate={{ width: `${progressPct}%` }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -120,7 +120,7 @@ export function AnalysisProgress({
 
         {earlyVagueTerms.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="font-semibold text-[#526077] dark:text-slate-300">
+            <span className="font-semibold text-[#475569] dark:text-slate-300">
               Early vague wording spotted:
             </span>
             {earlyVagueTerms.slice(0, 6).map((hit) => (
@@ -146,10 +146,10 @@ export function AnalysisProgress({
                   isComplete &&
                     'border-[#B7DFCE] bg-[#E7F5EF] text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
                   isCurrent &&
-                    'border-[#4778E8] bg-[#EEF3FD]/60 text-[#101D35] dark:border-indigo-500 dark:bg-slate-800 dark:text-indigo-200',
+                    'border-[#0D5C63] bg-[#E6F4F4]/60 text-[#0F172A] dark:border-[#0D5C63] dark:bg-slate-800 dark:text-[#5EEAD4]',
                   !isComplete &&
                     !isCurrent &&
-                    'border-[#E5EAF1] bg-[#F7F9FC] text-[#526077] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
+                    'border-[#E2E5EB] bg-[#FAF9F5] text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
                 )}
               >
                 {isComplete ? (
@@ -163,7 +163,7 @@ export function AnalysisProgress({
                     className={cn(
                       'h-2 w-2 shrink-0 rounded-full',
                       isCurrent
-                        ? 'animate-pulse bg-[#4778E8] dark:bg-indigo-400'
+                        ? 'animate-pulse bg-[#0D5C63] dark:bg-[#2DD4BF]'
                         : 'bg-slate-300 dark:bg-slate-600',
                     )}
                   />
@@ -175,14 +175,14 @@ export function AnalysisProgress({
         </ol>
 
         <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-12" aria-hidden="true">
-          <div className="space-y-3 rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] p-4 lg:col-span-5 dark:border-slate-800 dark:bg-slate-800/50">
-            <div className="h-4 w-40 animate-pulse rounded bg-[#E5EAF1] dark:bg-slate-700" />
-            <div className="h-24 w-full animate-pulse rounded-lg bg-[#E5EAF1] dark:bg-slate-700" />
+          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-5 dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="h-4 w-40 animate-pulse rounded bg-[#E2E5EB] dark:bg-slate-700" />
+            <div className="h-24 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
           </div>
-          <div className="space-y-3 rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] p-4 lg:col-span-7 dark:border-slate-800 dark:bg-slate-800/50">
-            <div className="h-9 w-full animate-pulse rounded-lg bg-[#E5EAF1] dark:bg-slate-700" />
-            <div className="h-16 w-full animate-pulse rounded-lg bg-[#E5EAF1] dark:bg-slate-700" />
-            <div className="h-16 w-full animate-pulse rounded-lg bg-[#E5EAF1] dark:bg-slate-700" />
+          <div className="space-y-3 rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 lg:col-span-7 dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="h-9 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
+            <div className="h-16 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
+            <div className="h-16 w-full animate-pulse rounded-lg bg-[#E2E5EB] dark:bg-slate-700" />
           </div>
         </div>
       </motion.section>

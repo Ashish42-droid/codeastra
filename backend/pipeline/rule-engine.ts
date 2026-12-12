@@ -1,13 +1,17 @@
 import { z } from 'zod';
 import rawLexicon from '../data/lexicon.json';
-import {
-  LexiconEntrySchema,
-  type Category,
-  type KeyDecisionId,
-  type LexiconEntry,
-  type VagueTermHit,
-  type VerifiedItem,
+import type {
+  Category,
+  KeyDecisionId,
+  LexiconEntry,
+  SourceChunk,
+  VagueTermHit,
+  VerifiedItem,
 } from '../schemas/brief';
+import { buildDecoyMaskedText } from './decoy-mask';
+import { attachChunkProvenance } from './source-chunks';
+
+import { LexiconEntrySchema } from '../schemas/brief';
 
 const LEXICON: LexiconEntry[] = z
   .array(LexiconEntrySchema)
@@ -17,6 +21,8 @@ const LEXICON: LexiconEntry[] = z
 export interface RuleEngineResult {
   vagueTerms: VagueTermHit[];
   ruleItems: VerifiedItem[];
+  decoyMaskCount: number;
+  decoyReasons: string[];
 }
 
 function escapeRegex(value: string): string {
@@ -66,7 +72,7 @@ const CONFIRMED_PATTERNS: PatternSpec[] = [
   },
   {
     regex:
-      /\b(?:(?:by|before|due|on|launch(?:ing)?(?:\s+on)?|deadline(?:\s+is)?)\s+(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?))|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
+      /\b(?:(?:by|before|due|on|launch(?:ing)?(?:\s+on)?|deadline(?:\s+is)?)\s+(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?))|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?)|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
     category: 'date',
     decisionKey: 'deadline',
     summarize: (m) => `Target date or timeframe stated: ${m}`,
@@ -122,6 +128,18 @@ const FOLLOW_UP_LABEL_TO_KEY: Record<string, { key: KeyDecisionId; category: Cat
 const NON_COMMITTAL_ANSWER =
   /^(?:tbd|to be confirmed|to be decided|not sure|unsure|unknown|pending|n\/a|none|\?+)$/i;
 
+function findEarliestFollowUpBlock(text: string): { marker: string; index: number } | null {
+  const markers = ['[Follow-up Answers]', '[Client Clarification]'];
+  let best: { marker: string; index: number } | null = null;
+  for (const marker of markers) {
+    const idx = text.indexOf(marker);
+    if (idx !== -1 && (best === null || idx < best.index)) {
+      best = { marker, index: idx };
+    }
+  }
+  return best;
+}
+
 function extractFollowUpBlockFindings(
   text: string,
   occupiedVagueSpans: Array<{ start: number; end: number }>,
@@ -130,13 +148,13 @@ function extractFollowUpBlockFindings(
   ruleItems: VerifiedItem[],
   startCounter: number,
 ): number {
-  const headerIndex = text.indexOf('[Follow-up Answers]');
-  if (headerIndex === -1) {
+  const found = findEarliestFollowUpBlock(text);
+  if (!found) {
     return startCounter;
   }
 
   let confirmedIdx = startCounter;
-  const sectionStart = headerIndex + '[Follow-up Answers]'.length;
+  const sectionStart = found.index + found.marker.length;
   const afterHeader = text.slice(sectionStart);
   const linePattern = /^-\s*([^:\n]+?)\s*:\s*(.+)$/gm;
 
@@ -222,10 +240,15 @@ function extractFollowUpBlockFindings(
 }
 
 /**
- * Deterministic rule scan: detects lexicon vague terms, structured follow-up answers,
- * and explicit regex signals with exact character offsets in the cleaned request text.
+ * Deterministic rule scan: applies an index-preserving decoy mask, then detects lexicon vague terms,
+ * structured follow-up answers, and explicit regex signals with exact character offsets and chunk provenance.
  */
-export function runRuleEngine(text: string): RuleEngineResult {
+export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = []): RuleEngineResult {
+  const {
+    maskedText: scanText,
+    maskedCount: decoyMaskCount,
+    reasons: decoyReasons,
+  } = buildDecoyMaskedText(text);
   const vagueTerms: VagueTermHit[] = [];
   const ruleItems: VerifiedItem[] = [];
   const occupiedVagueSpans: Array<{ start: number; end: number }> = [];
@@ -236,12 +259,12 @@ export function runRuleEngine(text: string): RuleEngineResult {
   let vagueIdx = 1;
   for (const entry of LEXICON) {
     const pattern = buildLexiconPattern(entry.term);
-    for (const match of text.matchAll(pattern)) {
+    for (const match of scanText.matchAll(pattern)) {
       const start = match.index;
       if (start === undefined) {
         continue;
       }
-      const quote = match[0];
+      const quote = text.slice(start, start + match[0].length);
       const end = start + quote.length;
       if (overlapsAny(start, end, occupiedVagueSpans)) {
         continue;
@@ -279,14 +302,15 @@ export function runRuleEngine(text: string): RuleEngineResult {
         what_to_ask: entry.what_to_ask,
         ...(entry.category === 'date' ? { decisionKey: 'deadline' as const } : {}),
       };
-      seenRuleByKey.set(dedupKey, item);
-      ruleItems.push(item);
+      const withProv = chunks.length > 0 ? attachChunkProvenance(item, chunks) : item;
+      seenRuleByKey.set(dedupKey, withProv);
+      ruleItems.push(withProv);
     }
   }
 
   let confirmedIdx = 1;
   confirmedIdx = extractFollowUpBlockFindings(
-    text,
+    scanText,
     occupiedVagueSpans,
     occupiedConfirmedSpans,
     seenRuleByKey,
@@ -296,12 +320,12 @@ export function runRuleEngine(text: string): RuleEngineResult {
 
   for (const spec of CONFIRMED_PATTERNS) {
     const regex = new RegExp(spec.regex.source, spec.regex.flags);
-    for (const match of text.matchAll(regex)) {
+    for (const match of scanText.matchAll(regex)) {
       const start = match.index;
       if (start === undefined) {
         continue;
       }
-      const quote = match[0];
+      const quote = text.slice(start, start + match[0].length);
       const end = start + quote.length;
       if (overlapsAny(start, end, occupiedVagueSpans)) {
         continue;
@@ -330,13 +354,23 @@ export function runRuleEngine(text: string): RuleEngineResult {
         source: 'rule',
         ...(resolvedKey ? { decisionKey: resolvedKey } : {}),
       };
-      seenRuleByKey.set(dedupKey, item);
-      ruleItems.push(item);
+      const withProv = chunks.length > 0 ? attachChunkProvenance(item, chunks) : item;
+      seenRuleByKey.set(dedupKey, withProv);
+      ruleItems.push(withProv);
+    }
+  }
+
+  if (chunks.length > 0) {
+    for (let idx = 0; idx < ruleItems.length; idx++) {
+      const curr = ruleItems[idx]!;
+      if (!curr.sourceId && curr.start !== undefined && curr.end !== undefined) {
+        ruleItems[idx] = attachChunkProvenance(curr, chunks);
+      }
     }
   }
 
   vagueTerms.sort((a, b) => a.start - b.start);
   ruleItems.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 
-  return { vagueTerms, ruleItems };
+  return { vagueTerms, ruleItems, decoyMaskCount, decoyReasons };
 }

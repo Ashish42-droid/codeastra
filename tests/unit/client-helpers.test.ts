@@ -9,16 +9,24 @@ import {
   formatAllQuestionsMessage,
 } from '@/frontend/lib/export';
 import {
+  extractDocxSectionsFromXml,
   extractTextFromDocxBytes,
   extractTextFromDocxXml,
+  importMultipleRequestFiles,
   importRequestFile,
+  parseTextChunksFromContent,
 } from '@/frontend/lib/document-import';
 import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/frontend/lib/follow-up';
 import { buildHighlightedSegments } from '@/frontend/lib/highlight';
 import { redactSensitiveInfo } from '@/frontend/lib/redact';
 import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/brief-generator';
 import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
-import { MAX_INPUT_CHARS, runDeterministicPipeline } from '@/backend/pipeline';
+import {
+  MAX_IMPORT_FILES,
+  MAX_INPUT_CHARS,
+  MAX_SOURCE_CHUNKS,
+  runDeterministicPipeline,
+} from '@/backend/pipeline';
 import * as FrontendContract from '@/frontend/lib/brief-contract';
 import { normalizeApiBaseUrl } from '@/frontend/lib/api';
 import { REQUEST_EXAMPLES, SAMPLE_QUALITY_COMPARISONS } from '@/frontend/lib/examples';
@@ -145,6 +153,8 @@ describe('client redaction, highlighting, and export helpers', () => {
     expect(FrontendContract.TBC_TEXT).toBe(TBC_TEXT);
     expect(FrontendContract.BRIEF_EXPORT_FOOTER).toBe(BRIEF_EXPORT_FOOTER);
     expect(FrontendContract.MAX_INPUT_CHARS).toBe(MAX_INPUT_CHARS);
+    expect(FrontendContract.MAX_SOURCE_CHUNKS).toBe(MAX_SOURCE_CHUNKS);
+    expect(FrontendContract.MAX_IMPORT_FILES).toBe(MAX_IMPORT_FILES);
     expect(FrontendContract.KEY_DECISION_LABELS).toEqual(KEY_DECISION_LABELS);
 
     for (const [idx, example] of REQUEST_EXAMPLES.entries()) {
@@ -236,5 +246,31 @@ describe('client redaction, highlighting, and export helpers', () => {
 
     const badFile = new File(['binary'], 'wireframe.png', { type: 'image/png' });
     await expect(importRequestFile(badFile)).rejects.toThrow(/Unsupported file/i);
+
+    const headedDocXml =
+      '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Scope</w:t></w:r></w:p><w:p><w:r><w:t>Build 6 pages in Next.js</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Budget</w:t></w:r></w:p><w:p><w:r><w:t>Budget is $4500</w:t></w:r></w:p></w:body></w:document>';
+    const docxSections = extractDocxSectionsFromXml(headedDocXml, 'proposal.docx');
+    expect(docxSections).toHaveLength(2);
+    expect(docxSections[0]?.pageOrSection).toBe('Scope');
+    expect(docxSections[1]?.pageOrSection).toBe('Budget');
+
+    const threadChunks = parseTextChunksFromContent(
+      'Alice (10:00 AM): Need a 5 pages website\nBob (10:15 AM): Budget is $3000',
+      'chat.txt',
+    );
+    expect(threadChunks).toHaveLength(2);
+    expect(threadChunks[0]?.speaker).toBe('Alice');
+    expect(threadChunks[1]?.timestamp).toBe('10:15 AM');
+
+    const multiResult = await importMultipleRequestFiles([
+      docxFile,
+      new File(['Target launch date is 2026-08-20'], 'timeline.txt', { type: 'text/plain' }),
+    ]);
+    expect(multiResult.documents).toHaveLength(2);
+    expect(multiResult.chunks.length).toBeGreaterThanOrEqual(2);
+    expect(multiResult.combinedText).toContain('2026-08-20');
+
+    const sixFiles = Array.from({ length: 6 }, (_, i) => new File(['hello'], `f${i}.txt`));
+    await expect(importMultipleRequestFiles(sixFiles)).rejects.toThrow(/at most 5 files/i);
   });
 });

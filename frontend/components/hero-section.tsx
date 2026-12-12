@@ -13,58 +13,64 @@ export function HeroSection({ onAnalyzeFirstRequest, onLoadHeroSample }: HeroSec
     <section
       id="top"
       aria-labelledby="hero-headline"
-      className="relative overflow-hidden border-b border-[#E5EAF1] bg-[#F7F9FC] dark:border-slate-800 dark:bg-[#090E1A] print:hidden"
+      className="relative overflow-hidden border-b border-[#E2E5EB] bg-[#FAF9F5] dark:border-[#1F2937] dark:bg-[#0A0D12] print:hidden"
     >
       <div className="pointer-events-none absolute inset-0 bg-grid-soft" aria-hidden="true" />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-8 lg:py-20">
-        <div className="lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E5EAF1] bg-white px-3 py-1 text-xs font-semibold text-[#182B49] shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-200">
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-8 lg:py-16">
+        <div className="lg:col-span-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E5EB] bg-white px-3 py-1 text-xs font-semibold text-[#0F172A] shadow-2xs dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#2DD4BF]">
             <span className="h-2 w-2 rounded-full bg-[#16865D]" aria-hidden="true" />
-            Evidence-Verified Project Scoping
+            Evidence-Verified Scoping · Zero Assumptions
           </div>
 
           <h1
             id="hero-headline"
-            className="mt-5 text-4xl font-bold tracking-[-0.035em] text-[#101D35] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08] dark:text-white"
+            className="mt-4 text-4xl font-bold tracking-[-0.035em] text-[#0F172A] sm:text-5xl lg:text-[3.15rem] lg:leading-[1.06] dark:text-[#F8FAFC]"
           >
             Turn Client Requests Into Clear Project Briefs.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#526077] sm:text-lg dark:text-slate-300">
-            Stop guessing what your clients mean. Extract confirmed requirements, identify missing
-            decisions, and generate the right questions before development begins.
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
+            Ingest docs and threads, strip decoy risks, align clients via Option Charts, and export
+            verified milestones.
           </p>
 
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={onAnalyzeFirstRequest}
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#101D35] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#182B49] hover:px-7 active:scale-[0.98] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:bg-indigo-700 dark:hover:bg-indigo-600"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#1E293B] active:scale-[0.98] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]"
             >
               Analyze Your First Request
               <ArrowRight
-                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </button>
 
             <a
               href="#how-it-works"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E5EAF1] bg-white px-5 py-3 text-sm font-semibold text-[#17243A] transition-colors hover:border-[#4778E8]/50 hover:bg-[#F7F9FC] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778E8] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E2E5EB] bg-white px-5 py-3 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0D5C63]/50 hover:bg-[#FAF9F5] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#F8FAFC] dark:hover:bg-[#161C28]"
             >
               See How It Works
-              <ArrowDown className="h-4 w-4 text-[#4778E8]" aria-hidden="true" />
+              <ArrowDown
+                className="h-4 w-4 text-[#0D5C63] dark:text-[#2DD4BF]"
+                aria-hidden="true"
+              />
             </a>
           </div>
 
-          <p className="mt-5 flex items-center gap-2 text-xs font-medium text-[#526077] dark:text-slate-400">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#16865D]" aria-hidden="true" />
-            Evidence-backed analysis. No invented requirements. Complete control over your data.
+          <p className="mt-4 flex items-center gap-2 text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
+            <ShieldCheck
+              className="h-4 w-4 shrink-0 text-[#16865D] dark:text-[#2DD4BF]"
+              aria-hidden="true"
+            />
+            Works 100% locally in rules-only mode. Every claim cites verbatim source offsets.
           </p>
         </div>
 
-        <div className="mt-10 lg:col-span-6 lg:mt-0">
+        <div className="mt-8 lg:col-span-7 lg:mt-0">
           <InteractiveHeroPreview onLoadSample={onLoadHeroSample} />
         </div>
       </div>

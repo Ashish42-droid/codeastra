@@ -1,42 +1,64 @@
 # BriefReady Architecture
 
-BriefReady converts one unstructured client project request into a verified, assumption-free project brief, 10-decision readiness checklist, and prioritised client questions list without storing user text on a server database or inventing missing facts.
+BriefReady transforms unstructured client inquiries (multi-file uploads and multi-turn chat/email transcripts) into a quote-verified project brief, 10-decision readiness checklist, guided `/c/[token]` client clarification portal, `v1 → v2` scope diff, and quote-grounded milestone plan without silently inventing requirements.
 
-## End-to-End Pipeline, Streaming & Security Flow
+## End-to-End Pipeline, Streaming & Portal Flow
 
 ```mermaid
 flowchart TD
-  U["Browser UI (Next.js App Router + Motion)"] -->|"Optional local email/phone masking"| R["redactSensitiveInfo()"]
+  U["Browser UI (Next.js 16 + React 19 + Motion)"] -->|"Local parsing: .pdf (unpdf), .docx (fflate),\n.eml/.md/.txt + up to 5 files / 30 chunks"| IMP["document-import.ts"]
+  IMP -->|"Optional client-side PII masking"| R["redactSensitiveInfo()"]
   R -->|"POST /api/analyze (SSE or JSON)"| RL{"Rate Limiter (20 req/min/IP)\nUpstash Redis or In-Memory"}
   RL -->|"Limit exceeded"| E429["HTTP 429 JSON error"]
-  RL -->|"Allowed"| S1["1. Scanning Wording (Input Guard)\ntrim, <=6000 chars, strip control chars,\nlanguage, code & injection warnings"]
-  S1 -->|"Invalid input"| E400["HTTP 400 clean JSON error"]
-  S1 -->|"SSE: guard -> Cleaned text"| S2["2. Deterministic Rule Engine\n71-entry lexicon.json + regex spans\n(dates, money, counts, URLs, roles)"]
-  S2 -->|"SSE: rules + vagueTerms"| S3{"3. Extracting Requirements (LLM)\nVercel AI SDK generateText + Output.object\n25s timeout + 1 JSON retry"}
-  S3 -->|"API key missing, timeout, or invalid JSON"| FB["Automatic Rules-Only Fallback\n(adds transparent mode banner)"]
-  S3 -->|"Candidate items"| S4["4. Checking Evidence Quotes\nNormalizes case, whitespace & smart quotes;\nmaps exact ORIGINAL string offsets;\ndowngrades unverified claims to Missing"]
-  FB --> S5
-  S4 --> S5["5. Identifying Missing Decisions\nMerge verified claims & rule flags,\n10 mandatory key decisions, contradiction\n& multi-deliverable checks"]
-  S5 -->|"SSE: gaps"| S6["6. Building Project Brief\nConfirmed items only; unresolved = 'To be confirmed';\nUnclear items isolated; <=8 prioritised questions"]
-  S6 -->|"SSE: brief -> result (JSON)"| OUT["Verified AnalyzeResponse -> Two-Pane Workspace\n(Project Brief / Checklist / Client Questions / Analysis)"]
+  RL -->|"Allowed"| C0["1. Source Chunks & Input Guard\n24,000 chars / 30 chunks max,\nthread speaker+timestamp parser,\nlanguage & injection notices"]
+  C0 -->|"Invalid input"| E400["HTTP 400 clean JSON error"]
+  C0 -->|"SSE: guard -> Cleaned text"| DM["2. UTF-16 Index-Preserving Decoy Shield\nMasks fenced/inline code, HTML/XML tags,\nJS/TS code, 'fake quote' decoys & thread header timestamps"]
+  DM --> S2["3. Deterministic Rule Engine\n71-entry lexicon.json + regex spans\n(money, dates, counts, platforms, ownership)"]
+  S2 -->|"SSE: rules + vagueTerms"| S3{"4. Optional LLM Extraction\nVercel AI SDK generateText + Output.object\n25s timeout + 1 JSON retry"}
+  S3 -->|"API key missing / timeout / error"| FB["Automatic Rules-Only Fallback"]
+  S3 -->|"Candidate items"| S4["5. Provenance-Pinned Quote Verifier\nCase/whitespace/smart-quote normalization,\nglobalStart/End + localStart/End offset pin,\ndowngrades unverified claims -> Missing"]
+  FB --> OV
+  S4 --> OV["6. Chronological Override Ledger\nSupersedes older conflicting scalar values\nwith newer turn/chunk (supersededBy)"]
+  OV --> S5["7. Gap Checker & Feasibility Matrix\n10 Key Decisions + 5 cross-slot rules\n(Scope x Budget x Timeline x Ownership)"]
+  S5 -->|"SSE: gaps"| S6["8. Brief, Option Charts & Revision Diff\n9 brief sections ('To be confirmed' fallback),\n10-decision Option Charts, v1->v2 diff"]
+  S6 -->|"SSE: brief -> result"| OUT["Verified AnalyzeResponse\n-> Two-Pane Workspace + Milestone Export"]
+
+  OUT -->|"POST /api/clarify"| PORTAL["Clarify Store (@upstash/redis / Memory)\n7-day TTL (604,800s) + DELETE revoke"]
+  PORTAL -->|"GET /c/[token]"| CUI["Client Clarification Portal (/c/[token])\nConfirmed Context + Option Charts + Sign-Off"]
+  CUI -->|"POST /api/clarify/:token/submit"| PORTAL
+  PORTAL -->|"Automatic pipeline re-run + v1->v2 diff\n(4s poll + window.focus + Check reply)"| OUT
 ```
 
 ## Module Responsibilities (`backend/` & `frontend/`)
 
-- **`backend/server.ts` & `backend/railway.json`:** Standalone `node:http` server listening on `0.0.0.0:${PORT:-4000}` for Railway with CORS (`FRONTEND_URL`), graceful shutdown, `GET /api/health`, and streaming SSE/JSON `POST /api/analyze`.
-- **`backend/schemas/brief.ts`:** Shared Zod schemas and TypeScript data contracts for API requests/responses and pipeline outputs.
-- **`backend/pipeline/input-guard.ts`:** Enforces payload hygiene, script/language detection, prompt-injection notices, and source-code notices.
-- **`backend/pipeline/rule-engine.ts` + `backend/data/lexicon.json`:** Runs deterministic pattern extraction and consolidates identical repeated phrases with `occurrenceCount` while keeping original character offsets.
-- **`backend/llm/provider.ts`, `prompt.ts`, `extract.ts`:** Supports Anthropic, OpenAI, and Google models via environment config only; wraps user input inside escaped `<project_request>` delimiters solely in the user message turn.
-- **`backend/pipeline/quote-verifier.ts`:** Enforces the core **"no silent assumptions"** contract. Every `Confirmed` or `Unclear` quote must exist verbatim (up to whitespace, case, smart quotes, and dashes) in the cleaned source text; unverified quotes are stripped (`quote: null`) and downgraded to `Missing` with `downgradeCount` tracked numerically.
-- **`backend/pipeline/gap-checker.ts`:** Tracks 10 mandatory key decisions, downgrades conflicting timelines/budgets from `Confirmed` to `Unclear`, and detects multi-deliverable scope bundles.
-- **`backend/pipeline/orchestrator.ts` & `backend/api/analyze.ts`:** Streams 5 verified progress stages plus final payload over Server-Sent Events (`guard` -> `rules` -> `llm` -> `verify` -> `gaps` -> `brief` -> `result`) so progress aligns strictly with real backend execution and unverified LLM text never flashes in the UI.
+### Backend (`backend/` — Railway `node:http`)
+
+- **`backend/server.ts` & `backend/railway.json`:** Standalone HTTP server listening on `0.0.0.0:${PORT:-4000}` with wildcard/configured CORS (`GET, POST, DELETE, OPTIONS` via `FRONTEND_URL`), graceful shutdown, `GET /api/health`, `POST /api/analyze` (SSE + JSON), and `/api/clarify` endpoints.
+- **`backend/schemas/brief.ts`:** Shared Zod schemas and TypeScript contracts (`SourceChunk`, `VerifiedItem`, `ChronologicalOverride`, `FeasibilityWarning`, `ScopeRevisionDiff`, `OptionChartSpec`, `ClarifySessionPublic`, `MAX_INPUT_CHARS = 24_000`, `MAX_IMPORT_FILES = 5`, `MAX_SOURCE_CHUNKS = 30`).
+- **`backend/pipeline/source-chunks.ts`:** Parses multi-turn WhatsApp/Slack/email headers (`speaker` + `timestamp`), normalizes multi-doc `SourceChunk[]` offsets, pins `sourceId`/`pageOrSection`/`localStart`/`localEnd` on every `VerifiedItem`, and runs `resolveChronologicalOverrides()` so newer turns cleanly supersede earlier scalar dates/budgets/page counts.
+- **`backend/pipeline/decoy-mask.ts`:** Generates a length-exact UTF-16 shadow (`text.split('')`) replacing fenced/inline code, script/HTML/XML tags, JS/TS declarations, `"fake quote ..."` prompt-injection clauses, and line-start chat header timestamps before deterministic rule extraction runs.
+- **`backend/pipeline/input-guard.ts`:** Enforces `24,000`-char and `30`-chunk limits, strips control characters, emits script-specific non-English notices, prompt-injection warnings, and source-code notices.
+- **`backend/pipeline/rule-engine.ts` + `backend/data/lexicon.json`:** Extracts money, page counts, dates (including relative `within N weeks/months`), platforms, content ownership, and 71 vague/domain lexicon entries with `occurrenceCount` deduplication.
+- **`backend/llm/provider.ts`, `prompt.ts`, `extract.ts`:** Provider-agnostic Vercel AI SDK (`google`, `openai`, `anthropic`) wrapper isolating user input inside escaped `<project_request>` delimiters solely in the user message turn.
+- **`backend/pipeline/quote-verifier.ts`:** Enforces **No Silent Assumptions** — verifies every `Confirmed` and `Unclear` quote verbatim against cleaned source text with offset pinning; strips unverified quotes and downgrades them to `Missing`.
+- **`backend/pipeline/gap-checker.ts`:** Evaluates all 10 mandatory key decisions, flags genuine same-turn/unresolved contradictions, and applies 5 deterministic cross-slot feasibility rules (`Scope × Budget × Timeline × Content Ownership`).
+- **`backend/pipeline/option-charts.ts`:** Generates clickable 3–4 option presets + customizable fill-in templates per `KeyDecisionId` and vague-term category, ensuring clients submit clear phrases that pass `verifyQuotes()`.
+- **`backend/pipeline/revision-diff.ts`:** Computes immutable `v1 → v2` deltas (`scoreBefore`, `scoreAfter`, `scoreDelta`, `transitions`, `changedItems`).
+- **`backend/pipeline/orchestrator.ts` & `backend/api/analyze.ts`:** Coordinates all stages cleanly (`guard -> rules -> llm -> verify -> gaps -> brief -> result`) over SSE or JSON, emitting only sanitized numeric telemetry to logs.
+- **`backend/clarify/store.ts` & `backend/api/clarify.ts`:** Manages `/api/clarify`, `/api/clarify/:token`, `/api/clarify/:token/submit`, and `DELETE /api/clarify/:token` with `@upstash/redis` persistence (`CLARIFY_TTL_SECONDS = 604800`) and automatic in-memory fallback.
 - **`backend/rate-limit/index.ts`:** Sliding-window `20 req/min/IP` rate limiter with Upstash Redis + in-memory fallback.
-- **`frontend/app/*`, `frontend/lib/*`, `frontend/components/*`:** Standalone Vercel-deployable Next.js 16 frontend (`next.config.ts` dynamically appends `NEXT_PUBLIC_API_URL` origin to CSP `connect-src` and supports optional `BACKEND_URL` rewrites). Projects verified `AnalyzeResponse` into 9 editable Project Brief sections (`Project Overview` through `Acceptance Criteria`), 10-decision readiness checklist items with evidence citations, editable prioritised Client Questions (with `[Follow-up Answers]` re-analysis), browser-side PII masking, local `Previous Requests` history, and bidirectional `Original Request` <-> `Analysis` quote linking.
 
-## Privacy & Security Boundaries
+### Frontend (`frontend/` — Vercel Next.js 16 App Router)
 
-- **No database, no auth, no analytics:** Requests live only in request memory during processing and browser `localStorage` if saved locally in Previous Requests (which can be cleared anytime).
-- **No request-body or quote logging:** Console telemetry emits only `{ mode, downgradeCount, confirmedDecisions, warningsCount, durationMs }`.
-- **Browser-side PII redaction:** When enabled, `frontend/lib/redact.ts` masks emails and phone numbers locally before `fetch('/api/analyze')`.
-- **HTTP security headers:** `next.config.ts` applies `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and disables `X-Powered-By`.
+- **`frontend/lib/brief-contract.ts`:** Strictly synced standalone TypeScript mirror of `backend/schemas/brief.ts` (parity verified by unit tests).
+- **`frontend/lib/document-import.ts`:** Browser-local multi-file extractor supporting up to 5 files (`.txt`, `.md`, `.eml`, `.docx` via `fflate`, selectable `.pdf` via `unpdf`) with page/section chunking and empty/corrupt/scanned-PDF guards.
+- **`frontend/lib/option-charts.ts` & `components/option-chart-selector.tsx`:** Renders clickable Option Charts & answer templates inside both `questions-panel.tsx` and `clarify-portal-client.tsx`.
+- **`frontend/app/c/[token]/page.tsx` & `components/clarify-portal-client.tsx`:** Token-scoped Client Clarification & Sign-Off portal (confirmed context `<dl>`, prioritized Option Chart questions, optional Client Name + Sign-Off checkbox, WCAG 2.2 AA compliant).
+- **`frontend/lib/milestone-export.ts` & `components/milestone-export-panel.tsx`:** Generates milestone-grouped engineering tasks (`M1`–`M4`) citing exact verified client quotes and source provenance in Markdown, CSV, pre-filled `github.com/<owner>/<repo>/issues/new?...` links, and GitHub REST API JSON.
+- **`frontend/lib/history.ts` & `components/brief-workbench.tsx`:** Persists original requests, follow-up versions, `cachedPreviousSnapshot`, and active `cachedShareSession` in browser `localStorage`, restoring and syncing share sessions cleanly across refreshes (`404`/`410` recovery + double-submit ref locks).
+
+## Privacy, TTL & Security Boundaries
+
+- **No permanent user database or request logging:** `/api/analyze` is stateless; server logs emit numeric counters only (`mode`, `downgradeCount`, `confirmedDecisions`, `warningsCount`, `chunksCount`, `overridesCount`, `feasibilityCount`, `durationMs`).
+- **Scoped Clarification Session Lifecycle:** Share links expose only confirmed context, open questions, and revision summaries (never unredacted source files outside analyzed text when PII redaction was enabled), expire automatically after `CLARIFY_TTL_SECONDS` (7 days default), and can be revoked instantly via `DELETE /api/clarify/:token`.
+- **HTTP & CSP Hardening:** `next.config.ts` sets `Content-Security-Policy` (restricting `connect-src` to `'self'` and configured `NEXT_PUBLIC_API_URL`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and disables `X-Powered-By`.

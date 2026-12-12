@@ -1,4 +1,12 @@
-import type { KeyDecisionId, KeyDecisionStatus, VerifiedItem } from '../schemas/brief';
+import type {
+  ChronologicalOverride,
+  FeasibilityWarning,
+  KeyDecisionId,
+  KeyDecisionStatus,
+  SourceChunk,
+  VerifiedItem,
+} from '../schemas/brief';
+import { resolveChronologicalOverrides } from './source-chunks';
 
 export interface KeyDecisionSpec {
   key: KeyDecisionId;
@@ -149,14 +157,16 @@ export function inferDecisionKey(item: VerifiedItem): KeyDecisionId | undefined 
 export interface GapCheckResult {
   items: VerifiedItem[];
   decisions: KeyDecisionStatus[];
+  overrides: ChronologicalOverride[];
+  feasibilityWarnings: FeasibilityWarning[];
 }
 
 function downgradeConflictingSlotItems(items: VerifiedItem[]): void {
   const deadlineConfirmed = items.filter(
-    (item) => item.decisionKey === 'deadline' && item.label === 'Confirmed',
+    (item) => item.decisionKey === 'deadline' && item.label === 'Confirmed' && !item.supersededBy,
   );
   const deadlineUnclear = items.filter(
-    (item) => item.decisionKey === 'deadline' && item.label === 'Unclear',
+    (item) => item.decisionKey === 'deadline' && item.label === 'Unclear' && !item.supersededBy,
   );
   const distinctDates = new Set(
     deadlineConfirmed.map((i) => (i.quote ?? i.summary).toLowerCase().trim()),
@@ -176,7 +186,7 @@ function downgradeConflictingSlotItems(items: VerifiedItem[]): void {
   }
 
   const budgetConfirmed = items.filter(
-    (item) => item.decisionKey === 'budget' && item.label === 'Confirmed',
+    (item) => item.decisionKey === 'budget' && item.label === 'Confirmed' && !item.supersededBy,
   );
   const distinctBudgets = new Set(
     budgetConfirmed.map((i) => (i.quote ?? i.summary).toLowerCase().trim()),
@@ -216,6 +226,7 @@ function deliverableFamily(quote: string): string {
 export function collectScopeWarnings(items: readonly VerifiedItem[]): string[] {
   const deliverableItems = items.filter(
     (i) =>
+      !i.supersededBy &&
       i.category === 'deliverable' &&
       i.label === 'Confirmed' &&
       i.decisionKey !== 'scope_pages' &&
@@ -234,12 +245,219 @@ export function collectScopeWarnings(items: readonly VerifiedItem[]): string[] {
   return [];
 }
 
+function parseBudgetMicroThreshold(quote: string): { isMicro: boolean; quote: string } {
+  const raw = quote.trim();
+  const match =
+    /(?:(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*([\d,]+(?:\.\d{1,2})?)\s*([kKmM])?|([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|GBP|INR|dollars?|rupees?|bucks))/i.exec(
+      raw,
+    );
+  if (!match) {
+    return { isMicro: false, quote: raw };
+  }
+  const currency = (match[1] ?? match[5] ?? '$').toUpperCase();
+  const numStr = (match[2] ?? match[4] ?? '0').replace(/,/g, '');
+  let amount = Number.parseFloat(numStr);
+  if (!Number.isFinite(amount)) {
+    return { isMicro: false, quote: raw };
+  }
+  const suffix = match[3]?.toLowerCase();
+  if (suffix === 'k') {
+    amount *= 1000;
+  } else if (suffix === 'm') {
+    amount *= 1_000_000;
+  }
+
+  const isInr =
+    currency.startsWith('INR') ||
+    currency.startsWith('RS') ||
+    currency === '₹' ||
+    currency.startsWith('RUPEE');
+  const isMicro = isInr ? amount < 50_000 : amount < 1_500;
+  return { isMicro, quote: raw };
+}
+
+function parseScopePageCount(quote: string): number {
+  const match = /\b(\d+)\s+(?:pages?|screens?|views?|sections?)\b/i.exec(quote);
+  if (!match) {
+    return 0;
+  }
+  const n = Number.parseInt(match[1]!, 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function parseRelativeTightDays(quote: string): number | null {
+  const rel = /\b(?:in|within)\s+(\d+)\s+(days?|weeks?|months?)\b/i.exec(quote);
+  if (rel) {
+    const qty = Number.parseInt(rel[1]!, 10);
+    const unit = rel[2]!.toLowerCase();
+    if (!Number.isFinite(qty)) {
+      return null;
+    }
+    if (unit.startsWith('day')) {
+      return qty;
+    }
+    if (unit.startsWith('week')) {
+      return qty * 7;
+    }
+    if (unit.startsWith('month')) {
+      return qty * 30;
+    }
+  }
+  if (/\bnext\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week)\b/i.test(quote)) {
+    return 7;
+  }
+  return null;
+}
+
 /**
- * Checks all 10 mandatory key decisions against merged findings.
- * Anything not covered by a Confirmed item emits a Missing finding and marks the decision unconfirmed.
+ * Relational cross-slot feasibility rules across Scope x Budget x Timeline x Content Ownership.
  */
-export function checkGaps(mergedItems: readonly VerifiedItem[]): GapCheckResult {
-  const items: VerifiedItem[] = mergedItems.map((item) => {
+export function checkFeasibilityMatrix(
+  items: readonly VerifiedItem[],
+  decisions: readonly KeyDecisionStatus[],
+): FeasibilityWarning[] {
+  const activeConfirmed = items.filter((i) => i.label === 'Confirmed' && !i.supersededBy);
+  const decisionMap = new Map<KeyDecisionId, KeyDecisionStatus>(decisions.map((d) => [d.key, d]));
+  const warnings: FeasibilityWarning[] = [];
+
+  const deliverableItems = activeConfirmed.filter(
+    (i) => i.category === 'deliverable' && i.decisionKey !== 'scope_pages',
+  );
+  const deliverableFamilies = new Set(
+    deliverableItems.map((i) => deliverableFamily(i.quote ?? '')),
+  );
+  const hasComplexDeliverable = deliverableItems.some((i) =>
+    /(?:e-?commerce|online store|mobile app|ios app|android app|saas platform|web portal|dashboard|rest api)/i.test(
+      i.quote ?? i.summary,
+    ),
+  );
+
+  const scopeItems = activeConfirmed.filter((i) => i.decisionKey === 'scope_pages');
+  const maxPages = scopeItems.reduce(
+    (max, item) => Math.max(max, parseScopePageCount(item.quote ?? item.summary)),
+    0,
+  );
+
+  const budgetItems = activeConfirmed.filter((i) => i.decisionKey === 'budget');
+  const microBudgets = budgetItems
+    .map((b) => parseBudgetMicroThreshold(b.quote ?? b.summary))
+    .filter((b) => b.isMicro);
+
+  // 1. Complex / multi-deliverable / large scope vs micro-budget
+  if (
+    microBudgets.length > 0 &&
+    (deliverableFamilies.size >= 2 || maxPages >= 12 || hasComplexDeliverable)
+  ) {
+    const scopeQuotes = [...deliverableItems, ...scopeItems]
+      .map((i) => i.quote)
+      .filter((q): q is string => Boolean(q));
+    const budgetQuotes = microBudgets.map((b) => b.quote);
+    warnings.push({
+      id: 'feas-scope-budget-mismatch',
+      ruleId: 'scope-budget-mismatch',
+      severity: 'high',
+      title: 'Scope & budget mismatch risk',
+      detail: `Complex or multi-part scope (${scopeQuotes.slice(0, 3).join(', ') || `${maxPages} pages`}) is paired with a constrained budget (${budgetQuotes.join(', ')}). Confirm phased MVP priorities or budget ceiling.`,
+      involvedKeys: ['scope_pages', 'budget'],
+      quotes: [...scopeQuotes.slice(0, 2), ...budgetQuotes.slice(0, 1)],
+    });
+  }
+
+  // 2 & 3. Tight timeline checks vs content_provider & scope
+  const deadlineItems = activeConfirmed.filter((i) => i.decisionKey === 'deadline');
+  const tightDaysList = deadlineItems
+    .map((d) => ({ item: d, days: parseRelativeTightDays(d.quote ?? d.summary) }))
+    .filter((x): x is { item: VerifiedItem; days: number } => x.days !== null && x.days <= 21);
+
+  const contentStatus = decisionMap.get('content_provider')?.status;
+  if (tightDaysList.length > 0 && (contentStatus === 'missing' || contentStatus === 'unclear')) {
+    const dQuote = tightDaysList[0]!.item.quote ?? tightDaysList[0]!.item.summary;
+    warnings.push({
+      id: 'feas-timeline-content',
+      ruleId: 'timeline-without-content-owner',
+      severity: 'high',
+      title: 'Tight deadline without confirmed content owner',
+      detail: `Target timeframe "${dQuote}" leaves <= 3 weeks, while Content & Asset Provider is ${contentStatus}. Confirm who supplies copy and media immediately.`,
+      involvedKeys: ['deadline', 'content_provider'],
+      quotes: [dQuote],
+    });
+  }
+
+  const veryTight = tightDaysList.filter((x) => x.days <= 14);
+  if (
+    veryTight.length > 0 &&
+    (maxPages >= 8 || deliverableFamilies.size >= 2 || hasComplexDeliverable)
+  ) {
+    const dQuote = veryTight[0]!.item.quote ?? veryTight[0]!.item.summary;
+    warnings.push({
+      id: 'feas-timeline-scope',
+      ruleId: 'timeline-scope-pressure',
+      severity: 'medium',
+      title: 'Aggressive timeline for requested scope',
+      detail: `Requested timeframe "${dQuote}" (<= 2 weeks) competes with multi-screen or application scope. Confirm launch MVP cutoffs.`,
+      involvedKeys: ['deadline', 'scope_pages'],
+      quotes: [dQuote],
+    });
+  }
+
+  // 4. Static site-builder platform paired with mobile app or custom API/SaaS
+  const platformItems = activeConfirmed.filter((i) => i.decisionKey === 'platform_tech');
+  const staticSitePlatform = platformItems.find((i) =>
+    /\b(?:wix|squarespace|webflow)\b/i.test(i.quote ?? i.summary),
+  );
+  const customBackendOrMobile = deliverableItems.find((i) =>
+    /\b(?:mobile app|ios app|android app|rest api|saas platform)\b/i.test(i.quote ?? i.summary),
+  );
+  if (staticSitePlatform && customBackendOrMobile) {
+    const pQuote = staticSitePlatform.quote ?? staticSitePlatform.summary;
+    const dQuote = customBackendOrMobile.quote ?? customBackendOrMobile.summary;
+    warnings.push({
+      id: 'feas-platform-scope',
+      ruleId: 'platform-scope-mismatch',
+      severity: 'medium',
+      title: 'Platform vs deliverable mismatch',
+      detail: `Platform "${pQuote}" does not natively build "${dQuote}". Confirm separate stacks or revise platform choice.`,
+      involvedKeys: ['platform_tech', 'scope_pages'],
+      quotes: [pQuote, dQuote],
+    });
+  }
+
+  // 5. Large or complex scope missing BOTH revision rounds and definition of done
+  const revisionStatus = decisionMap.get('revision_rounds')?.status;
+  const doneStatus = decisionMap.get('definition_of_done')?.status;
+  if (
+    (maxPages >= 5 || deliverableFamilies.size >= 2 || hasComplexDeliverable) &&
+    revisionStatus === 'missing' &&
+    doneStatus === 'missing'
+  ) {
+    warnings.push({
+      id: 'feas-unbounded-acceptance',
+      ruleId: 'unbounded-acceptance-risk',
+      severity: 'medium',
+      title: 'Confirmed scope lacks revision cap & sign-off criteria',
+      detail:
+        'Multi-page or multi-deliverable scope is confirmed, but both Revision Rounds and Definition of Done remain Missing. Lock acceptance rules before quoting fixed-price.',
+      involvedKeys: ['scope_pages', 'revision_rounds', 'definition_of_done'],
+      quotes: scopeItems
+        .map((s) => s.quote)
+        .filter((q): q is string => Boolean(q))
+        .slice(0, 2),
+    });
+  }
+
+  return warnings;
+}
+
+/**
+ * Checks all 10 mandatory key decisions against merged findings, resolves chronological
+ * overrides across multi-turn chunks, applies contradiction & feasibility rules, and emits
+ * Missing findings for any unsettled slot.
+ */
+export function checkGaps(
+  mergedItems: readonly VerifiedItem[],
+  chunks: readonly SourceChunk[] = [],
+): GapCheckResult {
+  const inferredItems: VerifiedItem[] = mergedItems.map((item) => {
     const inferred = inferDecisionKey(item);
     if (inferred && !item.decisionKey) {
       return { ...item, decisionKey: inferred };
@@ -247,12 +465,13 @@ export function checkGaps(mergedItems: readonly VerifiedItem[]): GapCheckResult 
     return { ...item };
   });
 
+  const { items, overrides } = resolveChronologicalOverrides(inferredItems, chunks);
   downgradeConflictingSlotItems(items);
 
   const decisions: KeyDecisionStatus[] = [];
 
   for (const spec of KEY_DECISIONS) {
-    const matching = items.filter((item) => item.decisionKey === spec.key);
+    const matching = items.filter((item) => item.decisionKey === spec.key && !item.supersededBy);
     const confirmedItems = matching.filter((item) => item.label === 'Confirmed');
     const unclearItems = matching.filter((item) => item.label === 'Unclear');
     const missingItems = matching.filter((item) => item.label === 'Missing');
@@ -290,5 +509,7 @@ export function checkGaps(mergedItems: readonly VerifiedItem[]): GapCheckResult 
     });
   }
 
-  return { items, decisions };
+  const feasibilityWarnings = checkFeasibilityMatrix(items, decisions);
+
+  return { items, decisions, overrides, feasibilityWarnings };
 }

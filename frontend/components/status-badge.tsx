@@ -69,7 +69,7 @@ export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
       ? 'border-[#F1C4C7] bg-[#FDF0F1] text-[#9B232B] dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200'
       : priority === 'Medium'
         ? 'border-[#F2D59B] bg-[#FEF7E7] text-[#85580A] dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
-        : 'border-[#E5EAF1] bg-[#F7F9FC] text-[#17243A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100';
+        : 'border-[#E2E5EB] bg-[#FAF9F5] text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100';
 
   return (
     <span

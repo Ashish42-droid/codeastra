@@ -21,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen overflow-x-hidden bg-[#F7F9FC] text-[#17243A] antialiased dark:bg-[#090E1A] dark:text-slate-100">
+      <body className="min-h-screen overflow-x-hidden bg-[#FAF9F5] text-[#0F172A] antialiased dark:bg-[#0A0D12] dark:text-[#F8FAFC]">
         {children}
       </body>
     </html>
