@@ -9,9 +9,20 @@ const EXPORT_FOOTER =
 async function runSettledAxeScan(page: Page) {
   await page.evaluate(async () => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    await wait(50);
+    await wait(120);
     await Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => undefined)));
-    await wait(50);
+    await wait(250);
+    await Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => undefined)));
+    const deadline = Date.now() + 2000;
+    while (Date.now() < deadline) {
+      const pending = Array.from(document.querySelectorAll('[data-finding-id]')).some(
+        (el) => Number.parseFloat(getComputedStyle(el).opacity || '1') < 0.99,
+      );
+      if (!pending) {
+        break;
+      }
+      await wait(50);
+    }
   });
   return new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -110,9 +121,7 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(page.getByText('Deterministic Rules-Only', { exact: true })).toBeVisible();
 
     // Results view passes axe accessibility scan with zero serious/critical violations
-    const resultsAxe = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
+    const resultsAxe = await runSettledAxeScan(page);
     expect(
       resultsAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
@@ -228,9 +237,7 @@ test.describe('BriefReady E2E and Accessibility', () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
 
-    const mobileAxe = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
+    const mobileAxe = await runSettledAxeScan(page);
     expect(
       mobileAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
