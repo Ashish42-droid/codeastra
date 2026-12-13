@@ -95,26 +95,42 @@ backend/
   clarify/          store.ts (@upstash/redis + TTL + in-memory fallback)
   data/             lexicon.json (71 vague/domain/feasibility rules)
   llm/              Vercel AI SDK adapters (Google, OpenAI, Anthropic), XML-isolated prompt
-  pipeline/         source-chunks.ts, decoy-mask.ts, input-guard.ts, rule-engine.ts,
-                    quote-verifier.ts, merge.ts, gap-checker.ts, option-charts.ts,
-                    revision-diff.ts, brief-generator.ts, question-generator.ts, clarity-score.ts, orchestrator.ts
+  pipeline/
+    ingestion/      input-guard.ts, source-chunks.ts, decoy-mask.ts
+    verification/   rule-engine.ts, quote-verifier.ts, merge.ts, gap-checker.ts,
+                    clarity-score.ts, revision-diff.ts
+    generation/     brief-generator.ts, question-generator.ts, option-charts.ts
+    constants.ts, orchestrator.ts, index.ts (barrel export)
   rate-limit/       Sliding-window 20 req/min/IP limiter (@upstash/ratelimit + memory fallback)
   schemas/          brief.ts (shared Zod schemas & TS types)
   server.ts         Zero-dependency node:http server (CORS GET/POST/DELETE/OPTIONS, SSE streaming)
 frontend/
   app/              /, /c/[token], and /api/* proxy/fallback routes
-  components/       brief-workbench.tsx, request-input-panel.tsx, annotated-request-pane.tsx,
-                    results-workspace.tsx, brief-editor-panel.tsx, checklist-panel.tsx,
-                    questions-panel.tsx, option-chart-selector.tsx, clarify-portal-client.tsx,
-                    guided-scoping-assistant.tsx, interactive-flowchart-3d.tsx,
-                    milestone-export-panel.tsx, analysis-banners.tsx, export-toolbar.tsx, etc.
-  lib/              brief-contract.ts (strict sync with backend/schemas/brief.ts), document-import.ts
-                    (.pdf/.docx/.txt/.md/.eml + thread parser), option-charts.ts, milestone-export.ts,
-                    scoping-templates.ts, follow-up.ts, highlight.ts, history.ts, redact.ts, export.ts, api.ts
-scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`)
+  components/
+    layout/         site-navbar.tsx, theme-toggle.tsx
+    landing/        hero-section.tsx, interactive-hero-preview.tsx, interactive-flowchart-3d.tsx,
+                    landing-sections.tsx
+    workbench/      brief-workbench.tsx, request-input-panel.tsx, results-workspace.tsx,
+                    annotated-request-pane.tsx, analysis-banners.tsx, analysis-progress.tsx,
+                    previous-requests-panel.tsx, quality-comparison-panel.tsx
+    workspace-tabs/ brief-editor-panel.tsx, checklist-panel.tsx, findings-panel.tsx,
+                    questions-panel.tsx, guided-scoping-assistant.tsx, option-chart-selector.tsx,
+                    milestone-export-panel.tsx, export-toolbar.tsx, print-brief-sheet.tsx
+    portal/         clarify-portal-client.tsx
+    ui/             status-badge.tsx, toast-banner.tsx
+  hooks/            use-analysis-stream.ts, use-clarify-share.ts
+  lib/
+    api/            client.ts, brief-contract.ts (strict sync with backend/schemas/brief.ts)
+    import/         document-import.ts (.pdf/.docx/.txt/.md/.eml), redact.ts, examples.ts
+    scoping/        follow-up.ts, highlight.ts, history.ts, option-charts.ts, scoping-templates.ts
+    export/         brief-export.ts, milestone-export.ts
+    utils/          cn.ts
+scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`, `generate-round3-pdf.mjs`)
 tests/unit/         12 Vitest files (57 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
 tests/e2e/          8 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
-docs/               architecture.md, decisions.md, test-log.md
+docs/
+  submissions/      BriefReady_Round3_Submission.pdf (+ Round 1–2 archives & Problem Statement.txt)
+  architecture.md, decisions.md, test-log.md
 DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attribution
 ```
 
@@ -144,6 +160,6 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
 - [Engineering & Trade-off Decisions](docs/decisions.md)
 - [Evaluation Benchmarks & Test Log](docs/test-log.md)
 - [Disclosures & Attribution](DISCLOSURES.md)
-- [Round 3 Product Dossier](BriefReady_Round3_Submission.pdf)
+- [Round 3 Product Dossier](docs/submissions/BriefReady_Round3_Submission.pdf)
 
 Built by **Team UnfilteredEngineers** (Priyam Mishra, Ashish Kumar, Ayush Jaiswal, Ayush Srivastava) — UIET, CSJM University, Kanpur.

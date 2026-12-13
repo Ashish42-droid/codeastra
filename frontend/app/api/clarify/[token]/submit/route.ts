@@ -1,4 +1,4 @@
-import { normalizeApiBaseUrl } from '@/lib/api';
+import { normalizeApiBaseUrl } from '@/lib/api/client';
 
 export const runtime = 'nodejs';
 

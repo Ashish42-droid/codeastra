@@ -1,5 +1,4 @@
-import { attachOptionCharts } from '../pipeline/option-charts';
-import { runAnalyzePipeline } from '../pipeline/orchestrator';
+import { attachOptionCharts, runAnalyzePipeline } from '../pipeline';
 import { checkRateLimit, getClientIp } from '../rate-limit';
 import {
   CreateClarifyRequestSchema,

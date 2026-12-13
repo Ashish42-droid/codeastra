@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { verifyQuotes } from '@/backend/pipeline/quote-verifier';
+import { verifyQuotes } from '@/backend/pipeline';
 import type { LlmExtractionItem } from '@/backend/schemas/brief';
 
 describe('quote-verifier', () => {

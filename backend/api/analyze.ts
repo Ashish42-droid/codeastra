@@ -1,5 +1,4 @@
-import { guardInput } from '../pipeline/input-guard';
-import { runAnalyzePipeline, type AnalyzeStageEvent } from '../pipeline/orchestrator';
+import { guardInput, runAnalyzePipeline, type AnalyzeStageEvent } from '../pipeline';
 import { checkRateLimit, getClientIp } from '../rate-limit';
 import { AnalyzeRequestSchema } from '../schemas/brief';
 

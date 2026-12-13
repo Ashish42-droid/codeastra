@@ -7,7 +7,7 @@ import {
   createEditableBriefState,
   DECISION_TO_BRIEF_SECTION,
   formatAllQuestionsMessage,
-} from '@/frontend/lib/export';
+} from '@/frontend/lib/export/brief-export';
 import {
   extractDocxSectionsFromXml,
   extractTextFromDocxBytes,
@@ -15,21 +15,25 @@ import {
   importMultipleRequestFiles,
   importRequestFile,
   parseTextChunksFromContent,
-} from '@/frontend/lib/document-import';
-import { buildCombinedFollowUpRequest, extractOriginalRequest } from '@/frontend/lib/follow-up';
-import { buildHighlightedSegments } from '@/frontend/lib/highlight';
-import { redactSensitiveInfo } from '@/frontend/lib/redact';
-import { BRIEF_EXPORT_FOOTER, TBC_TEXT } from '@/backend/pipeline/brief-generator';
-import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
+} from '@/frontend/lib/import/document-import';
 import {
+  buildCombinedFollowUpRequest,
+  extractOriginalRequest,
+} from '@/frontend/lib/scoping/follow-up';
+import { buildHighlightedSegments } from '@/frontend/lib/scoping/highlight';
+import { redactSensitiveInfo } from '@/frontend/lib/import/redact';
+import {
+  BRIEF_EXPORT_FOOTER,
+  KEY_DECISION_LABELS,
   MAX_IMPORT_FILES,
   MAX_INPUT_CHARS,
   MAX_SOURCE_CHUNKS,
   runDeterministicPipeline,
+  TBC_TEXT,
 } from '@/backend/pipeline';
-import * as FrontendContract from '@/frontend/lib/brief-contract';
-import { normalizeApiBaseUrl } from '@/frontend/lib/api';
-import { REQUEST_EXAMPLES, SAMPLE_QUALITY_COMPARISONS } from '@/frontend/lib/examples';
+import * as FrontendContract from '@/frontend/lib/api/brief-contract';
+import { normalizeApiBaseUrl } from '@/frontend/lib/api/client';
+import { REQUEST_EXAMPLES, SAMPLE_QUALITY_COMPARISONS } from '@/frontend/lib/import/examples';
 
 describe('client redaction, highlighting, and export helpers', () => {
   it('redacts emails and phones while preserving dates, budgets, and reference URLs', () => {

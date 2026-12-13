@@ -1,4 +1,4 @@
-import { ClarifyPortalClient } from '@/components/clarify-portal-client';
+import { ClarifyPortalClient } from '@/components/portal/clarify-portal-client';
 
 export default async function ClarifyPage(props: { params: Promise<{ token: string }> }) {
   const { token } = await props.params;

@@ -4,8 +4,8 @@ import { chromium } from '@playwright/test';
 
 async function main() {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const htmlPath = path.join(rootDir, 'BriefReady_Round3_Submission.html');
-  const pdfPath = path.join(rootDir, 'BriefReady_Round3_Submission.pdf');
+  const htmlPath = path.join(rootDir, 'docs', 'submissions', 'BriefReady_Round3_Submission.html');
+  const pdfPath = path.join(rootDir, 'docs', 'submissions', 'BriefReady_Round3_Submission.pdf');
 
   const browser = await chromium.launch({ headless: true });
   try {

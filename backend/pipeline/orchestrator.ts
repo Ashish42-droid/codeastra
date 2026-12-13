@@ -1,14 +1,14 @@
 import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '../llm/extract';
-import { checkGaps, collectScopeWarnings } from './gap-checker';
-import { guardInput, MAX_INPUT_CHARS, MAX_SOURCE_CHUNKS } from './input-guard';
-import { mergeFindings } from './merge';
-import { generateBrief } from './brief-generator';
-import { generateQuestions } from './question-generator';
-import { computeClarityScore } from './clarity-score';
-import { verifyQuotes } from './quote-verifier';
-import { runRuleEngine } from './rule-engine';
-import { computeScopeRevisionDiff } from './revision-diff';
-import { buildCanonicalChunks } from './source-chunks';
+import { checkGaps, collectScopeWarnings } from './verification/gap-checker';
+import { guardInput, MAX_INPUT_CHARS, MAX_SOURCE_CHUNKS } from './ingestion/input-guard';
+import { mergeFindings } from './verification/merge';
+import { generateBrief } from './generation/brief-generator';
+import { generateQuestions } from './generation/question-generator';
+import { computeClarityScore } from './verification/clarity-score';
+import { verifyQuotes } from './verification/quote-verifier';
+import { runRuleEngine } from './verification/rule-engine';
+import { computeScopeRevisionDiff } from './verification/revision-diff';
+import { buildCanonicalChunks } from './ingestion/source-chunks';
 import type {
   AnalyzeResponse,
   PreviousAnalysisSnapshot,

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { runDeterministicPipeline } from '@/backend/pipeline';
-import { KEY_DECISION_LABELS, type ClientQuestion } from '@/frontend/lib/brief-contract';
-import { buildEditedMarkdown, createEditableBriefState } from '@/frontend/lib/export';
-import { buildCombinedFollowUpRequest } from '@/frontend/lib/follow-up';
+import { KEY_DECISION_LABELS, type ClientQuestion } from '@/frontend/lib/api/brief-contract';
+import { buildEditedMarkdown, createEditableBriefState } from '@/frontend/lib/export/brief-export';
+import { buildCombinedFollowUpRequest } from '@/frontend/lib/scoping/follow-up';
 import {
   applyBlueprintToQuestions,
   EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
   STARTER_BLUEPRINTS,
-} from '@/frontend/lib/scoping-templates';
+} from '@/frontend/lib/scoping/scoping-templates';
 
 const SAMPLE_QUESTIONS: ClientQuestion[] = [
   {

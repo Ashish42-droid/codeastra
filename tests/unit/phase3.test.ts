@@ -7,11 +7,11 @@ import {
 } from '@/backend/api/clarify';
 import { resetInMemoryClarifyStore } from '@/backend/clarify/store';
 import {
+  KEY_DECISION_LABELS,
   KEY_DECISION_OPTION_CHARTS,
   runDeterministicPipeline,
   VAGUE_STYLE_OPTION_CHART,
 } from '@/backend/pipeline';
-import { KEY_DECISION_LABELS } from '@/backend/pipeline/constants';
 import { ClarifySessionPublicSchema, type KeyDecisionId } from '@/backend/schemas/brief';
 import { resetInMemoryRateLimit } from '@/backend/rate-limit';
 import { createBackendServer } from '@/backend/server';
@@ -21,7 +21,7 @@ import {
   formatMilestonesAsCsv,
   formatMilestonesAsGitHubApiJson,
   formatMilestonesAsGitHubMarkdown,
-} from '@/frontend/lib/milestone-export';
+} from '@/frontend/lib/export/milestone-export';
 
 describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Milestone Export', () => {
   const originalEnv = { ...process.env };

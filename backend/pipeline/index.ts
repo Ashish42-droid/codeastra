@@ -1,12 +1,12 @@
 import { type AnalyzeResponse, type SourceChunkInput } from '../schemas/brief';
-import { guardInput } from './input-guard';
-import { runRuleEngine } from './rule-engine';
-import { mergeFindings } from './merge';
-import { checkGaps, collectScopeWarnings } from './gap-checker';
-import { generateBrief } from './brief-generator';
-import { generateQuestions } from './question-generator';
-import { computeClarityScore } from './clarity-score';
-import { buildCanonicalChunks } from './source-chunks';
+import { guardInput } from './ingestion/input-guard';
+import { runRuleEngine } from './verification/rule-engine';
+import { mergeFindings } from './verification/merge';
+import { checkGaps, collectScopeWarnings } from './verification/gap-checker';
+import { generateBrief } from './generation/brief-generator';
+import { generateQuestions } from './generation/question-generator';
+import { computeClarityScore } from './verification/clarity-score';
+import { buildCanonicalChunks } from './ingestion/source-chunks';
 
 export {
   guardInput,
@@ -14,17 +14,21 @@ export {
   MAX_INPUT_CHARS,
   MAX_SOURCE_CHUNKS,
   type InputGuardResult,
-} from './input-guard';
-export { getLexiconEntries, runRuleEngine, type RuleEngineResult } from './rule-engine';
-export { verifyQuotes, type QuoteVerificationResult } from './quote-verifier';
-export { mergeFindings } from './merge';
-export { buildDecoyMaskedText, type DecoyMaskResult } from './decoy-mask';
+} from './ingestion/input-guard';
+export {
+  getLexiconEntries,
+  runRuleEngine,
+  type RuleEngineResult,
+} from './verification/rule-engine';
+export { verifyQuotes, type QuoteVerificationResult } from './verification/quote-verifier';
+export { mergeFindings } from './verification/merge';
+export { buildDecoyMaskedText, type DecoyMaskResult } from './ingestion/decoy-mask';
 export {
   attachChunkProvenance,
   buildCanonicalChunks,
   resolveChronologicalOverrides,
-} from './source-chunks';
-export { computeScopeRevisionDiff, type RevisionDiffInput } from './revision-diff';
+} from './ingestion/source-chunks';
+export { computeScopeRevisionDiff, type RevisionDiffInput } from './verification/revision-diff';
 export {
   checkFeasibilityMatrix,
   checkGaps,
@@ -32,23 +36,24 @@ export {
   inferDecisionKey,
   KEY_DECISIONS,
   type GapCheckResult,
-} from './gap-checker';
+} from './verification/gap-checker';
 export {
   BRIEF_EXPORT_FOOTER,
   formatBriefAsMarkdown,
   formatBriefAsText,
   generateBrief,
   TBC_TEXT,
-} from './brief-generator';
-export { generateQuestions, MAX_CLIENT_QUESTIONS } from './question-generator';
+} from './generation/brief-generator';
+export { generateQuestions, MAX_CLIENT_QUESTIONS } from './generation/question-generator';
 export {
   attachOptionCharts,
   KEY_DECISION_OPTION_CHARTS,
   resolveOptionChartForItem,
   resolveOptionChartForQuestion,
   VAGUE_STYLE_OPTION_CHART,
-} from './option-charts';
-export { computeClarityScore } from './clarity-score';
+} from './generation/option-charts';
+export { computeClarityScore } from './verification/clarity-score';
+export { KEY_DECISION_LABELS } from './constants';
 export {
   runAnalyzePipeline,
   type AnalyzeStageEvent,
