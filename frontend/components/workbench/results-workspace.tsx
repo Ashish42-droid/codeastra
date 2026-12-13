@@ -37,6 +37,7 @@ import type {
   AnalyzeResponse,
   ClarifySessionPublic,
   ClientQuestion,
+  KeyDecisionId,
   KeyDecisionStatus,
 } from '@/lib/api/brief-contract';
 
@@ -64,6 +65,7 @@ interface ResultsWorkspaceProps {
   onEditFindingSummary: (itemId: string, nextSummary: string) => void;
   onTitleChange: (title: string) => void;
   onSectionChange: (key: BriefSectionKey, value: string) => void;
+  onOutOfScopeChange?: (items: string[]) => void;
   onToggleChecklistItem: (id: string) => void;
   onEditChecklistItem: (id: string, nextText: string) => void;
   onDeleteChecklistItem: (id: string) => void;
@@ -108,6 +110,7 @@ export function ResultsWorkspace({
   onEditFindingSummary,
   onTitleChange,
   onSectionChange,
+  onOutOfScopeChange,
   onToggleChecklistItem,
   onEditChecklistItem,
   onDeleteChecklistItem,
@@ -138,8 +141,23 @@ export function ResultsWorkspace({
   const workspaceTopRef = useRef<HTMLDivElement>(null);
   const [showMilestones, setShowMilestones] = useState(false);
   const [showGuidedChatbot, setShowGuidedChatbot] = useState(false);
+  const [chatbotFocusKey, setChatbotFocusKey] = useState<KeyDecisionId | null>(null);
+  const [chatbotFocusNonce, setChatbotFocusNonce] = useState(0);
   const hasOpenDecisions =
     analysis.clarity.confirmed < analysis.clarity.total && editableState.questions.length > 0;
+
+  const handleResolveSlotInChatbot = (decisionKey?: KeyDecisionId) => {
+    setChatbotFocusKey(decisionKey ?? null);
+    setChatbotFocusNonce((n) => n + 1);
+    setShowGuidedChatbot(true);
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    workspaceTopRef.current?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
 
   useEffect(() => {
     if (autoScrollNonce <= 0) {
@@ -177,6 +195,7 @@ export function ResultsWorkspace({
         className="scroll-mt-24 space-y-4"
       >
         <AnalysisBanners
+          analysis={analysis}
           clarity={analysis.clarity}
           mode={analysis.mode}
           warnings={analysis.warnings}
@@ -288,6 +307,12 @@ export function ResultsWorkspace({
           <GuidedScopingAssistant
             questions={editableState.questions}
             drafts={answerDrafts}
+            confirmedContext={analysis.brief.fields}
+            alreadyConfirmedKeys={analysis.clarity.decisions
+              .filter((decision) => decision.status === 'confirmed')
+              .map((decision) => decision.key)}
+            focusDecisionKey={chatbotFocusKey}
+            focusNonce={chatbotFocusNonce}
             onDraftChange={onAnswerDraftChange}
             onReplaceDrafts={(nextDrafts) => {
               if (onReplaceAnswerDrafts) {
@@ -298,6 +323,20 @@ export function ResultsWorkspace({
                 }
               }
             }}
+            onMergeOutOfScope={
+              onOutOfScopeChange
+                ? (restrictions) => {
+                    const merged = Array.from(
+                      new Set(
+                        [...editableState.outOfScope, ...restrictions]
+                          .map((entry) => entry.trim())
+                          .filter(Boolean),
+                      ),
+                    );
+                    onOutOfScopeChange(merged);
+                  }
+                : undefined
+            }
             onFinishAndSubmit={(finalDrafts) => {
               onApplyAnswers(finalDrafts);
               setShowGuidedChatbot(false);
@@ -394,6 +433,11 @@ export function ResultsWorkspace({
                     state={editableState}
                     onTitleChange={onTitleChange}
                     onSectionChange={onSectionChange}
+                    {...(onOutOfScopeChange ? { onOutOfScopeChange } : {})}
+                    {...(editableState.questions.length > 0
+                      ? { onResolveInChatbot: handleResolveSlotInChatbot }
+                      : {})}
+                    onAskClient={() => onActiveTabChange('questions')}
                   />
                 </Tabs.Content>
 

@@ -247,6 +247,18 @@ export function RequestInputPanel({
         </div>
       </div>
 
+      {REQUEST_EXAMPLES.find((ex) => value.trim() === ex.text) && (
+        <p
+          data-active-preset-hint="true"
+          className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[#99D5D9] bg-[#E6F4F4]/60 px-2.5 py-1 text-xs font-medium text-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/20 dark:text-[#2DD4BF]"
+        >
+          <span>
+            <strong>Preset active:</strong>{' '}
+            {REQUEST_EXAMPLES.find((ex) => value.trim() === ex.text)?.hint}
+          </span>
+        </p>
+      )}
+
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

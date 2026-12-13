@@ -2,7 +2,7 @@ import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '../l
 import { checkGaps, collectScopeWarnings } from './verification/gap-checker';
 import { guardInput, MAX_INPUT_CHARS, MAX_SOURCE_CHUNKS } from './ingestion/input-guard';
 import { mergeFindings } from './verification/merge';
-import { generateBrief } from './generation/brief-generator';
+import { collectVerifiedOutOfScope, generateBrief } from './generation/brief-generator';
 import { generateQuestions } from './generation/question-generator';
 import { computeClarityScore } from './verification/clarity-score';
 import { verifyQuotes } from './verification/quote-verifier';
@@ -200,6 +200,7 @@ export async function runAnalyzePipeline(
 
   emit?.({ type: 'stage', stage: 'brief', message: 'Building project brief...' });
   const brief = generateBrief(items);
+  const outOfScope = collectVerifiedOutOfScope(items);
   const questions = generateQuestions(items);
   const clarity = computeClarityScore(decisions);
 
@@ -233,6 +234,11 @@ export async function runAnalyzePipeline(
     chunks,
     overrides,
     feasibilityWarnings,
+    outOfScope,
+    decoySummary: {
+      maskedCount: decoyMaskCount,
+      reasons: decoyReasons,
+    },
     ...(revisionDiff ? { revisionDiff } : {}),
   };
 

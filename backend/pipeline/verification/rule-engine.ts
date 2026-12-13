@@ -108,6 +108,68 @@ const CONFIRMED_PATTERNS: PatternSpec[] = [
   },
 ];
 
+const NON_EXCLUSION_META_RE =
+  /\b(?:not sure|no idea|no budget|no deadline|no timeline|no rush|no problem|no clear|no response|no longer|no guarantees|without clear|without exact)\b/i;
+
+const NEGATIVE_BOUNDARY_PATTERNS: readonly RegExp[] = [
+  /\b(?:excluding|exclude|not including|out of scope(?:\s+for\s+v1)?(?:\s*:)?|defer(?:red)?\s+to\s+phase\s*2)\s+[^.!?\n;]{3,68}/gi,
+  /\b(?:no|without)\s+(?:(?:native|mobile|ios|android|custom)\s+)?(?:mobile apps?|ios\/?android apps?|ios apps?|android apps?|login(?:\s+accounts?)?|auth(?:entication)?|user accounts?|customer portal|payments?|checkout|seo|copywriting|blog|dashboard|crm|erp|migrations?|ecommerce|e-?commerce|cms|booking|chat|dark mode|multi-?language|localization|video|analytics|integrations?)(?:\s+(?:or|and|,)\s+(?!(?:excluding|exclude|not\s+including|out\s+of\s+scope|no|without)\b)[^.!?\n;,]{2,40})*(?:\s+in\s+v1)?/gi,
+  /\b[A-Za-z0-9/&\s-]{3,45}\s+(?:is|are)?\s*(?:excluded|out of scope|phase\s*2\s*only|deferred to phase\s*2|not included(?:\s+in\s+v1)?)\b/gi,
+];
+
+function extractNegativeBoundaryFindings(
+  scanText: string,
+  originalText: string,
+  occupiedVagueSpans: Array<{ start: number; end: number }>,
+  occupiedConfirmedSpans: Array<{ start: number; end: number }>,
+  seenRuleByKey: Map<string, VerifiedItem>,
+  ruleItems: VerifiedItem[],
+  startCounter: number,
+): number {
+  let confirmedIdx = startCounter;
+  for (const basePattern of NEGATIVE_BOUNDARY_PATTERNS) {
+    const pattern = new RegExp(basePattern.source, basePattern.flags);
+    for (const match of scanText.matchAll(pattern)) {
+      const rawIdx = match.index;
+      if (rawIdx === undefined) {
+        continue;
+      }
+      const rawSlice = originalText.slice(rawIdx, rawIdx + match[0].length);
+      const leadingTrim = rawSlice.length - rawSlice.trimStart().length;
+      const quote = rawSlice.trim();
+      if (quote.length < 4 || NON_EXCLUSION_META_RE.test(quote)) {
+        continue;
+      }
+      const start = rawIdx + leadingTrim;
+      const end = start + quote.length;
+      if (
+        overlapsAny(start, end, occupiedVagueSpans) ||
+        overlapsAny(start, end, occupiedConfirmedSpans)
+      ) {
+        continue;
+      }
+      occupiedConfirmedSpans.push({ start, end });
+      const dedupKey = `Confirmed:constraint:exclusion:${quote.toLowerCase()}`;
+      if (seenRuleByKey.has(dedupKey)) {
+        continue;
+      }
+      const item: VerifiedItem = {
+        id: `rule-exclusion-${confirmedIdx++}`,
+        category: 'constraint',
+        label: 'Confirmed',
+        summary: `Out of scope confirmed: ${quote}`,
+        quote,
+        start,
+        end,
+        source: 'rule',
+      };
+      seenRuleByKey.set(dedupKey, item);
+      ruleItems.push(item);
+    }
+  }
+  return confirmedIdx;
+}
+
 export function getLexiconEntries(): readonly LexiconEntry[] {
   return LEXICON;
 }
@@ -318,6 +380,15 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
   let confirmedIdx = 1;
   confirmedIdx = extractFollowUpBlockFindings(
     scanText,
+    occupiedVagueSpans,
+    occupiedConfirmedSpans,
+    seenRuleByKey,
+    ruleItems,
+    confirmedIdx,
+  );
+  confirmedIdx = extractNegativeBoundaryFindings(
+    scanText,
+    text,
     occupiedVagueSpans,
     occupiedConfirmedSpans,
     seenRuleByKey,

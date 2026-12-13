@@ -74,6 +74,24 @@ interface BriefWorkbenchProps {
   comparisons: readonly QualityComparisonItem[];
 }
 
+function mergeOutOfScopeLists(...lists: ReadonlyArray<readonly string[] | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const list of lists) {
+    if (!list) continue;
+    for (const raw of list) {
+      const clean = raw.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(clean);
+      }
+    }
+  }
+  return out;
+}
+
 export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const [rawInput, setRawInput] = useState('');
   const [importedChunks, setImportedChunks] = useState<SourceChunkInput[]>([]);
@@ -148,12 +166,20 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       }
       const nextAnalysis = data.latestAnalysis;
       const nextEditable = createEditableBriefState(nextAnalysis);
+      const mergedOutOfScope = mergeOutOfScopeLists(
+        editableState?.outOfScope,
+        data.outOfScope,
+        nextEditable.outOfScope,
+      );
       setAnalysis(nextAnalysis);
       if (data.analyzedText) {
         setAnalyzedText(data.analyzedText);
       }
       setAnalysisVersion(data.version);
-      setEditableState(nextEditable);
+      setEditableState({
+        ...nextEditable,
+        outOfScope: mergedOutOfScope,
+      });
       if (data.revisionDiff) {
         setClarityDelta({
           previousConfirmed: data.revisionDiff.previousConfirmed,
@@ -176,7 +202,15 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
     cleanedSource: string;
     meta: PipelineRequestMeta;
   }) => {
-    const initialEditable = createEditableBriefState(finalResponse);
+    const baseEditable = createEditableBriefState(finalResponse);
+    const sameRequest = meta.immutableOriginal === originalRequestText;
+    const initialEditable: EditableBriefState = {
+      ...baseEditable,
+      outOfScope: mergeOutOfScopeLists(
+        sameRequest ? editableState?.outOfScope : undefined,
+        baseEditable.outOfScope,
+      ),
+    };
 
     let nextDelta: ClarityDeltaInfo | null = null;
     if (meta.previousClarity) {
@@ -218,6 +252,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       clarityLabel: finalResponse.clarity.label,
       confirmedCount: finalResponse.clarity.confirmed,
       mode: finalResponse.mode,
+      outOfScope: initialEditable.outOfScope,
       cachedAnalysis: finalResponse,
       cachedEditableState: initialEditable,
       cachedAnalyzedText: cleanedSource,
@@ -261,6 +296,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       clarityLabel: analysis.clarity.label,
       confirmedCount: analysis.clarity.confirmed,
       mode: analysis.mode,
+      outOfScope: editableState.outOfScope,
       cachedAnalysis: analysis,
       cachedEditableState: editableState,
       cachedAnalyzedText: analyzedText,
@@ -314,7 +350,14 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       const restoredVersion = activeEntry.cachedVersion ?? 1;
       setAnalysisVersion(restoredVersion);
       setImportedChunks(activeEntry.cachedChunks ?? []);
-      setEditableState(activeEntry.cachedEditableState);
+      setEditableState({
+        ...activeEntry.cachedEditableState,
+        outOfScope: mergeOutOfScopeLists(
+          activeEntry.cachedEditableState.outOfScope,
+          activeEntry.outOfScope,
+          activeEntry.cachedAnalysis.outOfScope,
+        ),
+      });
       setRedactionCounts(activeEntry.cachedRedactionCounts ?? null);
       if (activeEntry.cachedShareSession && !activeEntry.cachedShareSession.revoked) {
         setShareSession(activeEntry.cachedShareSession);
@@ -346,6 +389,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       ...(importedChunks.length > 0 && !redactContactInfo ? { chunks: importedChunks } : {}),
       briefTitle: editableState.title || analysis.brief.title,
       confirmedContext: analysis.brief.fields,
+      outOfScope: editableState.outOfScope,
       openQuestions: editableState.questions,
       clarity: analysis.clarity,
       latestAnalysis: analysis,
@@ -528,7 +572,14 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
       setAnalysis(entry.cachedAnalysis);
       setAnalysisVersion(restoredVersion);
       setImportedChunks(entry.cachedChunks ?? []);
-      setEditableState(entry.cachedEditableState);
+      setEditableState({
+        ...entry.cachedEditableState,
+        outOfScope: mergeOutOfScopeLists(
+          entry.cachedEditableState.outOfScope,
+          entry.outOfScope,
+          entry.cachedAnalysis.outOfScope,
+        ),
+      });
       setRedactionCounts(entry.cachedRedactionCounts ?? null);
       setClarityDelta(null);
       setFindingsFilter('All');
@@ -713,6 +764,10 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
         ),
       };
     });
+  };
+
+  const handleUpdateOutOfScope = (outOfScope: string[]) => {
+    setEditableState((prev) => (prev ? { ...prev, outOfScope } : prev));
   };
 
   const handleToggleChecklistItem = (id: string) => {
@@ -951,6 +1006,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
                   setEditableState((prev) => (prev ? { ...prev, title } : prev))
                 }
                 onSectionChange={handleUpdateSection}
+                onOutOfScopeChange={handleUpdateOutOfScope}
                 onToggleChecklistItem={handleToggleChecklistItem}
                 onEditChecklistItem={handleEditChecklistItem}
                 onDeleteChecklistItem={handleDeleteChecklistItem}

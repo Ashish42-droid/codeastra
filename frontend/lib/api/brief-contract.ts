@@ -194,6 +194,11 @@ export interface PreviousAnalysisSnapshot {
   questionCount?: number | undefined;
 }
 
+export interface DecoySummary {
+  maskedCount: number;
+  reasons: string[];
+}
+
 export interface AnalyzeResponse {
   items: VerifiedItem[];
   vagueTerms: VagueTermHit[];
@@ -206,6 +211,8 @@ export interface AnalyzeResponse {
   chunks: SourceChunk[];
   overrides: ChronologicalOverride[];
   feasibilityWarnings: FeasibilityWarning[];
+  outOfScope?: string[] | undefined;
+  decoySummary?: DecoySummary | undefined;
   revisionDiff?: ScopeRevisionDiff | undefined;
 }
 
@@ -240,6 +247,7 @@ export interface ClarifySessionPublic {
   version: number;
   briefTitle: string;
   confirmedContext: BriefField[];
+  outOfScope?: string[] | undefined;
   openQuestions: ClientQuestion[];
   clarity: ClaritySummary;
   revisionDiff?: ScopeRevisionDiff | undefined;

@@ -13,6 +13,29 @@ import { KEY_DECISIONS } from '../verification/gap-checker';
 export { BRIEF_EXPORT_FOOTER, TBC_TEXT };
 
 /**
+ * Extracts deduplicated verified out-of-scope boundaries from confirmed exclusion findings.
+ */
+export function collectVerifiedOutOfScope(items: readonly VerifiedItem[]): string[] {
+  return Array.from(
+    new Set(
+      items
+        .filter(
+          (item) =>
+            !item.supersededBy &&
+            item.label === 'Confirmed' &&
+            item.category === 'constraint' &&
+            /^(?:(?:v1\s+)?scope\s+(?:exclusions|restrictions)|out\s+of\s+scope)\s+confirmed:/i.test(
+              item.summary,
+            ),
+        )
+        .flatMap((item) => (item.quote ?? '').split(/[;\n]+/))
+        .map((segment) => segment.trim())
+        .filter((segment) => segment.length > 0),
+    ),
+  );
+}
+
+/**
  * Generates the editable brief, separate clarification block, and checklist
  * strictly from verified Confirmed items. Never inserts Unclear or Missing claims as facts.
  */

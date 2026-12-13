@@ -16,9 +16,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { GuidedScopingAssistant } from '@/components/workspace-tabs/guided-scoping-assistant';
 import { OptionChartSelector } from '@/components/workspace-tabs/option-chart-selector';
+import { IronTriangleMeter } from '@/components/ui/iron-triangle-meter';
 import { PriorityBadge } from '@/components/ui/status-badge';
 import { describeFetchFailure, getClarifyEndpoint } from '@/lib/api/client';
 import { KEY_DECISION_LABELS, type ClarifySessionPublic } from '@/lib/api/brief-contract';
+import { evaluateDraftIronTriangle } from '@/lib/scoping/iron-triangle';
 import { cn } from '@/lib/utils/cn';
 import { EXCLUSIONS_DRAFT_KEY } from '@/lib/scoping/scoping-templates';
 
@@ -98,6 +100,12 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     const exclusionAnswer = (activeDrafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim();
+    const submittedOutOfScope = exclusionAnswer
+      ? exclusionAnswer
+          .split(/[;\n]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
     if (exclusionAnswer) {
       answers.push({
         questionId: 'custom-v1-exclusions',
@@ -125,6 +133,7 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
         body: JSON.stringify({
           ...(clientName.trim() ? { clientName: clientName.trim() } : {}),
           answers,
+          ...(submittedOutOfScope.length > 0 ? { outOfScope: submittedOutOfScope } : {}),
           signOff: signOffChecked,
           ...(signOffNote.trim() ? { signOffNote: signOffNote.trim() } : {}),
         }),
@@ -381,6 +390,22 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
             ))}
           </dl>
         )}
+
+        {(session.outOfScope ?? []).length > 0 && (
+          <div
+            aria-label="Protected Out of Scope Boundaries"
+            className="mt-4 rounded-xl border border-[#99D5D9] bg-[#E6F4F4]/55 p-3.5 dark:border-[#0D5C63] dark:bg-[#0D5C63]/20"
+          >
+            <h3 className="text-xs font-bold tracking-wide text-[#0D5C63] uppercase dark:text-[#2DD4BF]">
+              Protected Out of Scope (Excluded from v1 · {(session.outOfScope ?? []).length})
+            </h3>
+            <ul className="mt-2 space-y-1 text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+              {(session.outOfScope ?? []).map((item, idx) => (
+                <li key={`${item}-${idx}`}>• {item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -448,6 +473,10 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
               <GuidedScopingAssistant
                 questions={session.openQuestions}
                 drafts={drafts}
+                confirmedContext={session.confirmedContext}
+                alreadyConfirmedKeys={session.clarity.decisions
+                  .filter((decision) => decision.status === 'confirmed')
+                  .map((decision) => decision.key)}
                 onDraftChange={(questionId, answer) =>
                   setDrafts((prev) => ({ ...prev, [questionId]: answer }))
                 }
@@ -465,68 +494,89 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
               />
             </div>
           ) : (
-            <ol className="mt-4 space-y-4">
-              {session.openQuestions.map((q, idx) => (
-                <li
-                  key={q.id}
-                  className="rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 dark:border-[#1F2937] dark:bg-[#161C28]"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-white px-1.5 text-xs font-bold text-[#0F172A] dark:bg-slate-900 dark:text-slate-200">
-                      #{idx + 1}
-                    </span>
-                    <PriorityBadge priority={q.priority} />
-                    {q.quote && (
-                      <span className="rounded-md border border-[#F2D59B] bg-[#FEF7E7] px-2 py-0.5 text-xs font-medium text-[#85580A] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        &ldquo;{q.quote}&rdquo;
+            <div className="mt-4 space-y-4">
+              <IronTriangleMeter
+                compact
+                heading="Live Choice Impact · Scope ↔ Time ↔ Budget"
+                assessment={evaluateDraftIronTriangle(
+                  session.openQuestions,
+                  drafts,
+                  session.confirmedContext,
+                )}
+                onApplyLeverPreset={(decisionKey, templateText) => {
+                  const targetQuestion = session.openQuestions.find(
+                    (question) => question.decisionKey === decisionKey,
+                  );
+                  if (!targetQuestion) return;
+                  setDrafts((prev) => ({
+                    ...prev,
+                    [targetQuestion.id]: templateText,
+                  }));
+                }}
+              />
+              <ol className="space-y-4">
+                {session.openQuestions.map((q, idx) => (
+                  <li
+                    key={q.id}
+                    className="rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 dark:border-[#1F2937] dark:bg-[#161C28]"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-white px-1.5 text-xs font-bold text-[#0F172A] dark:bg-slate-900 dark:text-slate-200">
+                        #{idx + 1}
                       </span>
-                    )}
-                  </div>
+                      <PriorityBadge priority={q.priority} />
+                      {q.quote && (
+                        <span className="rounded-md border border-[#F2D59B] bg-[#FEF7E7] px-2 py-0.5 text-xs font-medium text-[#85580A] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                          &ldquo;{q.quote}&rdquo;
+                        </span>
+                      )}
+                    </div>
 
-                  <p className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-white">
-                    {q.question}
-                  </p>
-                  <p className="mt-1 text-xs text-[#475569] dark:text-slate-300">
-                    <strong>Why it matters:</strong> {q.riskIfUnanswered}
-                  </p>
+                    <p className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-white">
+                      {q.question}
+                    </p>
+                    <p className="mt-1 text-xs text-[#475569] dark:text-slate-300">
+                      <strong>Why it matters:</strong> {q.riskIfUnanswered}
+                    </p>
 
-                  <OptionChartSelector
-                    question={q}
-                    currentValue={drafts[q.id] ?? ''}
-                    disabled={submitting}
-                    onSelectTemplate={(text) =>
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [q.id]: text,
-                      }))
-                    }
-                  />
-
-                  <div className="mt-3">
-                    <label
-                      htmlFor={`portal-answer-${q.id}`}
-                      className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200"
-                    >
-                      Your confirmed answer for #{idx + 1}
-                    </label>
-                    <input
-                      id={`portal-answer-${q.id}`}
-                      type="text"
-                      value={drafts[q.id] ?? ''}
+                    <OptionChartSelector
+                      question={q}
+                      currentValue={drafts[q.id] ?? ''}
                       disabled={submitting}
-                      onChange={(e) =>
+                      onSelectTemplate={(text) =>
                         setDrafts((prev) => ({
                           ...prev,
-                          [q.id]: e.target.value,
+                          [q.id]: text,
                         }))
                       }
-                      placeholder="Select an option above or type your specific requirement..."
-                      className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#475569] focus-visible:border-[#0D5C63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
                     />
-                  </div>
-                </li>
-              ))}
-            </ol>
+
+                    <div className="mt-3">
+                      <label
+                        htmlFor={`portal-answer-${q.id}`}
+                        className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200"
+                      >
+                        Your confirmed answer for #{idx + 1}
+                      </label>
+                      <input
+                        id={`portal-answer-${q.id}`}
+                        type="text"
+                        value={drafts[q.id] ?? ''}
+                        disabled={submitting}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [q.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Select an option above or type your specific requirement..."
+                        className="mt-1.5 w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#475569] focus-visible:border-[#0D5C63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           )}
         </section>
 

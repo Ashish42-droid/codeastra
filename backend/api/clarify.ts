@@ -91,6 +91,25 @@ function buildClarificationRevisionText(
   return `${ORIGINAL_MARKER}\n${baseOriginal}\n\n${CLIENT_CLARIFICATION_MARKER}\n${lines.join('\n')}`;
 }
 
+function mergeUniqueStrings(...lists: ReadonlyArray<readonly string[]>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const list of lists) {
+    for (const raw of list) {
+      const clean = raw.trim();
+      if (!clean) {
+        continue;
+      }
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(clean);
+      }
+    }
+  }
+  return result;
+}
+
 export async function POST_CREATE_CLARIFY(request: Request): Promise<Response> {
   const ip = getClientIp(request);
   const rl = await checkRateLimit(ip);
@@ -144,6 +163,10 @@ export async function POST_CREATE_CLARIFY(request: Request): Promise<Response> {
     ...(parsed.data.chunks ? { chunks: parsed.data.chunks } : {}),
     briefTitle: parsed.data.briefTitle,
     confirmedContext: parsed.data.confirmedContext,
+    outOfScope: mergeUniqueStrings(
+      parsed.data.outOfScope ?? [],
+      parsed.data.latestAnalysis?.outOfScope ?? [],
+    ),
     openQuestions: attachOptionCharts(parsed.data.openQuestions),
     clarity: parsed.data.clarity,
     ...(parsed.data.latestAnalysis ? { latestAnalysis: parsed.data.latestAnalysis } : {}),
@@ -288,15 +311,27 @@ export async function POST_SUBMIT_CLARIFY(token: string, request: Request): Prom
 
   tempRecord.clarityConfirmed = outcome.response.clarity.confirmed;
 
+  const mergedOutOfScope = mergeUniqueStrings(
+    session.outOfScope ?? [],
+    parsed.data.outOfScope ?? [],
+    outcome.response.outOfScope ?? [],
+  );
+
+  const responseWithOutOfScope = {
+    ...outcome.response,
+    outOfScope: mergedOutOfScope,
+  };
+
   const updatedSession: StoredClarifySession = {
     ...session,
     version: session.version + 1,
     briefTitle: outcome.response.brief.title,
     confirmedContext: outcome.response.brief.fields,
+    outOfScope: mergedOutOfScope,
     openQuestions: outcome.response.questions,
     clarity: outcome.response.clarity,
     ...(outcome.response.revisionDiff ? { revisionDiff: outcome.response.revisionDiff } : {}),
-    latestAnalysis: outcome.response,
+    latestAnalysis: responseWithOutOfScope,
     analyzedText: outcome.cleanedText,
     submissions: nextSubmissions,
     ...(isSignOff

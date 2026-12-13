@@ -175,6 +175,7 @@ export function buildQuoteGroundedTasks(
 export function formatMilestonesAsGitHubMarkdown(
   title: string,
   tasks: readonly EngineeringTask[],
+  outOfScope: readonly string[] = [],
 ): string {
   const milestones: MilestoneName[] = [
     'M1: Scope & Architecture',
@@ -198,6 +199,13 @@ export function formatMilestonesAsGitHubMarkdown(
       const tag = task.status === 'blocked' ? 'BLOCKED' : task.priority;
       const prov = task.sourceProvenance ? ` (${task.sourceProvenance})` : '';
       lines.push(`- [ ] **[${tag}] ${task.title}** — Cites: \`"${task.verifiedQuote}"\`${prov}`);
+    }
+  }
+
+  if (outOfScope.length > 0) {
+    lines.push('', '## Out of Scope (Protected v1 Boundaries)');
+    for (const boundary of outOfScope) {
+      lines.push(`- **Excluded from v1:** ${boundary}`);
     }
   }
 
@@ -255,10 +263,12 @@ export function buildGitHubPrefilledIssueUrl(
 export function formatMilestonesAsGitHubApiJson(
   title: string,
   tasks: readonly EngineeringTask[],
+  outOfScope: readonly string[] = [],
 ): string {
   const payload = {
     briefTitle: title.trim() || 'Draft Project Brief',
     generatedFromConfirmedOnly: true,
+    outOfScope: [...outOfScope],
     footerNote: BRIEF_EXPORT_FOOTER,
     issues: tasks.map((task) => ({
       title: task.title,

@@ -26,6 +26,7 @@ export interface StoredClarifySession {
   chunks?: SourceChunkInput[];
   briefTitle: string;
   confirmedContext: BriefField[];
+  outOfScope?: string[];
   openQuestions: ClientQuestion[];
   clarity: ClaritySummary;
   revisionDiff?: ScopeRevisionDiff;
@@ -91,6 +92,7 @@ export function toPublicClarifySession(session: StoredClarifySession): ClarifySe
     version: session.version,
     briefTitle: session.briefTitle,
     confirmedContext: session.confirmedContext,
+    ...(session.outOfScope ? { outOfScope: session.outOfScope } : {}),
     openQuestions: session.openQuestions,
     clarity: session.clarity,
     ...(session.revisionDiff ? { revisionDiff: session.revisionDiff } : {}),

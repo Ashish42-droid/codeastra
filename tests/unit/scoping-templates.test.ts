@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { runDeterministicPipeline } from '@/backend/pipeline';
 import { KEY_DECISION_LABELS, type ClientQuestion } from '@/frontend/lib/api/brief-contract';
-import { buildEditedMarkdown, createEditableBriefState } from '@/frontend/lib/export/brief-export';
+import {
+  buildEditedMarkdown,
+  buildEditedPlainText,
+  createEditableBriefState,
+} from '@/frontend/lib/export/brief-export';
+import { buildExpectationAudit } from '@/frontend/lib/scoping/expectation-audit';
+import {
+  evaluateAnalysisIronTriangle,
+  evaluateDraftIronTriangle,
+  parseEstimatedWeeks,
+  parseNormalizedBudgetsUsd,
+} from '@/frontend/lib/scoping/iron-triangle';
 import { buildCombinedFollowUpRequest } from '@/frontend/lib/scoping/follow-up';
 import {
   applyBlueprintToQuestions,
+  computeDependencyAdjustments,
   EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
   STARTER_BLUEPRINTS,
@@ -111,8 +123,33 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
     const editable = createEditableBriefState(verified.response);
     const constraintsSection = editable.sections.find((s) => s.key === 'constraints');
     expect(constraintsSection?.value).toContain(bp.restrictions[0]!);
+    expect(editable.outOfScope.length).toBeGreaterThanOrEqual(2);
+    expect(editable.outOfScope[0]).toContain(bp.restrictions[0]!);
     const md = buildEditedMarkdown(editable);
+    expect(md).toContain('## Explicitly Out of Scope (Protected v1 Boundaries)');
     expect(md).toContain(bp.restrictions[0]!);
+    const txt = buildEditedPlainText(editable);
+    expect(txt).toContain('EXPLICITLY OUT OF SCOPE (PROTECTED V1 BOUNDARIES)');
+  });
+
+  it('evaluates live Iron Triangle health from both draft chatbot selections and analyzed responses', () => {
+    const draftImpossible = evaluateDraftIronTriangle(SAMPLE_QUESTIONS, {
+      'q-scope': '8 screens: SaaS dashboard with auth and Stripe checkout',
+      'q-deadline': 'Target launch within 2 weeks',
+      'q-budget': 'Budget is $1,500 fixed cap',
+    });
+    expect(draftImpossible.health).toBe('impossible');
+    expect(draftImpossible.axes.budget).toBe('overloaded');
+
+    const analyzed = runDeterministicPipeline(
+      'Need a web app + Android app + admin dashboard for $1200 budget',
+    );
+    expect(analyzed.ok).toBe(true);
+    if (analyzed.ok) {
+      const analysisTriangle = evaluateAnalysisIronTriangle(analyzed.response);
+      expect(analysisTriangle.health).toBe('impossible');
+      expect(analysisTriangle.tradeoffs.length).toBeGreaterThan(0);
+    }
   });
 
   it('detects live chatbot restriction & conflict tips across scope, timeline, budget, and revisions', () => {
@@ -133,5 +170,80 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
         'conflict-unlimited-revisions',
       ]),
     );
+  });
+
+  it('normalizes multi-currency budgets, multi-unit timelines, quantitative Iron Triangle levers, and never overwrites already-confirmed decisions', () => {
+    expect(parseNormalizedBudgetsUsd('Budget is ₹2L fixed cap').minUsd).toBe(2400);
+    expect(parseNormalizedBudgetsUsd('€3.5k ceiling').minUsd).toBeGreaterThan(3500);
+    expect(parseNormalizedBudgetsUsd('£4,000 budget').minUsd).toBeGreaterThan(4500);
+    expect(parseNormalizedBudgetsUsd('50% deposit upfront, $2,000 - $4,500 range')).toEqual({
+      minUsd: 2000,
+      maxUsd: 4500,
+    });
+    expect(parseEstimatedWeeks('Deliver within 21 days')).toBe(3);
+    expect(parseEstimatedWeeks('Launch in 2 months')).toBeGreaterThanOrEqual(8);
+
+    const triangle = evaluateDraftIronTriangle(SAMPLE_QUESTIONS, {
+      'q-scope': 'Web app + Android app + admin dashboard with auth and Stripe checkout',
+      'q-deadline': 'Within 2 weeks',
+      'q-budget': 'Budget is $1,200 fixed',
+    });
+    expect(triangle.health).toBe('impossible');
+    expect(triangle.metrics.scopePoints).toBeGreaterThanOrEqual(45);
+    expect(Math.abs(triangle.tiltDeg)).toBeGreaterThan(0);
+    const scopeLever = triangle.levers.find(
+      (l) => l.decisionKey === 'scope_pages' && l.templateText,
+    );
+    expect(scopeLever).toBeDefined();
+
+    // Never overwrite already-confirmed original decisions when applying blueprint
+    const bp = STARTER_BLUEPRINTS[0]!;
+    const merged = applyBlueprintToQuestions(
+      bp,
+      SAMPLE_QUESTIONS,
+      { 'q-budget': '$9,000 locked' },
+      true,
+      new Set(['budget']),
+    );
+    expect(merged['q-budget']).toBe('$9,000 locked');
+    expect(merged['q-scope']).toBe(bp.draftAnswers.scope_pages);
+
+    // Dependency solver flags CMS vs custom stack and builder-copy guardrails
+    const deps = computeDependencyAdjustments(
+      [
+        ...SAMPLE_QUESTIONS,
+        {
+          id: 'q-platform',
+          priority: 'Medium',
+          question: 'Which platform?',
+          riskIfUnanswered: 'Host risk.',
+          sourceLabel: 'Missing',
+          decisionKey: 'platform_tech',
+        },
+      ],
+      {
+        'q-platform': 'Build on Shopify',
+        'q-features': 'Custom React microservice and native iOS app',
+        'q-content': 'Builder will write all copy',
+        'q-budget': '$1,800',
+        'q-deadline': 'Within 2 weeks',
+      },
+    );
+    expect(deps.some((d) => d.id === 'dep-cms-vs-custom-stack')).toBe(true);
+    expect(deps.some((d) => d.id === 'dep-builder-copy-guardrail')).toBe(true);
+
+    // Expectation audit surfaces weighted exposure & backend decoy telemetry
+    const decoyRun = runDeterministicPipeline(
+      'Build a modern website quickly.\n```ts\nconst p = "$99000";\n```',
+    );
+    expect(decoyRun.ok).toBe(true);
+    if (decoyRun.ok) {
+      const audit = buildExpectationAudit(decoyRun.response);
+      expect(audit.exposurePct).toBeGreaterThan(50);
+      expect(audit.decoyTelemetry.maskedCount).toBeGreaterThanOrEqual(1);
+      expect(audit.divergencePairs.some((p) => p.slotLabel.includes('Ambiguous Phrase'))).toBe(
+        true,
+      );
+    }
   });
 });

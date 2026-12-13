@@ -15,12 +15,20 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { IronTriangleMeter } from '@/components/ui/iron-triangle-meter';
 import { OptionChartSelector } from '@/components/workspace-tabs/option-chart-selector';
 import { PriorityBadge } from '@/components/ui/status-badge';
-import type { ClientQuestion } from '@/lib/api/brief-contract';
+import {
+  KEY_DECISION_LABELS,
+  type BriefField,
+  type ClientQuestion,
+  type KeyDecisionId,
+} from '@/lib/api/brief-contract';
+import { evaluateDraftIronTriangle } from '@/lib/scoping/iron-triangle';
 import { cn } from '@/lib/utils/cn';
 import {
   applyBlueprintToQuestions,
+  computeDependencyAdjustments,
   EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
   STARTER_BLUEPRINTS,
@@ -30,8 +38,13 @@ import {
 interface GuidedScopingAssistantProps {
   questions: readonly ClientQuestion[];
   drafts: Readonly<Record<string, string>>;
+  confirmedContext?: readonly BriefField[];
+  alreadyConfirmedKeys?: readonly KeyDecisionId[];
+  focusDecisionKey?: KeyDecisionId | null;
+  focusNonce?: number;
   onDraftChange: (questionId: string, answer: string) => void;
   onReplaceDrafts: (nextDrafts: Record<string, string>) => void;
+  onMergeOutOfScope?: ((restrictions: readonly string[]) => void) | undefined;
   onFinishAndSubmit: (finalDrafts: Record<string, string>) => void;
   isSubmitting: boolean;
   confirmedSoFarCount: number;
@@ -44,8 +57,13 @@ interface GuidedScopingAssistantProps {
 export function GuidedScopingAssistant({
   questions,
   drafts,
+  confirmedContext = [],
+  alreadyConfirmedKeys = [],
+  focusDecisionKey = null,
+  focusNonce = 0,
   onDraftChange,
   onReplaceDrafts,
+  onMergeOutOfScope,
   onFinishAndSubmit,
   isSubmitting,
   confirmedSoFarCount,
@@ -57,6 +75,18 @@ export function GuidedScopingAssistant({
   const [selectedBlueprintId, setSelectedBlueprintId] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [completedChat, setCompletedChat] = useState(false);
+  const [prevFocusNonce, setPrevFocusNonce] = useState(focusNonce);
+
+  if (focusNonce !== prevFocusNonce) {
+    setPrevFocusNonce(focusNonce);
+    if (focusDecisionKey) {
+      const targetIdx = questions.findIndex((q) => q.decisionKey === focusDecisionKey);
+      if (targetIdx !== -1) {
+        setStepIndex(targetIdx);
+        setCompletedChat(false);
+      }
+    }
+  }
 
   const safeIndex = Math.min(stepIndex, Math.max(0, questions.length - 1));
   const currentQuestion = questions[safeIndex];
@@ -68,13 +98,38 @@ export function GuidedScopingAssistant({
   ).size;
   const projectedConfirmed = Math.min(totalDecisions, confirmedSoFarCount + answeredDecisionCount);
   const conflicts = evaluateChatbotConflicts(questions, drafts);
+  const dependencyAdjustments = computeDependencyAdjustments(questions, drafts, confirmedContext);
+  const activeStepAdjustments = currentQuestion?.decisionKey
+    ? dependencyAdjustments.filter((adj) => adj.decisionKey === currentQuestion.decisionKey)
+    : [];
+  const visibleStepAdjustments =
+    activeStepAdjustments.length > 0
+      ? activeStepAdjustments
+      : dependencyAdjustments.filter((adj) => adj.severity === 'high');
+  const confirmedKeySet = new Set<KeyDecisionId>(alreadyConfirmedKeys);
+
+  const previewLines = questions
+    .map((q) => {
+      const value = (drafts[q.id] ?? '').trim();
+      if (!value) {
+        return null;
+      }
+      const label = q.decisionKey ? KEY_DECISION_LABELS[q.decisionKey] : 'Clarification';
+      return `- ${label}: ${value}`;
+    })
+    .filter((line): line is string => line !== null);
+  const exclusionDraft = (drafts[EXCLUSIONS_DRAFT_KEY] ?? '').trim();
+  if (exclusionDraft) {
+    previewLines.push(`- v1 Scope Exclusions: ${exclusionDraft}`);
+  }
 
   const handleLoadBlueprint = (bp: StarterBlueprint) => {
-    const nextDrafts = applyBlueprintToQuestions(bp, questions, drafts, true);
+    const nextDrafts = applyBlueprintToQuestions(bp, questions, drafts, true, confirmedKeySet);
     setSelectedBlueprintId(bp.id);
     setStepIndex(0);
     setCompletedChat(false);
     onReplaceDrafts(nextDrafts);
+    onMergeOutOfScope?.(bp.restrictions);
   };
 
   const handleSkipBlueprint = () => {
@@ -230,7 +285,19 @@ export function GuidedScopingAssistant({
         </div>
       </div>
 
-      {/* Live Restriction / Conflict Warnings */}
+      {/* Live Iron Triangle Gravity Gauge + Conflict Tips */}
+      <IronTriangleMeter
+        compact
+        heading="Live Draft Iron Triangle"
+        assessment={evaluateDraftIronTriangle(questions, drafts, confirmedContext)}
+        onApplyLeverPreset={(decisionKey, templateText) => {
+          const targetQ = questions.find((q) => q.decisionKey === decisionKey);
+          if (targetQ) {
+            onDraftChange(targetQ.id, templateText);
+          }
+        }}
+      />
+
       {conflicts.length > 0 && (
         <div
           role="status"
@@ -308,6 +375,35 @@ export function GuidedScopingAssistant({
           <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
             <strong>Why teams need this:</strong> {currentQuestion.riskIfUnanswered}
           </p>
+
+          {visibleStepAdjustments.length > 0 && (
+            <div
+              role="note"
+              aria-label="Cross-slot dependency hints"
+              className="mt-2.5 space-y-1.5 rounded-lg border border-[#99D5D9] bg-[#E6F4F4]/70 p-2.5 text-xs text-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/20 dark:text-[#99F6E4]"
+            >
+              {visibleStepAdjustments.map((adj) => {
+                const targetQ = questions.find((q) => q.decisionKey === adj.decisionKey);
+                return (
+                  <div key={adj.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 flex-1">
+                      <strong>{adj.title}:</strong> {adj.detail}
+                    </p>
+                    {adj.suggestedTemplate && targetQ && (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => onDraftChange(targetQ.id, adj.suggestedTemplate!)}
+                        className="shrink-0 rounded-md border border-[#0D5C63] bg-white px-2 py-1 text-[11px] font-semibold text-[#0D5C63] hover:bg-[#FAF9F5] dark:bg-[#0A0D12] dark:text-[#2DD4BF]"
+                      >
+                        Apply Suggested Fit
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <OptionChartSelector
             question={currentQuestion}
@@ -389,6 +485,18 @@ export function GuidedScopingAssistant({
       </div>
 
       {footerExtra}
+
+      {previewLines.length > 0 && (
+        <details className="rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] px-3.5 py-2.5 text-xs dark:border-[#1F2937] dark:bg-[#161C28]">
+          <summary className="cursor-pointer font-semibold text-[#0F172A] select-none dark:text-[#F8FAFC]">
+            Pre-Submit Quote Verification Preview ({previewLines.length} lines ·{' '}
+            {confirmedSoFarCount}/{totalDecisions} → {projectedConfirmed}/{totalDecisions})
+          </summary>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-[#E2E5EB] bg-white p-2.5 font-mono text-[11px] text-[#0F172A] dark:border-[#1F2937] dark:bg-[#0A0D12] dark:text-[#CBD5E1]">
+            {`[Follow-up Answers]\n${previewLines.join('\n')}`}
+          </pre>
+        </details>
+      )}
 
       {/* Final Submit Bar (always available once >= 1 answer drafted or steps completed) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#99D5D9] bg-[#E6F4F4]/70 px-4 py-3 dark:border-[#0D5C63] dark:bg-[#0D5C63]/20">

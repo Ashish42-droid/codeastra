@@ -35,14 +35,16 @@ export function MilestoneExportPanel({
   const blockedCount = tasks.filter((t) => t.status === 'blocked').length;
   const validRepo = isValidGitHubRepoSlug(repoSlug);
 
+  const outOfScope = useMemo(() => editableState.outOfScope ?? [], [editableState.outOfScope]);
+
   const mdContent = useMemo(
-    () => formatMilestonesAsGitHubMarkdown(editableState.title, tasks),
-    [editableState.title, tasks],
+    () => formatMilestonesAsGitHubMarkdown(editableState.title, tasks, outOfScope),
+    [editableState.title, tasks, outOfScope],
   );
   const csvContent = useMemo(() => formatMilestonesAsCsv(tasks), [tasks]);
   const apiJsonContent = useMemo(
-    () => formatMilestonesAsGitHubApiJson(editableState.title, tasks),
-    [editableState.title, tasks],
+    () => formatMilestonesAsGitHubApiJson(editableState.title, tasks, outOfScope),
+    [editableState.title, tasks, outOfScope],
   );
 
   return (

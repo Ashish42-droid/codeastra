@@ -3,7 +3,7 @@ import { guardInput } from './ingestion/input-guard';
 import { runRuleEngine } from './verification/rule-engine';
 import { mergeFindings } from './verification/merge';
 import { checkGaps, collectScopeWarnings } from './verification/gap-checker';
-import { generateBrief } from './generation/brief-generator';
+import { collectVerifiedOutOfScope, generateBrief } from './generation/brief-generator';
 import { generateQuestions } from './generation/question-generator';
 import { computeClarityScore } from './verification/clarity-score';
 import { buildCanonicalChunks } from './ingestion/source-chunks';
@@ -39,6 +39,7 @@ export {
 } from './verification/gap-checker';
 export {
   BRIEF_EXPORT_FOOTER,
+  collectVerifiedOutOfScope,
   formatBriefAsMarkdown,
   formatBriefAsText,
   generateBrief,
@@ -100,6 +101,7 @@ export function runDeterministicPipeline(
     );
   }
   const brief = generateBrief(items);
+  const outOfScope = collectVerifiedOutOfScope(items);
   const questions = generateQuestions(items);
   const clarity = computeClarityScore(decisions);
 
@@ -118,6 +120,11 @@ export function runDeterministicPipeline(
       chunks,
       overrides,
       feasibilityWarnings,
+      outOfScope,
+      decoySummary: {
+        maskedCount: decoyMaskCount,
+        reasons: decoyReasons,
+      },
     },
   };
 }

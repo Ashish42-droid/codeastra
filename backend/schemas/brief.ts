@@ -257,6 +257,12 @@ export const AnalyzeRequestSchema = z.object({
 });
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
 
+export const DecoySummarySchema = z.object({
+  maskedCount: z.number().int().nonnegative(),
+  reasons: z.array(z.string()),
+});
+export type DecoySummary = z.infer<typeof DecoySummarySchema>;
+
 export const AnalyzeResponseSchema = z.object({
   items: z.array(VerifiedItemSchema),
   vagueTerms: z.array(VagueTermHitSchema),
@@ -269,6 +275,8 @@ export const AnalyzeResponseSchema = z.object({
   chunks: z.array(SourceChunkSchema),
   overrides: z.array(ChronologicalOverrideSchema),
   feasibilityWarnings: z.array(FeasibilityWarningSchema),
+  outOfScope: z.array(z.string()).optional(),
+  decoySummary: DecoySummarySchema.optional(),
   revisionDiff: ScopeRevisionDiffSchema.optional(),
 });
 export type AnalyzeResponse = z.infer<typeof AnalyzeResponseSchema>;
@@ -307,6 +315,7 @@ export const ClarifySessionPublicSchema = z.object({
   version: z.number().int().positive(),
   briefTitle: z.string().min(1),
   confirmedContext: z.array(BriefFieldSchema),
+  outOfScope: z.array(z.string()).optional(),
   openQuestions: z.array(ClientQuestionSchema),
   clarity: ClaritySummarySchema,
   revisionDiff: ScopeRevisionDiffSchema.optional(),
@@ -322,6 +331,7 @@ export const CreateClarifyRequestSchema = z.object({
   chunks: z.array(SourceChunkInputSchema).max(30).optional(),
   briefTitle: z.string().min(1),
   confirmedContext: z.array(BriefFieldSchema),
+  outOfScope: z.array(z.string()).optional(),
   openQuestions: z.array(ClientQuestionSchema),
   clarity: ClaritySummarySchema,
   latestAnalysis: AnalyzeResponseSchema.optional(),
@@ -332,6 +342,7 @@ export type CreateClarifyRequest = z.infer<typeof CreateClarifyRequestSchema>;
 export const SubmitClarifyRequestSchema = z.object({
   clientName: z.string().max(80).optional(),
   answers: z.array(ClarifyAnswerInputSchema),
+  outOfScope: z.array(z.string()).optional(),
   signOff: z.boolean().optional(),
   signOffNote: z.string().max(300).optional(),
   rulesOnly: z.boolean().optional(),

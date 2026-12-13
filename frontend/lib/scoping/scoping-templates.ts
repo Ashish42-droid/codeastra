@@ -1,4 +1,5 @@
-import type { ClientQuestion, KeyDecisionId } from '../api/brief-contract';
+import type { BriefField, ClientQuestion, KeyDecisionId } from '../api/brief-contract';
+import { parseEstimatedWeeks, parseNormalizedBudgetsUsd } from './iron-triangle';
 
 export interface StarterBlueprint {
   id: 'marketing-website' | 'saas-mvp' | 'ecommerce-store' | 'booking-portal';
@@ -17,6 +18,15 @@ export interface ChatbotConflictTip {
   severity: 'high' | 'medium';
   title: string;
   detail: string;
+}
+
+export interface DependencyAdjustment {
+  id: string;
+  decisionKey: KeyDecisionId;
+  severity: 'high' | 'medium' | 'info';
+  title: string;
+  detail: string;
+  suggestedTemplate?: string;
 }
 
 export const EXCLUSIONS_DRAFT_KEY = '__v1_exclusions__';
@@ -138,17 +148,21 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
 ];
 
 /**
- * Maps a StarterBlueprint onto open ClientQuestions without overwriting non-empty user drafts
- * unless `overwriteExisting` is enabled. Always returns drafts requiring explicit review/submit.
+ * Maps a StarterBlueprint onto open ClientQuestions without overwriting already-confirmed
+ * original decisions or (unless `overwriteExisting`) existing non-empty user drafts.
  */
 export function applyBlueprintToQuestions(
   blueprint: StarterBlueprint,
   questions: readonly ClientQuestion[],
   existingDrafts: Readonly<Record<string, string>>,
   overwriteExisting = true,
+  confirmedKeys?: ReadonlySet<KeyDecisionId>,
 ): Record<string, string> {
   const next: Record<string, string> = { ...existingDrafts };
   for (const question of questions) {
+    if (question.decisionKey && confirmedKeys?.has(question.decisionKey)) {
+      continue;
+    }
     if (!overwriteExisting && (next[question.id] ?? '').trim().length > 0) {
       continue;
     }
@@ -274,4 +288,100 @@ export function evaluateChatbotConflicts(
   }
 
   return tips;
+}
+
+function getContextFallbackText(
+  confirmedContext: readonly BriefField[],
+  matchKeys: readonly BriefField['key'][],
+): string {
+  return confirmedContext
+    .filter((f) => f.status === 'confirmed' && matchKeys.includes(f.key))
+    .map((f) => f.value)
+    .join(' ');
+}
+
+/**
+ * Evaluates cross-slot dependencies across platform choice, custom features, content ownership,
+ * budget, and timeline so the guided assistant adapts suggestions to earlier client selections.
+ */
+export function computeDependencyAdjustments(
+  questions: readonly ClientQuestion[],
+  drafts: Readonly<Record<string, string>>,
+  confirmedContext: readonly BriefField[] = [],
+): DependencyAdjustment[] {
+  const adjustments: DependencyAdjustment[] = [];
+
+  const platformText =
+    getCombinedDecisionDraft(questions, drafts, 'platform_tech') ||
+    getContextFallbackText(confirmedContext, ['platform_tech', 'deliverable']);
+  const featuresText =
+    getCombinedDecisionDraft(questions, drafts, 'core_features') ||
+    getContextFallbackText(confirmedContext, ['core_features', 'deliverable']);
+  const scopeText =
+    getCombinedDecisionDraft(questions, drafts, 'scope_pages') ||
+    getContextFallbackText(confirmedContext, ['scope_pages', 'deliverable']);
+  const contentText =
+    getCombinedDecisionDraft(questions, drafts, 'content_provider') ||
+    getContextFallbackText(confirmedContext, ['content_provider']);
+  const budgetText =
+    getCombinedDecisionDraft(questions, drafts, 'budget') ||
+    getContextFallbackText(confirmedContext, ['budget']);
+  const deadlineText =
+    getCombinedDecisionDraft(questions, drafts, 'deadline') ||
+    getContextFallbackText(confirmedContext, ['deadline']);
+
+  const managedCmsMatch = /\b(shopify|wordpress|wix|webflow|squarespace)\b/i.exec(platformText);
+  const customStackRequested =
+    /\b(custom\s+react|next\.?js|graphql|microservice|custom\s+api|native\s+(?:ios|android)|react\s+native|flutter)\b/i.test(
+      `${featuresText} ${scopeText}`,
+    );
+
+  if (managedCmsMatch && customStackRequested) {
+    const cmsName = managedCmsMatch[1] ?? 'Managed CMS';
+    adjustments.push({
+      id: 'dep-cms-vs-custom-stack',
+      decisionKey: 'core_features',
+      severity: 'high',
+      title: `${cmsName} Constraint vs. Custom Engineering`,
+      detail: `${cmsName} themes cover standard pages and checkout cleanly, whereas custom React/API or native mobile apps typically require switching platform to Next.js/custom backend or dropping custom endpoints in v1.`,
+      suggestedTemplate:
+        'Use native managed CMS checkout, catalog filters, and contact forms without custom APIs in v1',
+    });
+  }
+
+  if (managedCmsMatch && contentText.trim().length === 0) {
+    const cmsName = managedCmsMatch[1] ?? 'CMS';
+    adjustments.push({
+      id: 'dep-cms-content-pack',
+      decisionKey: 'content_provider',
+      severity: 'info',
+      title: `Recommended ${cmsName} Content Handoff`,
+      detail: `${cmsName} launches fastest when the client supplies structured CSV/brand content before theme configuration.`,
+      suggestedTemplate:
+        'Client will provide product SKU CSV, pricing, and brand photos before Week 2',
+    });
+  }
+
+  const builderWritesCopy =
+    /\b(builder\s+will\s+write|builder\s+creates?\s+copy|agency\s+writes?)\b/i.test(contentText);
+  const parsedBudget = parseNormalizedBudgetsUsd(budgetText);
+  const minBudget = parsedBudget.minUsd;
+  const maxWeeks = parseEstimatedWeeks(deadlineText);
+
+  if (
+    builderWritesCopy &&
+    ((minBudget !== null && minBudget <= 2500) || (maxWeeks !== null && maxWeeks <= 2))
+  ) {
+    adjustments.push({
+      id: 'dep-builder-copy-guardrail',
+      decisionKey: 'content_provider',
+      severity: 'high',
+      title: 'Copywriting Ownership Guardrail',
+      detail:
+        'Builder-created copy inside a <= $2,500 budget or <= 2 week deadline consumes build capacity. Switch to client-supplied copy or extend timeline to >= 4 weeks.',
+      suggestedTemplate: 'Client will provide all text copy, logo, and photos before kickoff',
+    });
+  }
+
+  return adjustments;
 }

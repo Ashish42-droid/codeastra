@@ -40,6 +40,17 @@ export function PrintBriefSheet({ state }: PrintBriefSheetProps) {
         </dl>
       </section>
 
+      {(state.outOfScope ?? []).length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-base font-bold">Explicitly Out of Scope (Protected v1 Boundaries)</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {(state.outOfScope ?? []).map((boundary, idx) => (
+              <li key={idx}>{boundary}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {state.needsClarification.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-bold">Needs Clarification (Not Confirmed)</h2>

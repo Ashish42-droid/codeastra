@@ -161,17 +161,35 @@ describe('client redaction, highlighting, and export helpers', () => {
     expect(FrontendContract.MAX_IMPORT_FILES).toBe(MAX_IMPORT_FILES);
     expect(FrontendContract.KEY_DECISION_LABELS).toEqual(KEY_DECISION_LABELS);
 
-    for (const [idx, example] of REQUEST_EXAMPLES.entries()) {
+    for (const sample of SAMPLE_QUALITY_COMPARISONS) {
+      const example = REQUEST_EXAMPLES.find((ex) => ex.id === sample.id);
+      expect(example).toBeDefined();
+      if (!example) {
+        continue;
+      }
       const baseline = runDeterministicPipeline(example.text);
       expect(baseline.ok).toBe(true);
       if (!baseline.ok) {
         continue;
       }
-      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.confirmed).toBe(baseline.response.clarity.confirmed);
-      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.vagueCount).toBe(baseline.response.vagueTerms.length);
-      expect(SAMPLE_QUALITY_COMPARISONS[idx]?.questionCount).toBe(
-        baseline.response.questions.length,
-      );
+      expect(sample.confirmed).toBe(baseline.response.clarity.confirmed);
+      expect(sample.vagueCount).toBe(baseline.response.vagueTerms.length);
+      expect(sample.questionCount).toBe(baseline.response.questions.length);
+    }
+
+    const chaosExample = REQUEST_EXAMPLES.find((ex) => ex.id === 'chaos');
+    expect(chaosExample).toBeDefined();
+    if (chaosExample) {
+      const chaosResult = runDeterministicPipeline(chaosExample.text);
+      expect(chaosResult.ok).toBe(true);
+      if (chaosResult.ok) {
+        const confirmedQuotes = chaosResult.response.items
+          .filter((i) => i.label === 'Confirmed')
+          .map((i) => i.quote ?? '');
+        expect(confirmedQuotes.join(' ')).not.toContain('$50000');
+        expect(confirmedQuotes.join(' ')).not.toContain('$99000');
+        expect(chaosResult.response.feasibilityWarnings.length).toBeGreaterThanOrEqual(1);
+      }
     }
 
     expect(normalizeApiBaseUrl('briefready-backend.up.railway.app/')).toBe(

@@ -32,6 +32,17 @@ export const DECISION_TO_BRIEF_SECTION: Record<KeyDecisionId, BriefSectionKey> =
   payment_ownership: 'constraints',
 };
 
+export const BRIEF_SECTION_TO_DECISION: Partial<Record<BriefSectionKey, KeyDecisionId>> = {
+  deliverables: 'scope_pages',
+  features: 'core_features',
+  constraints: 'budget',
+  timeline: 'deadline',
+  responsibilities: 'content_provider',
+  technical: 'platform_tech',
+  audience: 'audience',
+  acceptance: 'definition_of_done',
+};
+
 export interface EditableBriefSection {
   key: BriefSectionKey;
   label: string;
@@ -53,6 +64,7 @@ export interface EditableChecklistDecision {
 export interface EditableBriefState {
   title: string;
   sections: EditableBriefSection[];
+  outOfScope: string[];
   needsClarification: AnalyzeResponse['brief']['needsClarification'];
   checklist: EditableChecklistDecision[];
   questions: ClientQuestion[];
@@ -98,9 +110,9 @@ function collectConfirmedSection(
  * Never places Unclear or Missing claims as facts into any brief section.
  */
 export function createEditableBriefState(
-  response: Pick<AnalyzeResponse, 'brief' | 'items' | 'questions' | 'clarity'>,
+  response: Pick<AnalyzeResponse, 'brief' | 'items' | 'questions' | 'clarity' | 'outOfScope'>,
 ): EditableBriefState {
-  const { brief, items, questions, clarity } = response;
+  const { brief, items, questions, clarity, outOfScope: responseOutOfScope } = response;
 
   const sections: EditableBriefSection[] = [
     collectConfirmedSection(
@@ -190,9 +202,29 @@ export function createEditableBriefState(
     };
   });
 
+  const outOfScope = Array.from(
+    new Set([
+      ...(responseOutOfScope ?? []),
+      ...items
+        .filter(
+          (item) =>
+            !item.supersededBy &&
+            item.label === 'Confirmed' &&
+            item.category === 'constraint' &&
+            /^(?:(?:v1\s+)?scope\s+(?:exclusions|restrictions)|out\s+of\s+scope)\s+confirmed:/i.test(
+              item.summary,
+            ),
+        )
+        .flatMap((item) => (item.quote ?? '').split(/[;\n]+/))
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0),
+    ]),
+  );
+
   return {
     title: brief.title,
     sections,
+    outOfScope,
     needsClarification: brief.needsClarification.map((note) => ({ ...note })),
     checklist,
     questions: questions.map((q) => ({ ...q })),
@@ -216,6 +248,14 @@ export function buildEditedMarkdown(state: EditableBriefState): string {
       return `- **${section.label}:** ${section.value}${citations}`;
     }),
   ];
+
+  const outOfScopeList = state.outOfScope ?? [];
+  if (outOfScopeList.length > 0) {
+    lines.push('', '## Explicitly Out of Scope (Protected v1 Boundaries)');
+    for (const boundary of outOfScopeList) {
+      lines.push(`- ${boundary}`);
+    }
+  }
 
   if (state.needsClarification.length > 0) {
     lines.push('', '## Needs Clarification (Not Confirmed)');
@@ -250,6 +290,14 @@ export function buildEditedPlainText(state: EditableBriefState): string {
     'PROJECT BRIEF (CONFIRMED FACTS ONLY)',
     ...state.sections.map((section) => `- ${section.label}: ${section.value}`),
   ];
+
+  const outOfScopeList = state.outOfScope ?? [];
+  if (outOfScopeList.length > 0) {
+    lines.push('', 'EXPLICITLY OUT OF SCOPE (PROTECTED V1 BOUNDARIES)');
+    for (const boundary of outOfScopeList) {
+      lines.push(`- ${boundary}`);
+    }
+  }
 
   if (state.needsClarification.length > 0) {
     lines.push('', 'NEEDS CLARIFICATION');

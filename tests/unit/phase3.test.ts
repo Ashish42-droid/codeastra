@@ -339,4 +339,62 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
     const updated = ClarifySessionPublicSchema.parse(await submitRes.json());
     expect(updated.signOff?.signedBy).toBe('Dana Park');
   });
+
+  it('persists and merges protected outOfScope boundaries across POST /api/clarify, GET, and submit', async () => {
+    const baseRun = runDeterministicPipeline(
+      'Build a 5 page website for $3500. No mobile app in v1.',
+    );
+    expect(baseRun.ok).toBe(true);
+    if (!baseRun.ok) {
+      return;
+    }
+
+    const createReq = new Request('http://localhost/api/clarify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        originalText: 'Build a 5 page website for $3500. No mobile app in v1.',
+        briefTitle: baseRun.response.brief.title,
+        confirmedContext: baseRun.response.brief.fields,
+        outOfScope: ['No mobile app in v1', 'No ERP integration in v1'],
+        openQuestions: baseRun.response.questions,
+        clarity: baseRun.response.clarity,
+        latestAnalysis: baseRun.response,
+        rulesOnly: true,
+      }),
+    });
+
+    const createRes = await POST_CREATE_CLARIFY(createReq);
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { token: string };
+
+    const getRes = await GET_CLARIFY(created.token);
+    expect(getRes.status).toBe(200);
+    const fetched = ClarifySessionPublicSchema.parse(await getRes.json());
+    expect(fetched.outOfScope).toContain('No mobile app in v1');
+    expect(fetched.outOfScope).toContain('No ERP integration in v1');
+
+    const submitReq = new Request(`http://localhost/api/clarify/${created.token}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientName: 'Dana Park',
+        signOff: true,
+        outOfScope: ['Excluding print brochures in v1'],
+        answers: [
+          {
+            questionId: 'q-rev',
+            label: 'Revision Rounds',
+            question: 'How many revision rounds are included?',
+            answer: '2 revision rounds included',
+          },
+        ],
+      }),
+    });
+    const submitRes = await POST_SUBMIT_CLARIFY(created.token, submitReq);
+    expect(submitRes.status).toBe(200);
+    const updated = ClarifySessionPublicSchema.parse(await submitRes.json());
+    expect(updated.outOfScope).toContain('No mobile app in v1');
+    expect(updated.outOfScope).toContain('Excluding print brochures in v1');
+  });
 });

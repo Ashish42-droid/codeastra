@@ -16,6 +16,7 @@ export interface CreateSharePayload {
   chunks?: readonly SourceChunkInput[];
   briefTitle: string;
   confirmedContext: readonly BriefField[];
+  outOfScope?: readonly string[];
   openQuestions: readonly ClientQuestion[];
   clarity: ClaritySummary;
   latestAnalysis: AnalyzeResponse;

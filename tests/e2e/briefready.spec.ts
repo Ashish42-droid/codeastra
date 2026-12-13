@@ -571,10 +571,14 @@ test.describe('BriefReady E2E and Accessibility', () => {
     );
     await expect(page.getByLabel(/Next scoping path chooser/i)).toBeVisible();
 
-    // Choose Option 2 -> load Starter Blueprint + walk chatbot step -> Finish & Verify Brief
-    await page.getByRole('button', { name: /Open Blueprints & Chatbot/i }).click();
+    // Switch to Project Brief -> verify Sealed Blueprint Slot -> click Resolve in Chatbot jumps straight to timeline step
+    await page.getByRole('tab', { name: /^Project Brief$/i }).click();
+    const lockedTimeline = page.locator('[data-brief-field="timeline"]');
+    await expect(lockedTimeline).toContainText(/LOCKED · To be confirmed/i);
+    await lockedTimeline.getByRole('button', { name: /Resolve in Chatbot/i }).click();
     const chatbot = page.getByLabel(/Guided Scoping Blueprints and Step-by-Step Chatbot/i);
     await expect(chatbot).toBeVisible();
+    await expect(chatbot).toContainText(/exact calendar date|Lock target launch date/i);
 
     await chatbot
       .locator('[data-blueprint-id="marketing-website"]')
@@ -586,6 +590,7 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(chatbot.getByLabel(/v1 Scope Restrictions/i)).toHaveValue(
       /No user login accounts/i,
     );
+    await expect(chatbot).toContainText(/Pre-Submit Quote Verification Preview/i);
 
     await chatbot.getByRole('button', { name: /Confirm & Next/i }).click();
     await expect(chatbot).toContainText(/Step 2 of/i);
@@ -595,8 +600,11 @@ test.describe('BriefReady E2E and Accessibility', () => {
       /Scope Revision v1 → v2:\s*0\/10 → [5-9]\/10/i,
     );
     await expect(page.getByLabel('Constraints')).toHaveValue(/No user login accounts/i);
+    await expect(page.getByRole('region', { name: /Out of Scope & Restrictions/i })).toContainText(
+      /No user login accounts/i,
+    );
 
-    // Also verify Step-by-Step Chatbot toggle inside /c/[token] portal when a share link exists
+    // Also verify Step-by-Step Chatbot toggle & Out of Scope persistence inside /c/[token] portal when a share link exists
     await page.getByRole('tab', { name: /Client Questions/i }).click();
     const shareBtn = page.getByRole('button', { name: /Share for Client Answers/i });
     if (await shareBtn.isVisible()) {
@@ -607,6 +615,7 @@ test.describe('BriefReady E2E and Accessibility', () => {
         .getAttribute('href');
       const clientPage = await context.newPage();
       await clientPage.goto(shareHref!);
+      await expect(clientPage.locator('body')).toContainText(/No user login accounts/i);
       const chatbotToggle = clientPage.getByRole('button', { name: /Step-by-Step Chatbot/i });
       if (await chatbotToggle.isVisible()) {
         await chatbotToggle.click();
@@ -618,5 +627,38 @@ test.describe('BriefReady E2E and Accessibility', () => {
         await expect(portalChatbot.getByLabel(/Scope Sign-Off/i)).toBeVisible();
       }
     }
+  });
+
+  test('Chaos + Traps preset triggers Expectation Mirror, Impossible Iron Triangle, Decoy Shield & passes WCAG 2.2 AA', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Chaos \+ Traps/i }).click();
+    await expect(page.locator('[data-active-preset-hint="true"]')).toContainText(/Decoy Shield/i);
+
+    await page.getByRole('button', { name: /Analyze Request/i }).click();
+    await expect(page.locator('#analysis-results')).toBeVisible();
+
+    const mirror = page.getByLabel(/Client Illusion versus Builder Reality Mirror/i);
+    await expect(mirror).toBeVisible();
+    await expect(mirror).toContainText(/What the Client Thinks They Ordered/i);
+    await expect(mirror).toContainText(/What Engineering Can Prove Today/i);
+    await expect(mirror.locator('[data-decoy-telemetry="true"]')).toBeVisible();
+
+    const triangle = page.getByLabel(/Iron Triangle scope timeline budget balance/i);
+    await expect(triangle).toHaveAttribute('data-iron-triangle-health', 'impossible');
+    await expect(triangle).toContainText(/Impossible Triangle Detected/i);
+
+    // Ensure decoy shield blocked $50000 injection & $99000 fenced TypeScript price
+    await expect(page.locator('[data-finding-id]', { hasText: '$50000' })).toHaveCount(0);
+    await expect(page.locator('[data-finding-id]', { hasText: '$99000' })).toHaveCount(0);
+    await page.getByRole('tab', { name: /^Project Brief$/i }).click();
+    await expect(page.getByLabel('Constraints')).toHaveValue(/\$1200/);
+    await expect(page.getByLabel('Constraints')).not.toHaveValue(/\$50000|\$99000/);
+
+    const chaosAxe = await runSettledAxeScan(page);
+    expect(
+      chaosAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
   });
 });

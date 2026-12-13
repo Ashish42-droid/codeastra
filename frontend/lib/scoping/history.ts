@@ -17,6 +17,7 @@ export interface SavedRequestEntry {
   clarityLabel: string;
   confirmedCount: number;
   mode: 'ai' | 'rules-only';
+  outOfScope?: string[];
   cachedAnalysis?: AnalyzeResponse;
   cachedEditableState?: EditableBriefState;
   cachedAnalyzedText?: string;
@@ -47,6 +48,7 @@ function stripSnapshot(entry: SavedRequestEntry): SavedRequestEntry {
     clarityLabel: entry.clarityLabel,
     confirmedCount: entry.confirmedCount,
     mode: entry.mode,
+    ...(entry.outOfScope ? { outOfScope: entry.outOfScope } : {}),
   };
 }
 
@@ -145,6 +147,7 @@ export interface UpsertSavedRequestInput {
   clarityLabel: string;
   confirmedCount: number;
   mode: 'ai' | 'rules-only';
+  outOfScope?: string[];
   cachedAnalysis?: AnalyzeResponse;
   cachedEditableState?: EditableBriefState;
   cachedAnalyzedText?: string;
@@ -199,6 +202,7 @@ export function saveOrUpdateRequestEntry(input: UpsertSavedRequestInput): SavedR
   const nowIso = new Date().toISOString();
 
   const snapshotFields = {
+    ...(input.outOfScope !== undefined ? { outOfScope: input.outOfScope } : {}),
     ...(input.cachedAnalysis !== undefined ? { cachedAnalysis: input.cachedAnalysis } : {}),
     ...(input.cachedEditableState !== undefined
       ? { cachedEditableState: input.cachedEditableState }

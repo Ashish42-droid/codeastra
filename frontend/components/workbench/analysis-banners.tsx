@@ -16,8 +16,12 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { IronTriangleMeter } from '@/components/ui/iron-triangle-meter';
+import { ExpectationMirror } from '@/components/workbench/expectation-mirror';
+import { evaluateAnalysisIronTriangle } from '@/lib/scoping/iron-triangle';
 import { cn } from '@/lib/utils/cn';
 import type {
+  AnalyzeResponse,
   ChronologicalOverride,
   ClaritySummary,
   FeasibilityWarning,
@@ -33,6 +37,7 @@ export interface ClarityDeltaInfo {
 }
 
 interface AnalysisBannersProps {
+  analysis?: AnalyzeResponse;
   clarity: ClaritySummary;
   mode: 'ai' | 'rules-only';
   warnings: readonly string[];
@@ -61,6 +66,7 @@ function formatStatusLabel(status: 'confirmed' | 'unclear' | 'missing'): string 
 }
 
 export function AnalysisBanners({
+  analysis,
   clarity,
   mode,
   warnings,
@@ -228,6 +234,13 @@ export function AnalysisBanners({
           )}
         </div>
       </section>
+
+      {analysis && (
+        <>
+          <ExpectationMirror analysis={analysis} />
+          <IronTriangleMeter assessment={evaluateAnalysisIronTriangle(analysis)} />
+        </>
+      )}
 
       {(revisionDiff || clarityDelta) && (
         <section
