@@ -2,6 +2,10 @@
 
 Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`, `.eml`, `.docx`, or multi-page selectable `.pdf` files — into a **quote-verified project brief**, **10-decision readiness checklist**, **shareable Client Clarification Portal (`/c/[token]`) with Guided Option Charts**, **`v1 → v2` Scope Revision Diff**, and **quote-grounded engineering milestone exports** without silently inventing missing facts.
 
+- **Repository:** [https://github.com/Ashish42-droid/codeastra](https://github.com/Ashish42-droid/codeastra)
+- **Live Web App (Vercel):** [https://codeastra-zeta.vercel.app](https://codeastra-zeta.vercel.app)
+- **Backend API (Railway):** `https://codeastra-production.up.railway.app` (`/api/health`, `/api/analyze`, `/api/clarify`)
+
 ## Core Principle: No Silent Assumptions
 
 - Every extracted claim is labeled **`Confirmed`**, **`Unclear`**, or **`Missing`**.
@@ -31,9 +35,9 @@ Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`
 
 ## Privacy & Data Flow
 
-- **Zero user accounts, zero permanent server database, zero analytics:** Original analysis requests live only in request memory during `/api/analyze` and in browser `localStorage` if saved locally under **Previous Requests** (which restores active share sessions across refreshes cleanly).
+- **Zero user accounts, zero permanent server database, zero analytics:** Original analysis requests live only in request memory during `/api/analyze` (server telemetry logs only non-PII numeric counters) and in browser `localStorage` if saved locally under **Previous Requests** (which restores active share sessions across refreshes cleanly).
 - **Scoped Clarification Links (`/c/[token]`):** Only shared clarification snapshots live in `@upstash/redis` (or process memory when Redis env vars are unset) until `CLARIFY_TTL_SECONDS` expires or **Revoke link** (`DELETE /api/clarify/:token`) deletes them immediately.
-- **Deterministic vs. AI execution:** Runs 100% offline/locally in `rules-only` mode when `LLM_API_KEY` is omitted; wraps untrusted user text inside `<project_request>` delimiters when an LLM provider (`anthropic`, `openai`, or `google`) is configured, with automatic fallback to deterministic rules.
+- **Deterministic vs. AI execution:** Runs 100% offline/locally in `rules-only` mode when no LLM key is configured. When one or more providers (`groq`, `openrouter`, `google`, `openai`, `anthropic`) are configured, untrusted user text is wrapped inside `<project_request>` delimiters with round-robin multi-key rotation, `429`/quota cooldown failover across `LLM_PROVIDER_ORDER`, a `25s` total timeout (`10s` per-provider cap when failing over), and automatic fallback to deterministic rules.
 
 ## Quickstart (Clone & Run Locally)
 
@@ -46,7 +50,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) (Next.js frontend) connected to the standalone backend on [http://localhost:4000](http://localhost:4000). The full workflow — including multi-doc upload, decoy shield, clarification portal `/c/[token]`, `v1 → v2` diffs, and milestone export — runs immediately in **Deterministic Rules-Only** mode with zero API keys or Redis credentials.
+Open [http://localhost:3000](http://localhost:3000) (Next.js frontend) connected to the standalone backend on [http://localhost:4000](http://localhost:4000) (`/api/health`, `/api/analyze`, `/api/clarify`). The full workflow — including multi-doc upload, decoy shield, clarification portal `/c/[token]`, `v1 → v2` diffs, and milestone export — runs immediately in **Deterministic Rules-Only** mode with zero API keys or Redis credentials.
 
 To test the production dual-server build locally:
 
@@ -60,10 +64,15 @@ pnpm start
 Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` to `.env.local` as needed:
 
 ```env
-# Backend AI extraction (optional; defaults to 100% local deterministic rules-only mode)
-LLM_PROVIDER=google           # google | openai | anthropic
-LLM_MODEL=gemini-3.5-flash    # optional model override
-LLM_API_KEY=                  # provider API key (server-side only)
+# Backend multi-provider AI extraction with automatic failover (optional; omit keys for rules-only mode)
+LLM_PROVIDER_ORDER=groq,openrouter,google,openai,anthropic
+GROQ_API_KEY=                 # or GROQ_API_KEYS=key1,key2 for round-robin rotation
+GROQ_MODEL=llama-3.3-70b-versatile
+OPENROUTER_API_KEY=           # or OPENROUTER_API_KEYS=key1,key2
+OPENROUTER_MODEL=openai/gpt-4o-mini
+# Optional direct fallbacks / legacy single-provider override:
+# GEMINI_API_KEY= / OPENAI_API_KEY= / ANTHROPIC_API_KEY=
+# LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash | LLM_API_KEY=
 
 # Backend Redis store for durable rate limiting + 7-day /c/[token] sessions (optional; auto-falls back to memory)
 UPSTASH_REDIS_REST_URL=
@@ -75,6 +84,8 @@ FRONTEND_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:4000
 BACKEND_URL=http://localhost:4000
 ```
+
+_(Note: When running backend and frontend separately, `backend/` uses `PORT` and `FRONTEND_URL` for CORS, while `frontend/` uses `NEXT_PUBLIC_API_URL` and optionally `BACKEND_URL`.)_
 
 ## Verification & Testing Commands
 
@@ -94,7 +105,8 @@ backend/
   api/              analyze.ts, clarify.ts, health.ts
   clarify/          store.ts (@upstash/redis + TTL + in-memory fallback)
   data/             lexicon.json (71 vague/domain/feasibility rules)
-  llm/              Vercel AI SDK adapters (Google, OpenAI, Anthropic), XML-isolated prompt
+  llm/              Multi-provider Vercel AI SDK adapters (Groq, OpenRouter, Google, OpenAI, Anthropic),
+                    round-robin key rotation, cooldown failover, XML-isolated prompt
   pipeline/
     ingestion/      input-guard.ts, source-chunks.ts, decoy-mask.ts
     verification/   rule-engine.ts, quote-verifier.ts, merge.ts, gap-checker.ts,
@@ -126,7 +138,7 @@ frontend/
     export/         brief-export.ts, milestone-export.ts
     utils/          cn.ts
 scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`, `generate-round3-pdf.mjs`)
-tests/unit/         12 Vitest files (57 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
+tests/unit/         12 Vitest files (58 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
 tests/e2e/          8 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
 docs/
   submissions/      BriefReady_Round3_Submission.pdf (+ Round 1–2 archives & Problem Statement.txt)
@@ -138,12 +150,12 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
 
 ### 1. Deploy Backend (`backend/`) to Railway
 
-1. Create a Railway project from `Ashish42-droid/codeastra` and set **Root Directory** to **`backend`** ([backend/railway.json](backend/railway.json)).
+1. Create a Railway project from `Ashish42-droid/codeastra` and set **Root Directory** to **`backend`** ([backend/railway.json](backend/railway.json)) — or leave empty `/` to use root [railway.json](railway.json).
 2. Configure environment variables:
    - `FRONTEND_URL=https://codeastra-zeta.vercel.app` (comma-separated allowed origins)
    - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (recommended for persistent `/c/[token]` links & distributed rate limiting)
    - `CLARIFY_TTL_SECONDS=604800` (optional 7-day default)
-   - Optional AI mode: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`
+   - Optional AI mode: `LLM_PROVIDER_ORDER`, `GROQ_API_KEY` / `GROQ_API_KEYS`, `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` (or legacy `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`)
 3. Verify `GET /api/health` returns `200 OK` and `OPTIONS` allows `GET, POST, DELETE, OPTIONS`.
 
 ### 2. Deploy Frontend (`frontend/`) to Vercel
@@ -151,7 +163,7 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
 1. Import `Ashish42-droid/codeastra` in Vercel with **Root Directory** set to **`frontend`**.
 2. Configure environment variables:
    - `NEXT_PUBLIC_API_URL=https://codeastra-production.up.railway.app` (no trailing slash)
-   - `BACKEND_URL=https://codeastra-production.up.railway.app`
+   - `BACKEND_URL=https://codeastra-production.up.railway.app` (powers fallback `/api/*` proxy routes)
 3. Deploy and confirm `FRONTEND_URL` on Railway includes the live Vercel URL.
 
 ## Documentation & Submission Artifacts
@@ -162,4 +174,4 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
 - [Disclosures & Attribution](DISCLOSURES.md)
 - [Round 3 Product Dossier](docs/submissions/BriefReady_Round3_Submission.pdf)
 
-Built by **Team UnfilteredEngineers** (Priyam Mishra, Ashish Kumar, Ayush Jaiswal, Ayush Srivastava) — UIET, CSJM University, Kanpur.
+Built by **Team UnfilteredEngineers** — **Priyam Mishra** (Team Lead), **Ashish Kumar**, **Ayush Jaiswal**, and **Ayush Srivastava** (UIET, CSJM University, Kanpur — B.Tech CSE, 2026).

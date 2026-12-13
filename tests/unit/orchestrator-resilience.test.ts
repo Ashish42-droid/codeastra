@@ -1,18 +1,55 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildUserExtractionPrompt,
   extractWithLlm,
   getLlmConfigSummary,
+  resetProviderPoolsForTest,
   resolveLanguageModel,
+  resolveLanguageModels,
   type StructuredCallFn,
 } from '@/backend/llm';
 import { runAnalyzePipeline, type AnalyzeStageEvent } from '@/backend/pipeline';
 
+const LLM_ENV_KEYS = [
+  'LLM_PROVIDER',
+  'LLM_PROVIDER_ORDER',
+  'LLM_MODEL',
+  'LLM_API_KEY',
+  'LLM_API_KEYS',
+  'LLM_TIMEOUT_MS',
+  'GROQ_API_KEY',
+  'GROQ_API_KEYS',
+  'GROQ_MODEL',
+  'OPENROUTER_API_KEY',
+  'OPENROUTER_API_KEYS',
+  'OPENROUTER_MODEL',
+  'GEMINI_API_KEY',
+  'GEMINI_API_KEYS',
+  'GEMINI_MODEL',
+  'GOOGLE_GENERATIVE_AI_API_KEY',
+  'GOOGLE_GENERATIVE_AI_API_KEYS',
+  'GOOGLE_MODEL',
+  'OPENAI_API_KEY',
+  'OPENAI_API_KEYS',
+  'OPENAI_MODEL',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_API_KEYS',
+  'ANTHROPIC_MODEL',
+] as const;
+
 describe('LLM extraction, provider config & pipeline resilience', () => {
   const originalEnv = { ...process.env };
 
+  beforeEach(() => {
+    for (const key of LLM_ENV_KEYS) {
+      delete process.env[key];
+    }
+    resetProviderPoolsForTest();
+  });
+
   afterEach(() => {
     process.env = { ...originalEnv };
+    resetProviderPoolsForTest();
     vi.restoreAllMocks();
   });
 
@@ -193,6 +230,82 @@ describe('LLM extraction, provider config & pipeline resilience', () => {
       expect(res.response.warnings.some((w) => w.includes('downgraded 1'))).toBe(true);
       const budgetField = res.response.brief.fields.find((f) => f.key === 'budget');
       expect(budgetField?.value).toBe('To be confirmed');
+    }
+  });
+
+  it('resolves Groq and OpenRouter pools, rotates keys, and fails over on 429 rate-limit errors', async () => {
+    for (const key of [
+      'LLM_PROVIDER',
+      'LLM_PROVIDER_ORDER',
+      'LLM_MODEL',
+      'LLM_API_KEY',
+      'LLM_API_KEYS',
+      'GROQ_API_KEY',
+      'GROQ_API_KEYS',
+      'OPENROUTER_API_KEY',
+      'OPENROUTER_API_KEYS',
+      'GEMINI_API_KEY',
+      'OPENAI_API_KEY',
+      'ANTHROPIC_API_KEY',
+    ]) {
+      delete process.env[key];
+    }
+
+    process.env.LLM_PROVIDER_ORDER = 'groq,openrouter';
+    process.env.GROQ_API_KEYS = 'gsk-first,gsk-second';
+    process.env.GROQ_MODEL = 'llama-3.3-70b-versatile';
+    process.env.OPENROUTER_API_KEY = 'or-backup';
+    process.env.OPENROUTER_MODEL = 'openai/gpt-4o-mini';
+
+    const summary = getLlmConfigSummary();
+    expect(summary.configured).toBe(true);
+    expect(summary.provider).toBe('groq');
+    expect(summary.providers).toEqual([
+      { provider: 'groq', model: 'llama-3.3-70b-versatile', keyCount: 2 },
+      { provider: 'openrouter', model: 'openai/gpt-4o-mini', keyCount: 1 },
+    ]);
+
+    const poolFirst = resolveLanguageModels();
+    const poolSecond = resolveLanguageModels();
+    expect(poolFirst.ok).toBe(true);
+    expect(poolSecond.ok).toBe(true);
+    if (poolFirst.ok && poolSecond.ok) {
+      expect(poolFirst.candidates).toHaveLength(3);
+      expect(poolFirst.candidates.map((c) => c.provider)).toEqual(['groq', 'groq', 'openrouter']);
+      // Round-robin rotated Groq's key order cleanly between consecutive requests
+      expect(poolFirst.candidates[0]?.keyToken).toBe('gsk-first');
+      expect(poolSecond.candidates[0]?.keyToken).toBe('gsk-second');
+    }
+
+    let attemptIndex = 0;
+    const failoverCall: StructuredCallFn = async () => {
+      attemptIndex += 1;
+      if (attemptIndex <= 2) {
+        throw new Error('429 Too Many Requests: rate limit reached');
+      }
+      return {
+        items: [
+          {
+            id: 'llm-or-1',
+            category: 'deliverable',
+            label: 'Confirmed',
+            summary: 'Website requested',
+            quote: 'website',
+            decisionKey: null,
+          },
+        ],
+      };
+    };
+
+    const failoverRes = await extractWithLlm('Build a modern website quickly', {
+      callModel: failoverCall,
+      maxInvalidJsonRetries: 0,
+    });
+    expect(failoverRes.ok).toBe(true);
+    if (failoverRes.ok) {
+      expect(failoverRes.provider).toBe('openrouter');
+      expect(failoverRes.modelId).toBe('openai/gpt-4o-mini');
+      expect(failoverRes.attemptedProviders).toBe(3);
     }
   });
 });

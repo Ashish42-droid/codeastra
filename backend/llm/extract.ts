@@ -8,9 +8,16 @@ import {
 } from 'ai';
 import { LlmExtractionResponseSchema, type LlmExtractionItem } from '../schemas/brief';
 import { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from './prompt';
-import { resolveLanguageModel } from './provider';
+import {
+  markCandidateCooldown,
+  resolveLanguageModel,
+  resolveLanguageModels,
+  type LanguageModelCandidate,
+  type ResolvedModelsResult,
+} from './provider';
 
 export const DEFAULT_LLM_TIMEOUT_MS = 25_000;
+export const DEFAULT_PER_PROVIDER_TIMEOUT_MS = 10_000;
 export const DEFAULT_LLM_JSON_RETRIES = 1;
 
 export type LlmExtractFailureReason =
@@ -22,6 +29,7 @@ export type LlmExtractResult =
       items: LlmExtractionItem[];
       provider: string;
       modelId: string;
+      attemptedProviders?: number;
     }
   | {
       ok: false;
@@ -82,42 +90,66 @@ function isAbortOrTimeoutError(err: unknown, timedOut: boolean): boolean {
   return false;
 }
 
+function isRateLimitOrQuotaError(message: string): boolean {
+  return /429|rate.?limit|quota|credit|billing|insufficient_quota|too many requests/i.test(message);
+}
+
 export interface ExtractOptions {
   timeoutMs?: number;
+  perProviderTimeoutMs?: number;
   maxInvalidJsonRetries?: number;
   callModel?: StructuredCallFn;
   resolveModel?: typeof resolveLanguageModel;
+  resolveModels?: typeof resolveLanguageModels;
 }
 
-/**
- * Extracts structured requirements using the configured LLM provider.
- * Applies a 25s overall timeout budget and retries once on invalid JSON/schema output.
- */
-export async function extractWithLlm(
-  cleanedText: string,
-  options: ExtractOptions = {},
-): Promise<LlmExtractResult> {
-  const resolveFn = options.resolveModel ?? resolveLanguageModel;
-  const resolved = resolveFn();
-  if (!resolved.ok) {
+function resolveCandidatePool(options: ExtractOptions): ResolvedModelsResult {
+  if (options.resolveModels) {
+    return options.resolveModels();
+  }
+  if (options.resolveModel) {
+    const single = options.resolveModel();
+    if (!single.ok) {
+      return single;
+    }
     return {
-      ok: false,
-      reason: 'not-configured',
-      message: resolved.message,
+      ok: true,
+      candidates: [
+        {
+          provider: single.provider,
+          modelId: single.modelId,
+          keyToken: 'custom',
+          model: single.model,
+        },
+      ],
     };
   }
+  return resolveLanguageModels();
+}
 
-  const timeoutMs = options.timeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
-  const maxRetries = options.maxInvalidJsonRetries ?? DEFAULT_LLM_JSON_RETRIES;
-  const callModel = options.callModel ?? defaultStructuredCall;
-  const userPrompt = buildUserExtractionPrompt(cleanedText);
-
+async function runSingleCandidate(
+  candidate: LanguageModelCandidate,
+  userPrompt: string,
+  budgetMs: number,
+  maxRetries: number,
+  callModel: StructuredCallFn,
+): Promise<
+  | {
+      ok: true;
+      items: LlmExtractionItem[];
+    }
+  | {
+      ok: false;
+      reason: Exclude<LlmExtractFailureReason, 'not-configured'>;
+      message: string;
+    }
+> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    controller.abort(new Error('LLM request timed out'));
-  }, timeoutMs);
+    controller.abort(new Error(`Provider ${candidate.provider} timed out`));
+  }, budgetMs);
 
   try {
     let lastJsonError: string | null = null;
@@ -127,13 +159,13 @@ export async function extractWithLlm(
         return {
           ok: false,
           reason: 'timeout',
-          message: `AI extraction timed out after ${timeoutMs}ms.`,
+          message: `Provider ${candidate.provider} timed out after ${budgetMs}ms.`,
         };
       }
 
       try {
         const rawOutput = await callModel({
-          model: resolved.model,
+          model: candidate.model,
           system: EXTRACTION_SYSTEM_PROMPT,
           prompt: userPrompt,
           abortSignal: controller.signal,
@@ -144,12 +176,10 @@ export async function extractWithLlm(
           return {
             ok: true,
             items: parsed.data.items,
-            provider: resolved.provider,
-            modelId: resolved.modelId,
           };
         }
 
-        lastJsonError = 'LLM returned output that failed schema validation.';
+        lastJsonError = `Provider ${candidate.provider} returned output that failed schema validation.`;
         if (attempt < maxRetries) {
           continue;
         }
@@ -163,12 +193,12 @@ export async function extractWithLlm(
           return {
             ok: false,
             reason: 'timeout',
-            message: `AI extraction timed out after ${timeoutMs}ms.`,
+            message: `Provider ${candidate.provider} timed out after ${budgetMs}ms.`,
           };
         }
 
         if (isJsonOrSchemaError(err)) {
-          lastJsonError = 'LLM returned invalid JSON or malformed structured output.';
+          lastJsonError = `Provider ${candidate.provider} returned invalid JSON or malformed structured output.`;
           if (attempt < maxRetries) {
             continue;
           }
@@ -179,10 +209,14 @@ export async function extractWithLlm(
           };
         }
 
+        const msg = err instanceof Error ? err.message : 'LLM provider request failed.';
+        if (isRateLimitOrQuotaError(msg)) {
+          markCandidateCooldown(candidate.provider, candidate.keyToken);
+        }
         return {
           ok: false,
           reason: 'provider-error',
-          message: err instanceof Error ? err.message : 'LLM provider request failed.',
+          message: msg,
         };
       }
     }
@@ -195,4 +229,86 @@ export async function extractWithLlm(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Extracts structured requirements across all configured API providers/keys in priority order.
+ * Supports Groq, OpenRouter, Google Gemini, OpenAI, and Anthropic with automatic failover
+ * and a 25s total timeout budget before graceful degradation to deterministic rules.
+ */
+export async function extractWithLlm(
+  cleanedText: string,
+  options: ExtractOptions = {},
+): Promise<LlmExtractResult> {
+  const resolvedPool = resolveCandidatePool(options);
+  if (!resolvedPool.ok) {
+    return {
+      ok: false,
+      reason: 'not-configured',
+      message: resolvedPool.message,
+    };
+  }
+
+  const parsedEnvTimeout = Number.parseInt(process.env.LLM_TIMEOUT_MS ?? '', 10);
+  const totalTimeoutMs =
+    options.timeoutMs ??
+    (Number.isFinite(parsedEnvTimeout) && parsedEnvTimeout > 0
+      ? parsedEnvTimeout
+      : DEFAULT_LLM_TIMEOUT_MS);
+
+  const maxRetries = options.maxInvalidJsonRetries ?? DEFAULT_LLM_JSON_RETRIES;
+  const callModel = options.callModel ?? defaultStructuredCall;
+  const userPrompt = buildUserExtractionPrompt(cleanedText);
+  const deadline = Date.now() + totalTimeoutMs;
+
+  let lastFailure: { reason: Exclude<LlmExtractFailureReason, 'not-configured'>; message: string } =
+    {
+      reason: 'timeout',
+      message: `AI extraction timed out after ${totalTimeoutMs}ms.`,
+    };
+
+  let attemptedProviders = 0;
+
+  for (const candidate of resolvedPool.candidates) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 10) {
+      return {
+        ok: false,
+        reason: 'timeout',
+        message: `AI extraction timed out after ${totalTimeoutMs}ms.`,
+      };
+    }
+
+    const perProviderCap =
+      options.perProviderTimeoutMs ??
+      (resolvedPool.candidates.length > 1 ? DEFAULT_PER_PROVIDER_TIMEOUT_MS : totalTimeoutMs);
+    const attemptBudgetMs = Math.min(remainingMs, perProviderCap);
+    attemptedProviders += 1;
+
+    const attemptOutcome = await runSingleCandidate(
+      candidate,
+      userPrompt,
+      attemptBudgetMs,
+      maxRetries,
+      callModel,
+    );
+
+    if (attemptOutcome.ok) {
+      return {
+        ok: true,
+        items: attemptOutcome.items,
+        provider: candidate.provider,
+        modelId: candidate.modelId,
+        attemptedProviders,
+      };
+    }
+
+    lastFailure = attemptOutcome;
+  }
+
+  return {
+    ok: false,
+    reason: lastFailure.reason,
+    message: lastFailure.message,
+  };
 }

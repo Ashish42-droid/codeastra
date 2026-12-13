@@ -9,6 +9,7 @@ export async function GET() {
       mode: llm.configured ? 'ai-configured' : 'rules-only',
       provider: llm.provider,
       model: llm.model,
+      providers: llm.providers,
       ratelimit: isUpstashConfigured() ? 'upstash' : 'memory',
     },
     {

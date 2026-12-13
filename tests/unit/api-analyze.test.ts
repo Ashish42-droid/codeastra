@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyzeResponseSchema } from '@/backend/schemas/brief';
 import { resetInMemoryRateLimit } from '@/backend/rate-limit';
+import { resetProviderPoolsForTest } from '@/backend/llm';
 import * as llmExtract from '@/backend/llm/extract';
 import { GET as getHealth } from '@/backend/api/health';
 import { POST as postAnalyze } from '@/backend/api/analyze';
@@ -24,13 +25,33 @@ function makeAnalyzeRequest(body: string, options: { ip?: string; accept?: strin
 describe('API route handlers (/api/health and /api/analyze)', () => {
   beforeEach(() => {
     resetInMemoryRateLimit();
+    resetProviderPoolsForTest();
     vi.restoreAllMocks();
-    delete process.env.LLM_API_KEY;
-    delete process.env.ANTHROPIC_API_KEY;
-    delete process.env.OPENAI_API_KEY;
-    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    for (const envKey of [
+      'LLM_PROVIDER',
+      'LLM_PROVIDER_ORDER',
+      'LLM_MODEL',
+      'LLM_API_KEY',
+      'LLM_API_KEYS',
+      'GROQ_API_KEY',
+      'GROQ_API_KEYS',
+      'GROQ_MODEL',
+      'OPENROUTER_API_KEY',
+      'OPENROUTER_API_KEYS',
+      'OPENROUTER_MODEL',
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_API_KEYS',
+      'OPENAI_API_KEY',
+      'OPENAI_API_KEYS',
+      'GOOGLE_GENERATIVE_AI_API_KEY',
+      'GOOGLE_GENERATIVE_AI_API_KEYS',
+      'GEMINI_API_KEY',
+      'GEMINI_API_KEYS',
+      'UPSTASH_REDIS_REST_URL',
+      'UPSTASH_REDIS_REST_TOKEN',
+    ]) {
+      delete process.env[envKey];
+    }
   });
 
   it('GET /api/health reports status without leaking secrets', async () => {
