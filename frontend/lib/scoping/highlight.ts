@@ -1,14 +1,16 @@
-import type { VagueTermHit, VerifiedItem } from '../api/brief-contract';
+import type { DecoySpan, VagueTermHit, VerifiedItem } from '../api/brief-contract';
 
 export interface HighlightSegment {
   id: string;
   text: string;
   start: number;
   end: number;
-  kind: 'plain' | 'confirmed' | 'unclear';
+  kind: 'plain' | 'confirmed' | 'unclear' | 'superseded' | 'decoy';
   itemIds: string[];
   primaryItem: VerifiedItem | null;
   vagueHit: VagueTermHit | null;
+  decoyReason?: string | undefined;
+  supersedingItem?: VerifiedItem | null | undefined;
 }
 
 function findMatchingVagueHit(
@@ -29,17 +31,20 @@ function findMatchingVagueHit(
 
 /**
  * Splits sourceText into non-overlapping segments covering every character in [0, sourceText.length).
- * Handles overlapping Confirmed/Unclear spans cleanly, giving Unclear precedence so vague modifiers stay visible,
- * and preferring active (non-superseded) items over superseded turns.
+ * Handles Decoy quarantine spans cleanly alongside active Confirmed/Unclear and Superseded spans
+ * without shifting character offsets.
  */
 export function buildHighlightedSegments(
   sourceText: string,
   items: readonly VerifiedItem[],
   vagueTerms: readonly VagueTermHit[],
+  decoySpans: readonly DecoySpan[] = [],
 ): HighlightSegment[] {
   if (sourceText.length === 0) {
     return [];
   }
+
+  const itemById = new Map(items.map((item) => [item.id, item]));
 
   const highlightable = items.filter(
     (item): item is VerifiedItem & { start: number; end: number } =>
@@ -51,7 +56,11 @@ export function buildHighlightedSegments(
       item.start < item.end,
   );
 
-  if (highlightable.length === 0) {
+  const validDecoys = decoySpans.filter(
+    (span) => span.start >= 0 && span.end <= sourceText.length && span.start < span.end,
+  );
+
+  if (highlightable.length === 0 && validDecoys.length === 0) {
     return [
       {
         id: `seg-0-${sourceText.length}`,
@@ -71,6 +80,10 @@ export function buildHighlightedSegments(
     boundaries.add(item.start);
     boundaries.add(item.end);
   }
+  for (const decoy of validDecoys) {
+    boundaries.add(decoy.start);
+    boundaries.add(decoy.end);
+  }
   const sorted = Array.from(boundaries).sort((a, b) => a - b);
 
   const segments: HighlightSegment[] = [];
@@ -78,6 +91,23 @@ export function buildHighlightedSegments(
     const start = sorted[i]!;
     const end = sorted[i + 1]!;
     if (start >= end) {
+      continue;
+    }
+
+    const decoyCovering = validDecoys.filter((span) => span.start <= start && span.end >= end);
+    if (decoyCovering.length > 0) {
+      const reasons = Array.from(new Set(decoyCovering.map((d) => d.reason))).join(' + ');
+      segments.push({
+        id: `seg-${start}-${end}`,
+        text: sourceText.slice(start, end),
+        start,
+        end,
+        kind: 'decoy',
+        itemIds: [],
+        primaryItem: null,
+        vagueHit: null,
+        decoyReason: reasons,
+      });
       continue;
     }
 
@@ -97,9 +127,28 @@ export function buildHighlightedSegments(
     }
 
     const activeCovering = covering.filter((item) => !item.supersededBy);
-    const poolBase = activeCovering.length > 0 ? activeCovering : covering;
-    const unclearCovering = poolBase.filter((item) => item.label === 'Unclear');
-    const candidatePool = unclearCovering.length > 0 ? unclearCovering : poolBase;
+    if (activeCovering.length === 0) {
+      const supersededItem =
+        covering.slice().sort((a, b) => a.end - a.start - (b.end - b.start))[0] ?? null;
+      const supersedingItem = supersededItem?.supersededBy
+        ? (itemById.get(supersededItem.supersededBy) ?? null)
+        : null;
+      segments.push({
+        id: `seg-${start}-${end}`,
+        text: sourceText.slice(start, end),
+        start,
+        end,
+        kind: 'superseded',
+        itemIds: covering.map((item) => item.id),
+        primaryItem: supersededItem,
+        vagueHit: null,
+        supersedingItem,
+      });
+      continue;
+    }
+
+    const unclearCovering = activeCovering.filter((item) => item.label === 'Unclear');
+    const candidatePool = unclearCovering.length > 0 ? unclearCovering : activeCovering;
     const primaryItem =
       candidatePool.slice().sort((a, b) => a.end - a.start - (b.end - b.start))[0] ?? null;
 

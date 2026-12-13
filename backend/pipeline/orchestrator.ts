@@ -113,7 +113,7 @@ export async function runAnalyzePipeline(
   }
 
   const warnings = [...guarded.warnings];
-  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons } = runRuleEngine(
+  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans } = runRuleEngine(
     canonicalText,
     chunks,
   );
@@ -239,6 +239,7 @@ export async function runAnalyzePipeline(
       maskedCount: decoyMaskCount,
       reasons: decoyReasons,
     },
+    decoySpans,
     ...(revisionDiff ? { revisionDiff } : {}),
   };
 

@@ -18,6 +18,7 @@ import { GuidedScopingAssistant } from '@/components/workspace-tabs/guided-scopi
 import { OptionChartSelector } from '@/components/workspace-tabs/option-chart-selector';
 import { IronTriangleMeter } from '@/components/ui/iron-triangle-meter';
 import { PriorityBadge } from '@/components/ui/status-badge';
+import { BriefReadyLogo } from '@/components/ui/brand-logo';
 import { describeFetchFailure, getClarifyEndpoint } from '@/lib/api/client';
 import { KEY_DECISION_LABELS, type ClarifySessionPublic } from '@/lib/api/brief-contract';
 import { evaluateDraftIronTriangle } from '@/lib/scoping/iron-triangle';
@@ -289,16 +290,22 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
       <header className="rounded-2xl border border-[#E2E5EB] bg-white p-6 shadow-xs dark:border-[#1F2937] dark:bg-[#11161F]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99D5D9] bg-[#E6F4F4] px-2.5 py-0.5 text-xs font-semibold text-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/30 dark:text-[#2DD4BF]">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Client Clarification &amp; Sign-Off Portal · v{session.version}
-            </span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <BriefReadyLogo size={28} />
+              <span className="text-sm font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                BriefReady
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99D5D9] bg-[#E6F4F4] px-2.5 py-0.5 text-xs font-semibold text-[#0D5C63] dark:border-[#0D5C63] dark:bg-[#0D5C63]/30 dark:text-[#2DD4BF]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Client Portal · v{session.version}
+              </span>
+            </div>
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               {session.briefTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#475569] dark:text-[#CBD5E1]">
-              Pick an option chart preset or customize your reply below. Only submitted text updates
-              the brief.
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+              Pick an Option Chart card or customize below. Only submitted wording updates the
+              brief.
             </p>
           </div>
           <div className="text-right text-xs text-[#475569] dark:text-[#CBD5E1]">
@@ -512,6 +519,29 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
                     ...prev,
                     [targetQuestion.id]: templateText,
                   }));
+                }}
+                onApplyModePresets={(patches, outOfScopeSuggestions) => {
+                  setDrafts((prev) => {
+                    const next = { ...prev };
+                    for (const patch of patches) {
+                      const targetQ = session.openQuestions.find(
+                        (question) => question.decisionKey === patch.decisionKey,
+                      );
+                      if (targetQ) {
+                        next[targetQ.id] = patch.templateText;
+                      }
+                    }
+                    if (outOfScopeSuggestions.length > 0) {
+                      const existingExclusions = (next[EXCLUSIONS_DRAFT_KEY] ?? '')
+                        .split(/[;\n]+/)
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      next[EXCLUSIONS_DRAFT_KEY] = Array.from(
+                        new Set([...existingExclusions, ...outOfScopeSuggestions]),
+                      ).join('; ');
+                    }
+                    return next;
+                  });
                 }}
               />
               <ol className="space-y-4">

@@ -7,6 +7,7 @@ import {
   POST_CREATE_CLARIFY,
   POST_SUBMIT_CLARIFY,
 } from './api/clarify';
+import { POST_FEEDBACK } from './api/feedback';
 import { GET as handleHealth } from './api/health';
 
 const MAX_INCOMING_BYTES = 128 * 1024;
@@ -234,6 +235,29 @@ export function createBackendServer(): http.Server {
         });
         const clarifyRes = await POST_CREATE_CLARIFY(webReq);
         await sendWebResponse(res, clarifyRes, corsHeaders);
+        return;
+      }
+
+      if (url.pathname === '/api/feedback') {
+        if (method !== 'POST') {
+          res.writeHead(405, {
+            ...corsHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(JSON.stringify({ error: 'Method Not Allowed. Use POST /api/feedback.' }));
+          return;
+        }
+        const rawBody = await readRequestOrRespondError(req, res, corsHeaders);
+        if (!rawBody) {
+          return;
+        }
+        const webReq = new Request(url.toString(), {
+          method: 'POST',
+          headers: toHeaderInit(req),
+          body: new Uint8Array(rawBody),
+        });
+        const feedbackRes = await POST_FEEDBACK(webReq);
+        await sendWebResponse(res, feedbackRes, corsHeaders);
         return;
       }
 

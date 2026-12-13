@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 interface InteractiveHeroPreviewProps {
@@ -24,13 +24,29 @@ type PreviewId = 'website' | 'modern' | 'quickly' | 'missing';
 export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewProps) {
   const [mode, setMode] = useState<PreviewMode>('provenance');
   const [selectedId, setSelectedId] = useState<PreviewId>('modern');
-  const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; mx: number; my: number }>({
+    rx: 0,
+    ry: 0,
+    mx: 50,
+    my: 50,
+  });
   const deckRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const latestPosRef = useRef<{ rx: number; ry: number; mx: number; my: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const handlePointerMove = (event: React.MouseEvent<HTMLDivElement>) => {
     if (
       typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        window.matchMedia('(pointer: coarse)').matches)
     ) {
       return;
     }
@@ -40,13 +56,23 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
     }
     const px = (event.clientX - rect.left) / rect.width - 0.5;
     const py = (event.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
-      rx: Number((-py * 4).toFixed(2)),
-      ry: Number((px * 5).toFixed(2)),
-    });
+    latestPosRef.current = {
+      rx: Number((-py * 4.5).toFixed(2)),
+      ry: Number((px * 5.5).toFixed(2)),
+      mx: Math.round((px + 0.5) * 100),
+      my: Math.round((py + 0.5) * 100),
+    };
+    if (rafRef.current === null) {
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (latestPosRef.current) {
+          setTilt(latestPosRef.current);
+        }
+      });
+    }
   };
 
-  const resetTilt = () => setTilt({ rx: 0, ry: 0 });
+  const resetTilt = () => setTilt({ rx: 0, ry: 0, mx: 50, my: 50 });
 
   return (
     <div
@@ -75,10 +101,14 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
 
       {/* Main Middle-layer 3D Card (0px Z) */}
       <div
-        style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0px)`,
-        }}
-        className="arch-preserve-3d briefready-fade-up relative z-10 rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-[0_20px_44px_-20px_rgba(15,23,42,0.24)] transition-transform duration-200 ease-out sm:mt-4 sm:p-5 dark:border-[#1F2937] dark:bg-[#11161F]"
+        style={
+          {
+            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0px)`,
+            '--mx': `${tilt.mx}%`,
+            '--my': `${tilt.my}%`,
+          } as React.CSSProperties
+        }
+        className="arch-preserve-3d arch-spotlight briefready-fade-up relative z-10 rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-[0_20px_44px_-20px_rgba(15,23,42,0.24)] transition-transform duration-200 ease-out sm:mt-4 sm:p-5 dark:border-[#1F2937] dark:bg-[#11161F]"
       >
         {/* Top bar + 3 interactive Round 3 Mode Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5EB] pb-3 dark:border-[#1F2937]">
@@ -279,7 +309,7 @@ export function InteractiveHeroPreview({ onLoadSample }: InteractiveHeroPreviewP
               </div>
               <div className="rounded-xl border border-[#E2E5EB] bg-[#FAF9F5] p-3 dark:border-[#1F2937] dark:bg-[#161C28]">
                 <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  <GitCompareArrows className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-[#38BDF8]" />
+                  <GitCompareArrows className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" />
                   Feasibility &amp; Diff
                 </p>
                 <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">

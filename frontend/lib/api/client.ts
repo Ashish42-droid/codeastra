@@ -32,6 +32,11 @@ export function getClarifyEndpoint(suffix = ''): string {
   return base ? `${base}/api/clarify${cleanSuffix}` : `/api/clarify${cleanSuffix}`;
 }
 
+export function getFeedbackEndpoint(): string {
+  const base = getApiBaseUrl();
+  return base ? `${base}/api/feedback` : '/api/feedback';
+}
+
 export function validateEndpointForBrowser(endpoint: string): string | null {
   if (typeof window === 'undefined') {
     return null;

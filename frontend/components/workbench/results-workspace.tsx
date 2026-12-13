@@ -28,10 +28,12 @@ import {
   buildDownloadFilename,
   buildEditedMarkdown,
   buildEditedPlainText,
+  buildKickoffReceiptMarkdown,
   formatAllQuestionsMessage,
   formatSingleQuestionMessage,
   type BriefSectionKey,
   type EditableBriefState,
+  type KickoffReceiptMeta,
 } from '@/lib/export/brief-export';
 import type {
   AnalyzeResponse,
@@ -183,6 +185,12 @@ export function ResultsWorkspace({
         ? 'border-[#0F172A] text-[#0F172A] dark:border-[#2DD4BF] dark:text-[#2DD4BF]'
         : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]',
     );
+
+  const receiptMeta: KickoffReceiptMeta = {
+    clarifySignOff: shareSession?.signOff ?? null,
+    revisionDiff: analysis.revisionDiff ?? null,
+    shareToken: shareSession?.token ?? null,
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -370,6 +378,19 @@ export function ResultsWorkspace({
               'text/plain;charset=utf-8',
             )
           }
+          onCopyReceipt={() =>
+            onCopyToClipboard(
+              buildKickoffReceiptMarkdown(editableState, receiptMeta),
+              'Copied Kickoff Scope Receipt with SHA-256 fingerprint.',
+            )
+          }
+          onDownloadReceipt={() =>
+            onDownload(
+              buildKickoffReceiptMarkdown(editableState, receiptMeta),
+              buildDownloadFilename(`${editableState.title}-scope-receipt`, 'md'),
+              'text/markdown;charset=utf-8',
+            )
+          }
           onPrintPdf={() => window.print()}
           showMilestones={showMilestones}
           onToggleMilestones={() => setShowMilestones((prev) => !prev)}
@@ -392,6 +413,7 @@ export function ResultsWorkspace({
               items={analysis.items}
               vagueTerms={analysis.vagueTerms}
               chunks={analysis.chunks}
+              decoySpans={analysis.decoySpans ?? []}
               selectedItemId={selection.itemId}
               selectionSource={selection.source}
               selectionNonce={selection.nonce}
@@ -505,7 +527,12 @@ export function ResultsWorkspace({
           </div>
         </div>
 
-        <PrintBriefSheet state={editableState} />
+        <PrintBriefSheet
+          state={editableState}
+          clarifySignOff={shareSession?.signOff ?? null}
+          revisionDiff={analysis.revisionDiff ?? null}
+          shareToken={shareSession?.token ?? null}
+        />
       </motion.div>
     </MotionConfig>
   );

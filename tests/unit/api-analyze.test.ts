@@ -5,6 +5,11 @@ import { resetProviderPoolsForTest } from '@/backend/llm';
 import * as llmExtract from '@/backend/llm/extract';
 import { GET as getHealth } from '@/backend/api/health';
 import { POST as postAnalyze } from '@/backend/api/analyze';
+import {
+  getRecentFeedbackTickets,
+  POST_FEEDBACK,
+  resetFeedbackRingBuffer,
+} from '@/backend/api/feedback';
 import { createBackendServer } from '@/backend/server';
 
 function makeAnalyzeRequest(body: string, options: { ip?: string; accept?: string } = {}): Request {
@@ -25,6 +30,7 @@ function makeAnalyzeRequest(body: string, options: { ip?: string; accept?: strin
 describe('API route handlers (/api/health and /api/analyze)', () => {
   beforeEach(() => {
     resetInMemoryRateLimit();
+    resetFeedbackRingBuffer();
     resetProviderPoolsForTest();
     vi.restoreAllMocks();
     for (const envKey of [
@@ -297,5 +303,78 @@ describe('API route handlers (/api/health and /api/analyze)', () => {
       nextConfirmed: 2,
       clarityDelta: 1,
     });
+  });
+
+  it('POST /api/feedback validates payload, targets xyzmishra220@gmail.com with mailto-fallback when unconfigured, and dispatches via Resend when configured', async () => {
+    delete process.env.RESEND_API_KEY;
+    delete process.env.FEEDBACK_TO_EMAIL;
+
+    const badRes = await POST_FEEDBACK(
+      new Request('http://localhost/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.55' },
+        body: JSON.stringify({ category: 'bug', message: 'short' }),
+      }),
+    );
+    expect(badRes.status).toBe(400);
+
+    const fallbackRes = await POST_FEEDBACK(
+      new Request('http://localhost/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.55' },
+        body: JSON.stringify({
+          category: 'ux',
+          message: 'Please improve dark mode spacing inside the mobile workspace toolbar.',
+          replyEmail: '',
+          pageContext: 'workspace',
+        }),
+      }),
+    );
+    expect(fallbackRes.status).toBe(201);
+    const fallbackBody = (await fallbackRes.json()) as {
+      ok: boolean;
+      ticketId: string;
+      mode: string;
+      recipient: string;
+      mailtoUrl?: string;
+    };
+    expect(fallbackBody.ok).toBe(true);
+    expect(fallbackBody.mode).toBe('mailto-fallback');
+    expect(fallbackBody.recipient).toBe('xyzmishra220@gmail.com');
+    expect(fallbackBody.mailtoUrl).toContain('mailto:xyzmishra220@gmail.com');
+    expect(getRecentFeedbackTickets()).toHaveLength(1);
+
+    process.env.RESEND_API_KEY = 're_test_mock_key';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ id: 'email_123' }), { status: 200 }));
+
+    try {
+      const emailRes = await POST_FEEDBACK(
+        new Request('http://localhost/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.56' },
+          body: JSON.stringify({
+            category: 'bug',
+            message: 'Exported receipt timestamp showed local timezone format.',
+            replyEmail: 'qa@example.com',
+          }),
+        }),
+      );
+      expect(emailRes.status).toBe(201);
+      const emailBody = (await emailRes.json()) as {
+        ok: boolean;
+        mode: string;
+        recipient: string;
+        mailtoUrl?: string;
+      };
+      expect(emailBody.ok).toBe(true);
+      expect(emailBody.mode).toBe('email');
+      expect(emailBody.recipient).toBe('xyzmishra220@gmail.com');
+      expect(emailBody.mailtoUrl).toBeUndefined();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.RESEND_API_KEY;
+    }
   });
 });

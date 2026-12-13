@@ -257,6 +257,13 @@ export const AnalyzeRequestSchema = z.object({
 });
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
 
+export const DecoySpanSchema = z.object({
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+  reason: z.string().min(1),
+});
+export type DecoySpan = z.infer<typeof DecoySpanSchema>;
+
 export const DecoySummarySchema = z.object({
   maskedCount: z.number().int().nonnegative(),
   reasons: z.array(z.string()),
@@ -277,6 +284,7 @@ export const AnalyzeResponseSchema = z.object({
   feasibilityWarnings: z.array(FeasibilityWarningSchema),
   outOfScope: z.array(z.string()).optional(),
   decoySummary: DecoySummarySchema.optional(),
+  decoySpans: z.array(DecoySpanSchema).optional(),
   revisionDiff: ScopeRevisionDiffSchema.optional(),
 });
 export type AnalyzeResponse = z.infer<typeof AnalyzeResponseSchema>;
@@ -348,3 +356,23 @@ export const SubmitClarifyRequestSchema = z.object({
   rulesOnly: z.boolean().optional(),
 });
 export type SubmitClarifyRequest = z.infer<typeof SubmitClarifyRequestSchema>;
+
+export const FeedbackCategorySchema = z.enum(['bug', 'ux', 'feature', 'other']);
+export type FeedbackCategory = z.infer<typeof FeedbackCategorySchema>;
+
+export const FeedbackRequestSchema = z.object({
+  category: FeedbackCategorySchema,
+  message: z.string().trim().min(10).max(1500),
+  replyEmail: z.string().trim().email().max(120).optional(),
+  pageContext: z.string().trim().max(120).optional(),
+});
+export type FeedbackRequest = z.infer<typeof FeedbackRequestSchema>;
+
+export const FeedbackResponseSchema = z.object({
+  ok: z.literal(true),
+  ticketId: z.string().min(1),
+  mode: z.enum(['email', 'mailto-fallback']),
+  recipient: z.string().email(),
+  mailtoUrl: z.string().optional(),
+});
+export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;

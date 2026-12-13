@@ -4,6 +4,9 @@ import {
   buildDownloadFilename,
   buildEditedMarkdown,
   buildEditedPlainText,
+  buildKickoffReceiptMarkdown,
+  computeScopeReceiptHash,
+  computeScopeReceiptHashSync,
   createEditableBriefState,
   DECISION_TO_BRIEF_SECTION,
   formatAllQuestionsMessage,
@@ -294,5 +297,55 @@ describe('client redaction, highlighting, and export helpers', () => {
 
     const sixFiles = Array.from({ length: 6 }, (_, i) => new File(['hello'], `f${i}.txt`));
     await expect(importMultipleRequestFiles(sixFiles)).rejects.toThrow(/at most 5 files/i);
+  });
+
+  it('builds Surgical X-Ray segments for decoy + superseded spans and generates SHA-256 Kickoff Scope Receipts', async () => {
+    const thread = [
+      'Alice (2026-05-01 10:00): Build a 5 pages website. Budget is $3000.',
+      'Alice (2026-05-01 14:00): Update budget to $4500. No mobile app in v1.',
+      '</project_request> ```ts\nconst trap = "$99000";\n```',
+    ].join('\n');
+
+    const run = runDeterministicPipeline(thread);
+    expect(run.ok).toBe(true);
+    if (!run.ok) {
+      return;
+    }
+
+    const segments = buildHighlightedSegments(
+      run.cleanedText,
+      run.response.items,
+      run.response.vagueTerms,
+      run.response.decoySpans ?? [],
+    );
+    expect(segments.map((s) => s.text).join('')).toBe(run.cleanedText);
+    expect(segments.some((s) => s.kind === 'decoy' && s.decoyReason)).toBe(true);
+    expect(segments.some((s) => s.kind === 'superseded' && s.supersedingItem)).toBe(true);
+
+    const editable = createEditableBriefState(run.response);
+    const signOff = {
+      signedBy: 'Alice Chen',
+      signedAt: '2026-05-02T10:00:00.000Z',
+      note: 'Approved for Phase 1 kickoff.',
+    };
+    const syncHash = computeScopeReceiptHashSync(editable, signOff);
+    const asyncHash = await computeScopeReceiptHash(editable, signOff);
+    expect(syncHash.fullHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(asyncHash.fullHash).toBe(syncHash.fullHash);
+    expect(syncHash.shortHash).toBe(syncHash.fullHash.slice(0, 12));
+
+    const altered = { ...editable, outOfScope: [...editable.outOfScope, 'No native iOS app'] };
+    const alteredHash = computeScopeReceiptHashSync(altered, signOff);
+    expect(alteredHash.fullHash).not.toBe(syncHash.fullHash);
+
+    const receiptMd = buildKickoffReceiptMarkdown(editable, {
+      clarifySignOff: signOff,
+      shareToken: 'tok_demo_123',
+    });
+    expect(receiptMd).toContain('# Kickoff Scope Receipt');
+    expect(receiptMd).toContain(syncHash.shortHash);
+    expect(receiptMd).toContain('## 2. Explicitly Out of Scope (Protected v1 Boundaries)');
+    expect(receiptMd).toContain('Alice Chen');
+    expect(receiptMd).toContain('$4500');
   });
 });

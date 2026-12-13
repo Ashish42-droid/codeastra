@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 interface InteractiveFlowchart3DProps {
@@ -81,16 +81,54 @@ const FLOWCHART_NODES: readonly FlowchartNode[] = [
 
 export function InteractiveFlowchart3D({ onJumpToAnalyze }: InteractiveFlowchart3DProps) {
   const [activeIndex, setActiveIndex] = useState(2);
-  const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
+  const [inView, setInView] = useState(false);
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; mx: number; my: number }>({
+    rx: 0,
+    ry: 0,
+    mx: 50,
+    my: 50,
+  });
   const stageRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const latestPosRef = useRef<{ rx: number; ry: number; mx: number; my: number } | null>(null);
 
   const activeNode = FLOWCHART_NODES[activeIndex] ?? FLOWCHART_NODES[0]!;
   const activeRatio = activeIndex / (FLOWCHART_NODES.length - 1);
 
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof window === 'undefined') {
+      return;
+    }
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.14 },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
   const handlePointerMove = (event: React.MouseEvent<HTMLDivElement>) => {
     if (
       typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        window.matchMedia('(pointer: coarse)').matches)
     ) {
       return;
     }
@@ -100,26 +138,43 @@ export function InteractiveFlowchart3D({ onJumpToAnalyze }: InteractiveFlowchart
     }
     const px = (event.clientX - rect.left) / rect.width - 0.5;
     const py = (event.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
+    latestPosRef.current = {
       rx: Number((-py * 3.5).toFixed(2)),
       ry: Number((px * 4.5).toFixed(2)),
-    });
+      mx: Math.round((px + 0.5) * 100),
+      my: Math.round((py + 0.5) * 100),
+    };
+    if (rafRef.current === null) {
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (latestPosRef.current) {
+          setTilt(latestPosRef.current);
+        }
+      });
+    }
   };
 
   return (
     <div
       ref={stageRef}
       onMouseMove={handlePointerMove}
-      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0, mx: 50, my: 50 })}
       aria-label="Interactive 3D scoping pipeline flowchart"
-      className="arch-perspective mt-8 space-y-5"
+      className={cn(
+        'arch-perspective mt-8 space-y-5 transition-all duration-500 motion-reduce:transform-none! motion-reduce:opacity-100!',
+        inView ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-95',
+      )}
     >
       {/* 3D Isometric Flowchart Stage */}
       <div
-        style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        }}
-        className="arch-preserve-3d relative rounded-2xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 shadow-xs transition-transform duration-200 ease-out sm:p-6 dark:border-[#1F2937] dark:bg-[#161C28]"
+        style={
+          {
+            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+            '--mx': `${tilt.mx}%`,
+            '--my': `${tilt.my}%`,
+          } as React.CSSProperties
+        }
+        className="arch-preserve-3d arch-spotlight relative rounded-2xl border border-[#E2E5EB] bg-[#FAF9F5] p-4 shadow-xs transition-transform duration-200 ease-out sm:p-6 dark:border-[#1F2937] dark:bg-[#161C28]"
       >
         {/* Desktop animated horizontal SVG connector line */}
         <svg

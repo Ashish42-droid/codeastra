@@ -10,6 +10,21 @@ import { evaluateChatbotConflicts, type ChatbotConflictTip } from './scoping-tem
 
 export type TriangleHealth = 'balanced' | 'tight' | 'impossible';
 export type TriangleAxisState = 'stable' | 'stretched' | 'overloaded';
+export type ScopeWhatIfMode = 'lean' | 'balanced' | 'phased';
+
+export interface ScopeModePresetPatch {
+  decisionKey: KeyDecisionId;
+  templateText: string;
+}
+
+export interface SimulatedIronTriangleResult extends IronTriangleAssessment {
+  mode: ScopeWhatIfMode;
+  modeTitle: string;
+  modeSummary: string;
+  recommendedActions: string[];
+  presetPatches: ScopeModePresetPatch[];
+  outOfScopeSuggestions: string[];
+}
 
 export interface RecommendedLever {
   id: string;
@@ -611,4 +626,164 @@ export function evaluateDraftIronTriangle(
     isDraftMode: true,
     extraTradeoffs: conflicts.map((c) => `${c.title}: ${c.detail}`),
   });
+}
+
+function classifySimulatedAxis(load: number, isScope = false): TriangleAxisState {
+  if (load >= (isScope ? 70 : 72)) {
+    return 'overloaded';
+  }
+  if (load >= 50) {
+    return 'stretched';
+  }
+  return 'stable';
+}
+
+/**
+ * Simulates real-time "What-If" trade-offs across Lean v1 MVP, Balanced Build, and Phased Roadmap
+ * without mutating backend findings until the user or client explicitly applies presets.
+ */
+export function simulateIronTriangleMode(
+  base: IronTriangleAssessment,
+  mode: ScopeWhatIfMode,
+  context?: { outOfScopeCount?: number },
+): SimulatedIronTriangleResult {
+  if (mode === 'balanced') {
+    return {
+      ...base,
+      mode: 'balanced',
+      modeTitle: 'Balanced Build (Current Trajectory)',
+      modeSummary: base.summary,
+      recommendedActions: base.levers.map((l) => `${l.label} — ${l.detail}`),
+      presetPatches: [],
+      outOfScopeSuggestions: [],
+    };
+  }
+
+  if (mode === 'lean') {
+    const scopeLoad = clamp(base.metrics.scopeLoad - 35, 10, 100);
+    const timePressure = clamp(base.metrics.timePressure - 25, 10, 100);
+    const budgetPressure = clamp(base.metrics.budgetPressure - 30, 10, 100);
+    const scopePoints = Math.max(10, Math.round(base.metrics.scopePoints * 0.6));
+
+    const axes = {
+      scope: classifySimulatedAxis(scopeLoad, true),
+      timeline: classifySimulatedAxis(timePressure),
+      budget: classifySimulatedAxis(budgetPressure),
+    };
+    const health: TriangleHealth =
+      budgetPressure >= 78 || timePressure >= 82
+        ? 'impossible'
+        : scopeLoad >= 52 || timePressure >= 50 || budgetPressure >= 50
+          ? 'tight'
+          : 'balanced';
+
+    const rawDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
+    const tiltDeg =
+      health === 'balanced'
+        ? 0
+        : clamp(rawDelta === 0 ? (health === 'impossible' ? 8 : 4) : rawDelta, -12, 12);
+
+    const existingExclusions = context?.outOfScopeCount ?? 0;
+
+    return {
+      ...base,
+      health,
+      headline:
+        health === 'balanced' ? 'Lean v1 MVP Restores Balance' : 'Lean v1 MVP Cuts Delivery Risk',
+      summary: `Trimming secondary screens into Out-of-Scope drops Scope Load by ${base.metrics.scopeLoad - scopeLoad} pts and lowers budget pressure cleanly.`,
+      tiltDeg,
+      axes,
+      metrics: {
+        ...base.metrics,
+        scopePoints,
+        scopeLoad,
+        timePressure,
+        budgetPressure,
+      },
+      mode: 'lean',
+      modeTitle: 'Lean v1 MVP Simulation',
+      modeSummary: `Locks v1 to essentials (${scopePoints} complexity pts)${existingExclusions > 0 ? ` alongside ${existingExclusions} active exclusion(s)` : ''}.`,
+      recommendedActions: [
+        'Keep v1 to 1–3 core screens plus primary intake/conversion flow.',
+        'Move secondary dashboards, admin automation, and native mobile apps into Protected Out-of-Scope.',
+      ],
+      presetPatches: [
+        {
+          decisionKey: 'scope_pages',
+          templateText: '1-page landing with core lead form (Lean v1 MVP)',
+        },
+        {
+          decisionKey: 'deadline',
+          templateText: 'Within 2 weeks for Lean v1 launch',
+        },
+      ],
+      outOfScopeSuggestions: [
+        'Deferred secondary pages, admin portal, and native mobile apps beyond Lean v1 MVP',
+      ],
+    };
+  }
+
+  // 'phased'
+  const scopeLoad = clamp(base.metrics.scopeLoad - 10, 12, 100);
+  const timePressure = clamp(base.metrics.timePressure - 30, 10, 100);
+  const budgetPressure = clamp(base.metrics.budgetPressure - 20, 10, 100);
+  const estimatedWeeks =
+    base.metrics.estimatedWeeks !== null
+      ? Math.max(6, Math.round(base.metrics.estimatedWeeks + 4))
+      : 8;
+
+  const axes = {
+    scope: classifySimulatedAxis(scopeLoad, true),
+    timeline: classifySimulatedAxis(timePressure),
+    budget: classifySimulatedAxis(budgetPressure),
+  };
+  const health: TriangleHealth =
+    budgetPressure >= 78 || timePressure >= 82
+      ? 'impossible'
+      : scopeLoad >= 52 || timePressure >= 50 || budgetPressure >= 50
+        ? 'tight'
+        : 'balanced';
+
+  const rawDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
+  const tiltDeg =
+    health === 'balanced'
+      ? 0
+      : clamp(rawDelta === 0 ? (health === 'impossible' ? 8 : 4) : rawDelta, -12, 12);
+
+  return {
+    ...base,
+    health,
+    headline:
+      health === 'balanced'
+        ? 'Phased Roadmap Stabilizes Delivery'
+        : 'Phased Delivery Reduces Crunch',
+    summary: `Splitting delivery into Phase 1 (Core Launch) and Phase 2 (Add-ons) eases timeline pressure by ${base.metrics.timePressure - timePressure} pts.`,
+    tiltDeg,
+    axes,
+    metrics: {
+      ...base.metrics,
+      scopeLoad,
+      timePressure,
+      budgetPressure,
+      estimatedWeeks,
+    },
+    mode: 'phased',
+    modeTitle: 'Phased Roadmap Simulation (Phase 1 + Phase 2)',
+    modeSummary: `Stages delivery across ~${estimatedWeeks} weeks with milestone billing gates between Phase 1 launch and Phase 2 extensions.`,
+    recommendedActions: [
+      'Phase 1 (Weeks 1–4): Ship core workflows, public views, and verified acceptance suite.',
+      'Phase 2 (Weeks 5–8): Unlock secondary integrations, analytics dashboards, and add-ons.',
+    ],
+    presetPatches: [
+      {
+        decisionKey: 'deadline',
+        templateText: 'Phase 1 launch within 4 weeks; Phase 2 within 8 weeks (Phased)',
+      },
+      {
+        decisionKey: 'revision_rounds',
+        templateText: '2 revision rounds per phase; additional rounds scoped per milestone',
+      },
+    ],
+    outOfScopeSuggestions: ['Phase 2 add-on modules deferred until Phase 1 production sign-off'],
+  };
 }

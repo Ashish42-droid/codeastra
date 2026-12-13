@@ -12,6 +12,7 @@ import {
   evaluateDraftIronTriangle,
   parseEstimatedWeeks,
   parseNormalizedBudgetsUsd,
+  simulateIronTriangleMode,
 } from '@/frontend/lib/scoping/iron-triangle';
 import { buildCombinedFollowUpRequest } from '@/frontend/lib/scoping/follow-up';
 import {
@@ -170,6 +171,31 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
         'conflict-unlimited-revisions',
       ]),
     );
+  });
+
+  it('simulates Lean v1 MVP, Balanced Build, and Phased Roadmap modes cleanly in Iron Triangle', () => {
+    const base = evaluateDraftIronTriangle(SAMPLE_QUESTIONS, {
+      'q-scope': 'Web app + Android app + admin dashboard with auth and Stripe checkout',
+      'q-deadline': 'Within 2 weeks',
+      'q-budget': 'Budget is $1,500 fixed',
+    });
+
+    const balanced = simulateIronTriangleMode(base, 'balanced');
+    expect(balanced.metrics).toEqual(base.metrics);
+    expect(balanced.presetPatches).toHaveLength(0);
+
+    const lean = simulateIronTriangleMode(base, 'lean');
+    expect(lean.metrics.scopeLoad).toBe(Math.max(10, base.metrics.scopeLoad - 35));
+    expect(lean.metrics.timePressure).toBe(Math.max(10, base.metrics.timePressure - 25));
+    expect(lean.metrics.budgetPressure).toBe(Math.max(10, base.metrics.budgetPressure - 30));
+    expect(lean.presetPatches.some((p) => p.decisionKey === 'scope_pages')).toBe(true);
+    expect(lean.outOfScopeSuggestions.length).toBeGreaterThan(0);
+
+    const phased = simulateIronTriangleMode(base, 'phased');
+    expect(phased.metrics.timePressure).toBe(Math.max(10, base.metrics.timePressure - 30));
+    expect(phased.metrics.budgetPressure).toBe(Math.max(10, base.metrics.budgetPressure - 20));
+    expect(phased.metrics.estimatedWeeks).toBeGreaterThanOrEqual(6);
+    expect(phased.presetPatches.some((p) => p.decisionKey === 'deadline')).toBe(true);
   });
 
   it('normalizes multi-currency budgets, multi-unit timelines, quantitative Iron Triangle levers, and never overwrites already-confirmed decisions', () => {

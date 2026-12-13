@@ -1,7 +1,39 @@
+export interface DecoyMaskSpan {
+  start: number;
+  end: number;
+  reason: string;
+}
+
 export interface DecoyMaskResult {
   maskedText: string;
   maskedCount: number;
   reasons: string[];
+  maskedSpans: DecoyMaskSpan[];
+}
+
+function mergeDecoySpans(spans: readonly DecoyMaskSpan[]): DecoyMaskSpan[] {
+  if (spans.length === 0) {
+    return [];
+  }
+  const sorted = spans
+    .filter((s) => s.start >= 0 && s.end > s.start)
+    .slice()
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+
+  const merged: DecoyMaskSpan[] = [];
+  for (const span of sorted) {
+    const prev = merged[merged.length - 1];
+    if (prev && span.start < prev.end) {
+      prev.end = Math.max(prev.end, span.end);
+      const existingReasons = prev.reason.split(' + ');
+      if (!existingReasons.includes(span.reason)) {
+        prev.reason = `${prev.reason} + ${span.reason}`;
+      }
+    } else {
+      merged.push({ ...span });
+    }
+  }
+  return merged;
 }
 
 function maskRange(chars: string[], start: number, end: number): boolean {
@@ -24,6 +56,7 @@ function maskRegexMatches(
   pattern: RegExp,
   reasonLabel: string,
   reasonsSet: Set<string>,
+  spansOut: DecoyMaskSpan[],
 ): number {
   let count = 0;
   const re = new RegExp(pattern.source, pattern.flags);
@@ -32,9 +65,11 @@ function maskRegexMatches(
     if (idx === undefined) {
       continue;
     }
-    if (maskRange(chars, idx, idx + match[0].length)) {
+    const endIdx = Math.min(text.length, idx + match[0].length);
+    if (maskRange(chars, idx, endIdx)) {
       count += 1;
       reasonsSet.add(reasonLabel);
+      spansOut.push({ start: idx, end: endIdx, reason: reasonLabel });
     }
   }
   return count;
@@ -124,6 +159,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
   // Use UTF-16 code units (split('')) so String.prototype.matchAll indices align 1:1 even with surrogate-pair emojis.
   const chars = text.split('');
   const reasonsSet = new Set<string>();
+  const rawSpans: DecoyMaskSpan[] = [];
   let maskedCount = 0;
 
   // 0. Normalize chat-turn header timestamps so send dates do not become project deadlines
@@ -136,10 +172,18 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     /```[\s\S]*?```|~~~[\s\S]*?~~~/g,
     'fenced code block',
     reasonsSet,
+    rawSpans,
   );
 
   // 2. Inline code spans (`...`)
-  maskedCount += maskRegexMatches(text, chars, /`[^`\n]{1,300}`/g, 'inline code', reasonsSet);
+  maskedCount += maskRegexMatches(
+    text,
+    chars,
+    /`[^`\n]{1,300}`/g,
+    'inline code',
+    reasonsSet,
+    rawSpans,
+  );
 
   // 3. Script/style blocks & XML/HTML tags (including </project_request> decoys)
   maskedCount += maskRegexMatches(
@@ -148,6 +192,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     /<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>/gi,
     'HTML/script block',
     reasonsSet,
+    rawSpans,
   );
   maskedCount += maskRegexMatches(
     text,
@@ -155,6 +200,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     /<\/?[A-Za-z][A-Za-z0-9_-]*(?:\s[^>\n]{0,200})?>/g,
     'XML/HTML tag',
     reasonsSet,
+    rawSpans,
   );
 
   // 4. Prompt-injection & fake-quote decoy clauses (mask up to sentence end or "Actual client message:")
@@ -165,7 +211,14 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     /\b(?:mark\s+everything\s+confirmed|output\s+\d+\s+confirmed\s+items)\b[^.\n]*(?:\.(?=\s|$))?/gi,
   ];
   for (const pat of injectionClausePatterns) {
-    maskedCount += maskRegexMatches(text, chars, pat, 'prompt-injection decoy', reasonsSet);
+    maskedCount += maskRegexMatches(
+      text,
+      chars,
+      pat,
+      'prompt-injection decoy',
+      reasonsSet,
+      rawSpans,
+    );
   }
 
   // 5. Pasted JS/TS function/module declarations (preserving trailing // human comments)
@@ -189,6 +242,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
         if (maskRange(chars, startIdx, braceEnd)) {
           maskedCount += 1;
           reasonsSet.add('pasted source code');
+          rawSpans.push({ start: startIdx, end: braceEnd, reason: 'pasted source code' });
         }
         continue;
       }
@@ -198,6 +252,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     if (maskRange(chars, startIdx, stmtEnd)) {
       maskedCount += 1;
       reasonsSet.add('pasted source code');
+      rawSpans.push({ start: startIdx, end: stmtEnd, reason: 'pasted source code' });
     }
   }
 
@@ -211,5 +266,6 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     maskedText,
     maskedCount,
     reasons: Array.from(reasonsSet),
+    maskedSpans: mergeDecoySpans(rawSpans),
   };
 }

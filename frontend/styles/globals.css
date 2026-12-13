@@ -11,7 +11,7 @@
   --br-ink-muted: #475569;
   --br-border: #e2e5eb;
   --br-accent: #0d5c63;
-  --br-cobalt: #1d4ed8;
+  --br-accent-hover: #0a464c;
   --br-confirmed: #16865d;
   --br-unclear: #c58a25;
   --br-missing: #d65b62;
@@ -24,13 +24,20 @@
   --br-ink-muted: #cbd5e1;
   --br-border: #1f2937;
   --br-accent: #2dd4bf;
-  --br-cobalt: #38bdf8;
+  --br-accent-hover: #14b8a6;
   color-scheme: dark;
 }
 
 html {
   color-scheme: light;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(13, 92, 99, 0.35) transparent;
+}
+
+.dark html,
+html.dark {
+  scrollbar-color: rgba(45, 212, 191, 0.35) transparent;
 }
 
 body {
@@ -79,6 +86,43 @@ body {
 
 .arch-layer-front {
   transform: translateZ(24px);
+}
+
+/* Architectural cursor drafting sheen (pure hairline surface highlight, never neon) */
+.arch-spotlight {
+  position: relative;
+}
+
+.arch-spotlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background-image: linear-gradient(
+    125deg,
+    rgba(13, 92, 99, 0.06) 0%,
+    transparent 45%,
+    rgba(13, 92, 99, 0.04) 100%
+  );
+  background-position: var(--mx, 50%) var(--my, 50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arch-spotlight:hover::after {
+    opacity: 1;
+  }
+}
+
+.dark .arch-spotlight::after {
+  background-image: linear-gradient(
+    125deg,
+    rgba(45, 212, 191, 0.08) 0%,
+    transparent 45%,
+    rgba(45, 212, 191, 0.04) 100%
+  );
 }
 
 @keyframes flowDash {

@@ -296,6 +296,29 @@ export function GuidedScopingAssistant({
             onDraftChange(targetQ.id, templateText);
           }
         }}
+        onApplyModePresets={(patches, outOfScopeSuggestions) => {
+          const nextDrafts = { ...drafts };
+          for (const patch of patches) {
+            if (confirmedKeySet.has(patch.decisionKey)) {
+              continue;
+            }
+            const targetQ = questions.find((q) => q.decisionKey === patch.decisionKey);
+            if (targetQ) {
+              nextDrafts[targetQ.id] = patch.templateText;
+            }
+          }
+          if (outOfScopeSuggestions.length > 0) {
+            const existingExclusions = (nextDrafts[EXCLUSIONS_DRAFT_KEY] ?? '')
+              .split(/[;\n]+/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+            nextDrafts[EXCLUSIONS_DRAFT_KEY] = Array.from(
+              new Set([...existingExclusions, ...outOfScopeSuggestions]),
+            ).join('; ');
+            onMergeOutOfScope?.(outOfScopeSuggestions);
+          }
+          onReplaceDrafts(nextDrafts);
+        }}
       />
 
       {conflicts.length > 0 && (

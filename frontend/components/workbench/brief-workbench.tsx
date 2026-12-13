@@ -9,6 +9,7 @@ import { LandingSections } from '@/components/landing/landing-sections';
 import type { QualityComparisonItem } from '@/components/workbench/quality-comparison-panel';
 import { RequestInputPanel } from '@/components/workbench/request-input-panel';
 import type { RightTabKey, SelectionState } from '@/components/workbench/results-workspace';
+import { FeedbackModal } from '@/components/layout/feedback-modal';
 import { SiteNavbar } from '@/components/layout/site-navbar';
 import { ToastBanner } from '@/components/ui/toast-banner';
 import { useAnalysisStream, type PipelineRequestMeta } from '@/hooks/use-analysis-stream';
@@ -99,6 +100,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
   const [redactContactInfo, setRedactContactInfo] = useState(false);
   const [showComparison, setShowComparison] = useState(false);
   const [showPreviousRequests, setShowPreviousRequests] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   const savedRequests = useSyncExternalStore(
     subscribeSavedRequests,
@@ -908,6 +910,7 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
             setShowComparison(false);
           }}
           onJumpToAnalyze={jumpToAnalyze}
+          onOpenFeedback={() => setShowFeedbackModal(true)}
         />
       </div>
 
@@ -1049,8 +1052,18 @@ export function BriefWorkbench({ comparisons }: BriefWorkbenchProps) {
           </div>
         </section>
 
-        <LandingSections onJumpToAnalyze={jumpToAnalyze} />
+        <LandingSections
+          onJumpToAnalyze={jumpToAnalyze}
+          onOpenFeedback={() => setShowFeedbackModal(true)}
+        />
       </main>
+
+      <FeedbackModal
+        open={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
+        pageContext={analysis ? `workspace (${analysis.clarity.label})` : 'landing'}
+        onNotify={showToast}
+      />
 
       <ToastBanner message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </div>

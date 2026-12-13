@@ -8,7 +8,7 @@ import type {
   VagueTermHit,
   VerifiedItem,
 } from '../../schemas/brief';
-import { buildDecoyMaskedText } from '../ingestion/decoy-mask';
+import { buildDecoyMaskedText, type DecoyMaskSpan } from '../ingestion/decoy-mask';
 import { attachChunkProvenance } from '../ingestion/source-chunks';
 
 import { LexiconEntrySchema } from '../../schemas/brief';
@@ -23,6 +23,7 @@ export interface RuleEngineResult {
   ruleItems: VerifiedItem[];
   decoyMaskCount: number;
   decoyReasons: string[];
+  decoySpans: DecoyMaskSpan[];
 }
 
 function escapeRegex(value: string): string {
@@ -317,6 +318,7 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
     maskedText: scanText,
     maskedCount: decoyMaskCount,
     reasons: decoyReasons,
+    maskedSpans: decoySpans,
   } = buildDecoyMaskedText(text);
   const vagueTerms: VagueTermHit[] = [];
   const ruleItems: VerifiedItem[] = [];
@@ -450,5 +452,5 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
   vagueTerms.sort((a, b) => a.start - b.start);
   ruleItems.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 
-  return { vagueTerms, ruleItems, decoyMaskCount, decoyReasons };
+  return { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans };
 }

@@ -22,7 +22,11 @@ export {
 } from './verification/rule-engine';
 export { verifyQuotes, type QuoteVerificationResult } from './verification/quote-verifier';
 export { mergeFindings } from './verification/merge';
-export { buildDecoyMaskedText, type DecoyMaskResult } from './ingestion/decoy-mask';
+export {
+  buildDecoyMaskedText,
+  type DecoyMaskResult,
+  type DecoyMaskSpan,
+} from './ingestion/decoy-mask';
 export {
   attachChunkProvenance,
   buildCanonicalChunks,
@@ -88,7 +92,7 @@ export function runDeterministicPipeline(
   }
 
   const { text: canonicalText, chunks } = buildCanonicalChunks(guarded.text, providedChunks);
-  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons } = runRuleEngine(
+  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans } = runRuleEngine(
     canonicalText,
     chunks,
   );
@@ -125,6 +129,7 @@ export function runDeterministicPipeline(
         maskedCount: decoyMaskCount,
         reasons: decoyReasons,
       },
+      decoySpans,
     },
   };
 }

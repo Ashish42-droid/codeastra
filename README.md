@@ -20,17 +20,18 @@ Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`
 1. **Multi-Doc & Multi-Turn Thread Ingestion (up to 5 files · 24,000 chars · 30 chunks):**
    - Browser-local parsing extracts `.pdf` page-by-page (`unpdf`), `.docx` section-by-section (`fflate`), `.eml`, `.md`, and `.txt`, or parses timestamped multi-turn WhatsApp/Slack/email transcripts into structured `SourceChunk[]` provenance.
    - Optional **Redact emails and phone numbers** switch masks PII locally in your browser before leaving the client.
-2. **Chronological Override Ledger & Index-Preserving Decoy Shield:**
-   - Newer messages/documents updating a scalar decision (such as revising `$3000` to `$4500` or moving a launch date) resolve cleanly via `supersededBy` in the **Chronological Override Ledger** without false contradiction penalties.
-   - `buildDecoyMaskedText()` creates a UTF-16 index-preserving shadow that masks fenced/inline code blocks, HTML/script tags, JS/TS declarations, prompt-injection `"fake quote ..."` decoys, and chat header timestamps before deterministic rules run, preventing false extractions while keeping highlight character offsets exact.
-   - Cross-slot **Feasibility Matrix** checks (`Scope × Budget × Timeline × Content Ownership`) warn early on micro-budget/multi-platform mismatches, aggressive timelines, or missing sign-off caps.
+2. **Surgical X-Ray Source Highlighting, Override Ledger & Index-Preserving Decoy Shield:**
+   - Newer messages/documents updating a scalar decision (such as revising `$3000` to `$4500` or moving a launch date) resolve cleanly via `supersededBy` in the **Chronological Override Ledger** without false contradiction penalties, while inline **`Superseded`** highlights let reviewers click straight to the active overriding turn.
+   - `buildDecoyMaskedText()` creates a UTF-16 index-preserving shadow (emitting exact `decoySpans`) that quarantines fenced/inline code blocks, HTML/script tags, JS/TS declarations, and prompt-injection `"fake quote ..."` clauses with inline **`[MASKED DECOY · <reason>]`** pills before deterministic rules run (excluding chat-header send timestamps cleanly).
+   - Cross-slot **Feasibility Matrix** checks (`Scope × Budget × Timeline × Content Ownership`), the **Slot-Level Expectation Mirror** (surfacing weighted Assumption Exposure % + backend decoy telemetry), and the quantitative multi-currency/multi-unit **3-Mode What-If Iron Triangle** (`Lean v1 MVP`, `Balanced Build`, `Phased Roadmap`) catch micro-budget/multi-platform mismatches and simulate safer trade-offs before sign-off.
 3. **Guided Decision Option Charts, Blueprints, Chatbot & Shareable `/c/[token]` Portal:**
    - Every one of the 10 mandatory `KeyDecisionId` questions (plus vague style questions) includes a clickable **Option Chart** (3–4 unambiguous scope presets + editable fill-in template) in both **Client Questions** and the shareable `/c/[token]` Client Portal.
-   - After 1st analysis when open decisions remain, a **2-Path Chooser** offers **Option 1 (Direct Scoping)** or **Option 2 (Starter Blueprints + Step-by-Step Chatbot)**, allowing clients/agencies to load 4 curated Starter Blueprints with explicit `v1` scope restrictions (`Marketing Website`, `SaaS MVP`, `E-Commerce`, `Booking Portal`) and walk through open questions with live conflict warnings before submitting to `verifyQuotes()`.
-   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control) supporting both List View and **Step-by-Step Chatbot** mode.
+   - After 1st analysis when open decisions remain, a **2-Path Chooser** offers **Option 1 (Direct Scoping)** or **Option 2 (Starter Blueprints + Step-by-Step Chatbot)**, allowing clients/agencies to load 4 curated Starter Blueprints with explicit `v1` scope restrictions (`EXCLUSIONS_DRAFT_KEY`), cross-slot **Dependency Solver** hints, Pre-Submit Quote Verification Previews, and 1-click **Apply Mode Presets** before submitting to `verifyQuotes()`.
+   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control) supporting both List View and **Step-by-Step Chatbot** mode alongside protected `outOfScope` boundaries.
    - Client submissions (with optional Client Name and **Scope Sign-Off** checkbox) append an immutable `[Client Clarification]` revision, re-run `verifyQuotes()`, raise the live 0–10 clarity score, and sync back to the builder via ~4s polling, `window.focus`, or **Check reply**.
-4. **`v1 → v2` Scope Revision Diff & Quote-Grounded Milestone Export:**
+4. **`v1 → v2` Scope Revision Diff, 1-Page Mutual Kickoff Scope Receipt & Quote-Grounded Milestone Export:**
    - Each re-analysis computes exact decision transitions (`Missing → Confirmed`, `Confirmed → Conflicting`, `+Δ Clarity Score`) across versions.
+   - Generate a **1-Page Mutual Kickoff Scope Receipt** (`Copy Scope Receipt (.md)`, `Download Receipt (.md)`, or `@media print` A4 PDF) containing confirmed sections with verbatim client quotes, protected **Explicitly Out of Scope** boundaries, `v1 → v2` Revision Diff, Client Sign-Off Receipt, and a **SHA-256 Scope Integrity Fingerprint**.
    - Confirmed decisions unlock **Quote-Grounded Engineering Milestones** in 4 zero-auth formats (no GitHub PATs or OAuth required): GitHub Issues Markdown checklist, CSV, pre-filled `github.com/<owner>/<repo>/issues/new?...` links, and GitHub REST API JSON payload.
 
 ## Privacy & Data Flow
@@ -167,6 +168,13 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
    - `NEXT_PUBLIC_API_URL=https://codeastra-production.up.railway.app` (no trailing slash)
    - `BACKEND_URL=https://codeastra-production.up.railway.app` (powers fallback `/api/*` proxy routes)
 3. Deploy and confirm `FRONTEND_URL` on Railway includes the live Vercel URL.
+
+## Product Roadmap (Tier 2 Post-Hackathon Vision)
+
+1. **Live Discovery Call Copilot ("Ask Before Hanging Up"):** Real-time transcript streaming during kickoff calls that flags unsettled decisions (`0–10` readiness meter) before the meeting ends.
+2. **Agency Velocity Calibration (Historical Actuals vs. Estimates):** Optional closed-project retrospective ledger calibrating `scopePoints` weights and timeline projections from real delivery actuals.
+3. **GitHub / Linear Mid-Sprint Scope-Creep Guard (Webhook):** Webhook watcher comparing newly opened issues/PRs against the signed **SHA-256 Scope Receipt** and protected `Out of Scope` boundaries.
+4. **Cross-Language Client Clarification Portal:** Localized `/c/[token]` Option Charts and deterministic rule packs (Spanish, Hindi, German, French) paired with translated quote verification.
 
 ## Documentation & Submission Artifacts
 

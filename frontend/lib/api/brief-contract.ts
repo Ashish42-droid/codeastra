@@ -194,6 +194,12 @@ export interface PreviousAnalysisSnapshot {
   questionCount?: number | undefined;
 }
 
+export interface DecoySpan {
+  start: number;
+  end: number;
+  reason: string;
+}
+
 export interface DecoySummary {
   maskedCount: number;
   reasons: string[];
@@ -213,6 +219,7 @@ export interface AnalyzeResponse {
   feasibilityWarnings: FeasibilityWarning[];
   outOfScope?: string[] | undefined;
   decoySummary?: DecoySummary | undefined;
+  decoySpans?: DecoySpan[] | undefined;
   revisionDiff?: ScopeRevisionDiff | undefined;
 }
 
@@ -236,6 +243,23 @@ export interface ClarifySignOff {
   signedBy: string;
   signedAt: string;
   note?: string | undefined;
+}
+
+export type FeedbackCategory = 'bug' | 'ux' | 'feature' | 'other';
+
+export interface FeedbackRequest {
+  category: FeedbackCategory;
+  message: string;
+  replyEmail?: string | undefined;
+  pageContext?: string | undefined;
+}
+
+export interface FeedbackResponse {
+  ok: true;
+  ticketId: string;
+  mode: 'email' | 'mailto-fallback';
+  recipient: string;
+  mailtoUrl?: string | undefined;
 }
 
 export interface ClarifySessionPublic {

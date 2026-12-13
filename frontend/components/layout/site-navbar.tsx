@@ -1,8 +1,10 @@
 'use client';
 
-import { ArrowRight, History, Menu, X } from 'lucide-react';
+import { ArrowRight, Bug, History, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ScrollProgressBar } from '@/components/layout/scroll-progress-bar';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
+import { BriefReadyLogo } from '@/components/ui/brand-logo';
 import { cn } from '@/lib/utils/cn';
 
 interface SiteNavbarProps {
@@ -10,6 +12,7 @@ interface SiteNavbarProps {
   showPreviousRequests: boolean;
   onTogglePreviousRequests: () => void;
   onJumpToAnalyze: () => void;
+  onOpenFeedback?: () => void;
 }
 
 const NAV_LINKS = [
@@ -24,6 +27,7 @@ export function SiteNavbar({
   showPreviousRequests,
   onTogglePreviousRequests,
   onJumpToAnalyze,
+  onOpenFeedback,
 }: SiteNavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -58,24 +62,7 @@ export function SiteNavbar({
           onClick={() => setActiveAnchor('')}
           className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D5C63] dark:focus-visible:outline-[#2DD4BF]"
         >
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 36 36"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="36" height="36" rx="8" fill="#0F172A" />
-            <path
-              d="M11 11.5H20.5C22.9853 11.5 25 13.5147 25 16C25 18.4853 22.9853 20.5 20.5 20.5H11V11.5Z"
-              stroke="#FFFFFF"
-              strokeWidth="2.2"
-            />
-            <path d="M11 20.5H19.5C21.7091 20.5 23.5 22.2909 23.5 24.5H11V20.5Z" fill="#0D5C63" />
-            <circle cx="25.5" cy="11.5" r="2.2" fill="#16865D" />
-          </svg>
+          <BriefReadyLogo size={32} />
           <span className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             BriefReady
           </span>
@@ -110,6 +97,17 @@ export function SiteNavbar({
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
+          {onOpenFeedback && (
+            <button
+              type="button"
+              onClick={onOpenFeedback}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E5EB] bg-white px-2.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0D5C63]/50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:border-[#1F2937] dark:bg-[#11161F] dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
+            >
+              <Bug className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]" aria-hidden="true" />
+              Report Issue
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onTogglePreviousRequests}
@@ -171,6 +169,22 @@ export function SiteNavbar({
             ))}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-[#E2E5EB] pt-3 dark:border-[#1F2937]">
+            {onOpenFeedback && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenFeedback();
+                }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#1F2937] dark:bg-[#161C28] dark:text-[#F8FAFC]"
+              >
+                <Bug
+                  className="h-3.5 w-3.5 text-[#0D5C63] dark:text-[#2DD4BF]"
+                  aria-hidden="true"
+                />
+                Report Issue
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -199,6 +213,7 @@ export function SiteNavbar({
           </div>
         </div>
       )}
+      <ScrollProgressBar />
     </header>
   );
 }

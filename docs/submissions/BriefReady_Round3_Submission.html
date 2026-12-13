@@ -609,18 +609,18 @@
       <tbody>
         <tr>
           <td><strong>1. Multi-Doc &amp; Thread Provenance</strong></td>
-          <td>Upgraded ingestion to 5 files (<code>.pdf</code> page chunks, <code>.docx</code> section chunks, <code>.eml</code>, threads) up to 24,000 chars / 30 chunks; source-pinned <code>verifyQuotes()</code> + Chronological Override Ledger.</td>
-          <td>Closed Round 2&rsquo;s <em>single-message-only</em> limit without sacrificing offset precision; sequential turn updates record <code>supersededBy</code> cleanly.</td>
+          <td>Upgraded ingestion to 5 files (<code>.pdf</code> page chunks, <code>.docx</code> section chunks, <code>.eml</code>, threads) up to 24,000 chars / 30 chunks; source-pinned <code>verifyQuotes()</code>, Surgical X-Ray <code>Superseded</code> highlights &amp; Chronological Override Ledger.</td>
+          <td>Closed Round 2&rsquo;s <em>single-message-only</em> limit without sacrificing offset precision; sequential turn updates record <code>supersededBy</code> cleanly with jump-to-override navigation.</td>
         </tr>
         <tr>
-          <td><strong>2. Decoy Shield, Feasibility &amp; Revision Diff</strong></td>
-          <td>UTF-16 index-preserving Decoy Shield (<code>decoy-mask.ts</code>) + 5-rule Feasibility Matrix (<code>gap-checker.ts</code>) + structured <code>v1 &rarr; v2</code> Scope Revision Diff (<code>revision-diff.ts</code>).</td>
-          <td>Closed Round 2&rsquo;s <em>offline decoy regex blind spot</em>: <code>06-prompt-injection</code> dropped from <code>2/10</code> to <code>0/10</code>; pasted code URLs masked cleanly.</td>
+          <td><strong>2. Decoy Shield, X-Ray &amp; 3-Mode Iron Triangle</strong></td>
+          <td>UTF-16 index-preserving Decoy Shield (<code>decoy-mask.ts</code>) emitting inline <code>[MASKED DECOY]</code> <code>decoySpans</code> + 5-rule Feasibility Matrix + quantitative 3-Mode What-If Iron Triangle (<code>Lean v1 MVP</code> / <code>Balanced</code> / <code>Phased</code>) + Expectation Mirror + <code>v1 &rarr; v2</code> Scope Diff.</td>
+          <td>Closed Round 2&rsquo;s <em>offline decoy regex blind spot</em>: <code>06-prompt-injection</code> dropped from <code>2/10</code> to <code>0/10</code>; pasted code URLs masked visibly inline while preventing impossible budgets.</td>
         </tr>
         <tr>
-          <td><strong>3. Client Portal, Option Charts &amp; Milestones</strong></td>
-          <td>Guided Option Charts for all 10 <code>KeyDecisionId</code> questions + Redis/memory <code>/c/[token]</code> portal (7d TTL, revoke, sign-off, 4s poll) + 4-format Quote-Grounded Milestone Export.</td>
-          <td>Empowers uncertain clients with concrete clickable choices that pass verbatim <code>verifyQuotes()</code> and directly export verified engineering tasks.</td>
+          <td><strong>3. Client Portal, Option Charts &amp; Scope Receipt</strong></td>
+          <td>Guided Option Charts + Starter Blueprints &amp; Dependency Chatbot across <code>/</code> and Redis/memory <code>/c/[token]</code> portal (7d TTL, revoke, sign-off, 4s poll) + 4-format Milestone Export + 1-Page Mutual Kickoff Scope Receipt with SHA-256 fingerprint.</td>
+          <td>Empowers uncertain clients with concrete choices passing verbatim <code>verifyQuotes()</code>, locks protected Out-of-Scope boundaries, and outputs cryptographically fingerprinted kickoff receipts.</td>
         </tr>
       </tbody>
     </table>
@@ -654,17 +654,17 @@
         <tr>
           <td><strong>Production Workspace Build</strong></td>
           <td><span class="st st-c">Exit 0</span></td>
-          <td><code>pnpm build</code> compiled Railway <code>backend/</code> (<code>tsc</code>) and Vercel <code>frontend/</code> (Next.js <code>16.5.1</code> Turbopack: <code>/</code>, <code>/c/[token]</code>, and API proxy routes).</td>
+          <td>Compiled standalone Railway <code>backend/</code> (<code>tsc</code>) and Vercel <code>frontend/</code> (Next.js <code>16.5.1</code> production build: <code>/</code>, <code>/c/[token]</code>, and API proxy routes).</td>
         </tr>
         <tr>
           <td><strong>Vitest Unit, API &amp; Benchmark Suite</strong></td>
-          <td><span class="st st-c">57 / 57 passed</span></td>
-          <td>12 files (<code>396ms</code>): multi-turn offsets &amp; overrides, emoji+decoy invariance, 5 feasibility rules, 10 Option Charts, Starter Blueprint exclusions, Redis/memory clarify CRUD/submit/revoke (incl. 24K multi-doc snapshot), Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>.</td>
+          <td><span class="st st-c">66 / 66 passed</span></td>
+          <td>12 files (<code>453ms</code>): multi-turn offsets &amp; overrides, emoji+decoy <code>maskedSpans</code> invariance, X-Ray decoy/superseded highlighting, SHA-256 Scope Receipt, 3-Mode Iron Triangle simulation, 10 Option Charts, dependency chatbot, Redis/memory clarify CRUD/submit/revoke, Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>.</td>
         </tr>
         <tr>
           <td><strong>Playwright E2E + Axe WCAG 2.2 AA</strong></td>
-          <td><span class="st st-c">8 / 8 passed</span></td>
-          <td><code>12.9s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 print preview, 3D Flowchart inspector, Option 2 Blueprints + Step-by-Step Chatbot, <code>/c/[token]</code> portal (desktop/mobile/dark Axe = 0 serious/critical), reload sync, CSV download, revoke <code>404</code>, double-submit lock.</td>
+          <td><span class="st st-c">9 / 9 passed</span></td>
+          <td><code>8.2s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 Mutual Kickoff Scope Receipt print preview, 3D Flowchart inspector, Sealed Slot deep jump + Blueprints/Chatbot, <code>Chaos + Traps</code> X-Ray decoys &amp; 3-Mode Simulator + Receipt <code>.md</code> download, <code>/c/[token]</code> portal (Axe = 0 serious/critical), revoke <code>404</code>, double-submit lock.</td>
         </tr>
         <tr>
           <td><strong>Adversarial Fixture Shift (<code>ten-fixtures.test.ts</code>)</strong></td>
@@ -694,16 +694,19 @@
       </div>
 
       <div class="box">
-        <h4>Post-Hackathon Product Roadmap</h4>
+        <h4>Tier 2 Post-Hackathon Product Roadmap</h4>
         <ul>
           <li>
-            <strong>Stage 1 — Cloud Sync &amp; Observability:</strong> Activate Upstash Redis + Round 3 Railway/Vercel builds; add latency/error counters on clarify endpoints (preserving zero-quote logging).
+            <strong>1. Live Discovery Call Copilot (&ldquo;Ask Before Hanging Up&rdquo;):</strong> Real-time call transcript ingestion flagging missing/ambiguous decisions (<code>0&ndash;10</code> readiness meter) before the kickoff call ends.
           </li>
           <li>
-            <strong>Stage 2 — Client OCR &amp; Multilingual Packs:</strong> Optional in-browser WASM OCR for scanned contract PDFs and localized rule lexicons (Spanish, Hindi, German).
+            <strong>2. Agency Velocity Calibration (Historical Actuals vs. Estimates):</strong> Opt-in retrospective ledger calibrating quantitative Iron Triangle <code>scopePoints</code> and weekly estimates against completed project actuals.
           </li>
           <li>
-            <strong>Stage 3 — Team Workspace Integrations:</strong> Optional opt-in Linear / Jira / GitHub App connectors with agency-customizable Option Chart templates and signed webhook notifications.
+            <strong>3. GitHub / Linear Mid-Sprint Scope-Creep Guard (Webhook):</strong> Automated PR/issue webhook monitor verifying incoming tasks against the signed <strong>SHA-256 Scope Receipt</strong> and protected Out-of-Scope boundaries.
+          </li>
+          <li>
+            <strong>4. Cross-Language Client Clarification Portal:</strong> Localized <code>/c/[token]</code> Option Charts and rule packs (Spanish, Hindi, German, French) with cross-language verified quote preservation.
           </li>
         </ul>
       </div>

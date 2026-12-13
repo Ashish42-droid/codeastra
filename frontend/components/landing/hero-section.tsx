@@ -32,15 +32,14 @@ export function HeroSection({ onAnalyzeFirstRequest, onLoadHeroSample }: HeroSec
           </h1>
 
           <p className="mt-4 max-w-lg text-base leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
-            Ingest docs and threads, strip decoy risks, align clients via Option Charts, and export
-            verified milestones.
+            Ingest files and threads, mask decoys, align clients, verify every quote.
           </p>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={onAnalyzeFirstRequest}
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#1E293B] active:scale-[0.98] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:bg-[#0D5C63] dark:hover:bg-[#0F766E] dark:focus-visible:outline-[#2DD4BF]"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#0D5C63] active:scale-[0.98] sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C63] dark:bg-[#0D5C63] dark:hover:bg-[#0A464C] dark:focus-visible:outline-[#2DD4BF]"
             >
               Analyze Your First Request
               <ArrowRight
@@ -66,7 +65,7 @@ export function HeroSection({ onAnalyzeFirstRequest, onLoadHeroSample }: HeroSec
               className="h-4 w-4 shrink-0 text-[#16865D] dark:text-[#2DD4BF]"
               aria-hidden="true"
             />
-            Works 100% locally in rules-only mode. Every claim cites verbatim source offsets.
+            Works 100% offline in rules-only mode with pinned quote offsets.
           </p>
         </div>
 

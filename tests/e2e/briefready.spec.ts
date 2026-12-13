@@ -59,11 +59,11 @@ test.describe('BriefReady E2E and Accessibility', () => {
 
     // Expand an FAQ accordion item cleanly via accessible button role
     const faqTrigger = page.getByRole('button', {
-      name: /Does BriefReady invent missing requirements\?/i,
+      name: /How does BriefReady stop AI from inventing or assuming missing requirements\?/i,
     });
     await faqTrigger.click();
     await expect(
-      page.getByText(/Every Confirmed or Unclear finding must map verbatim/i),
+      page.getByText(/must pass the deterministic verifyQuotes\(\) gate/i),
     ).toBeVisible();
 
     const homeAxe = await runSettledAxeScan(page);
@@ -279,10 +279,14 @@ test.describe('BriefReady E2E and Accessibility', () => {
       darkAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    // Emulate print media to verify assumption-free Printable Brief renders cleanly
+    // Emulate print media to verify assumption-free 1-Page Mutual Kickoff Scope Receipt renders cleanly
     await page.emulateMedia({ media: 'print' });
-    const printSheet = page.getByRole('article', { name: /Printable brief summary/i });
+    const printSheet = page.getByRole('article', {
+      name: /Printable mutual kickoff scope receipt/i,
+    });
     await expect(printSheet).toBeVisible();
+    await expect(printSheet).toContainText(/SHA-256 Integrity Fingerprint/i);
+    await expect(printSheet).toContainText(/Explicitly Out of Scope/i);
     await expect(printSheet).toContainText(EXPORT_FOOTER);
   });
 
@@ -649,6 +653,27 @@ test.describe('BriefReady E2E and Accessibility', () => {
     await expect(triangle).toHaveAttribute('data-iron-triangle-health', 'impossible');
     await expect(triangle).toContainText(/Impossible Triangle Detected/i);
 
+    // Surgical X-Ray: verify [MASKED DECOY] pill is rendered inline
+    await expect(page.locator('[data-decoy-pill="true"]').first()).toContainText(/\[MASKED DECOY/i);
+
+    // 3-Mode What-If Scope Simulator toggles Iron Triangle live
+    await triangle.getByRole('button', { name: /Lean v1 MVP/i }).click();
+    await expect(triangle).toHaveAttribute('data-iron-triangle-mode', 'lean');
+    await expect(triangle.locator('[data-what-if-preview="true"]')).toContainText(/Lean v1 MVP/i);
+    await triangle.getByRole('button', { name: /Phased Roadmap/i }).click();
+    await expect(triangle).toHaveAttribute('data-iron-triangle-mode', 'phased');
+
+    // Mutual Kickoff Scope Receipt (.md) download includes quotes + Out-of-Scope + SHA-256 fingerprint
+    const receiptDownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download Receipt \(\.md\)/i }).click();
+    const receiptDownload = await receiptDownloadPromise;
+    expect(receiptDownload.suggestedFilename()).toContain('scope-receipt.md');
+    const receiptPath = await receiptDownload.path();
+    const receiptContent = receiptPath ? await fs.readFile(receiptPath, 'utf8') : '';
+    expect(receiptContent).toContain('# Kickoff Scope Receipt');
+    expect(receiptContent).toContain('Scope Integrity Fingerprint (SHA-256)');
+    expect(receiptContent).toContain('$1200');
+
     // Ensure decoy shield blocked $50000 injection & $99000 fenced TypeScript price
     await expect(page.locator('[data-finding-id]', { hasText: '$50000' })).toHaveCount(0);
     await expect(page.locator('[data-finding-id]', { hasText: '$99000' })).toHaveCount(0);
@@ -660,5 +685,70 @@ test.describe('BriefReady E2E and Accessibility', () => {
     expect(
       chaosAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+  });
+
+  test('custom SVG logo mark, referenced 6-question FAQ, Report Issue modal to xyzmishra220@gmail.com & zero overflow audit', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Custom geometric BriefReady SVG logo renders cleanly in navbar header & footer
+    await expect(page.locator('header svg').first()).toBeVisible();
+    await expect(page.locator('footer svg').first()).toBeVisible();
+
+    // Expand genuine 6-question FAQ and verify reference chips render
+    const faqSection = page.locator('#faq');
+    await faqSection.scrollIntoViewIfNeeded();
+    await faqSection
+      .getByRole('button', {
+        name: /How does BriefReady stop AI from inventing or assuming missing requirements/i,
+      })
+      .click();
+    await expect(faqSection.locator('[data-faq-refs="true"]').first()).toContainText(
+      /Ref: verifyQuotes\(\) Gate/i,
+    );
+
+    // Open Report Issue modal, submit feedback, and verify xyzmishra220@gmail.com mailto fallback + WCAG 2.2 AA
+    await page
+      .getByRole('button', { name: /Report Issue/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: /Report Issue or Feedback/i });
+    await expect(dialog).toBeVisible();
+
+    const modalAxe = await runSettledAxeScan(page);
+    expect(
+      modalAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    await dialog.getByRole('button', { name: /^UX$/i }).click();
+    await dialog
+      .getByLabel(/What happened or what would help/i)
+      .fill('Verified Surgical X-Ray layout alignment on mobile viewport.');
+    await dialog.getByRole('button', { name: /Submit Report/i }).click();
+
+    await expect(dialog).toContainText(/xyzmishra220@gmail\.com/i);
+    await dialog.getByRole('button', { name: /^Done$/i }).click();
+    await expect(dialog).toBeHidden();
+
+    // Confirm desktop overflow stays zero
+    const overflowDesktop = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(overflowDesktop).toBe(true);
+
+    // Confirm mobile (390x844) overflow stays zero with Report Issue modal open
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /Open navigation menu/i }).click();
+    await page
+      .getByRole('button', { name: /Report Issue/i })
+      .first()
+      .click();
+    await expect(page.getByRole('dialog', { name: /Report Issue or Feedback/i })).toBeVisible();
+    const overflowMobileModal = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(overflowMobileModal).toBe(true);
+    await page.getByRole('button', { name: /Close issue report modal/i }).click();
   });
 });
