@@ -14,27 +14,34 @@ const LLM_ENV_KEYS = [
   'LLM_PROVIDER',
   'LLM_PROVIDER_ORDER',
   'LLM_MODEL',
+  'LLM_MODELS',
   'LLM_API_KEY',
   'LLM_API_KEYS',
   'LLM_TIMEOUT_MS',
   'GROQ_API_KEY',
   'GROQ_API_KEYS',
   'GROQ_MODEL',
+  'GROQ_MODELS',
   'OPENROUTER_API_KEY',
   'OPENROUTER_API_KEYS',
   'OPENROUTER_MODEL',
+  'OPENROUTER_MODELS',
   'GEMINI_API_KEY',
   'GEMINI_API_KEYS',
   'GEMINI_MODEL',
+  'GEMINI_MODELS',
   'GOOGLE_GENERATIVE_AI_API_KEY',
   'GOOGLE_GENERATIVE_AI_API_KEYS',
   'GOOGLE_MODEL',
+  'GOOGLE_MODELS',
   'OPENAI_API_KEY',
   'OPENAI_API_KEYS',
   'OPENAI_MODEL',
+  'OPENAI_MODELS',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_API_KEYS',
   'ANTHROPIC_MODEL',
+  'ANTHROPIC_MODELS',
 ] as const;
 
 describe('LLM extraction, provider config & pipeline resilience', () => {
@@ -306,6 +313,95 @@ describe('LLM extraction, provider config & pipeline resilience', () => {
       expect(failoverRes.provider).toBe('openrouter');
       expect(failoverRes.modelId).toBe('openai/gpt-4o-mini');
       expect(failoverRes.attemptedProviders).toBe(3);
+    }
+  });
+
+  it('supports multiple models per provider and preserves fallback providers when LLM_PROVIDER is set without LLM_PROVIDER_ORDER', async () => {
+    process.env.LLM_PROVIDER = 'google';
+    process.env.LLM_MODEL = 'gemini-3.5-flash';
+    process.env.LLM_API_KEY = 'gem-key';
+    process.env.GROQ_API_KEY = 'gsk-key';
+    process.env.GROQ_MODELS = 'llama-3.3-70b-versatile,llama-3.1-8b-instant';
+    process.env.OPENROUTER_API_KEY = 'or-key';
+    process.env.OPENROUTER_MODELS = 'openai/gpt-4o-mini,google/gemini-2.5-flash';
+
+    const summary = getLlmConfigSummary();
+    expect(summary.configured).toBe(true);
+    expect(summary.provider).toBe('google');
+    expect(summary.providers).toEqual([
+      { provider: 'google', model: 'gemini-3.5-flash', keyCount: 1 },
+      {
+        provider: 'groq',
+        model: 'llama-3.3-70b-versatile',
+        models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+        keyCount: 1,
+      },
+      {
+        provider: 'openrouter',
+        model: 'openai/gpt-4o-mini',
+        models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash'],
+        keyCount: 1,
+      },
+    ]);
+
+    const resolved = resolveLanguageModels();
+    expect(resolved.ok).toBe(true);
+    if (resolved.ok) {
+      expect(resolved.candidates.map((c) => `${c.provider}:${c.modelId}`)).toEqual([
+        'google:gemini-3.5-flash',
+        'groq:llama-3.3-70b-versatile',
+        'groq:llama-3.1-8b-instant',
+        'openrouter:openai/gpt-4o-mini',
+        'openrouter:google/gemini-2.5-flash',
+      ]);
+    }
+
+    let attempts = 0;
+    const callModel: StructuredCallFn = async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error('404 model gemini-3.5-flash not found');
+      }
+      if (attempts === 2) {
+        throw new Error('429 rate limit on llama-3.3-70b-versatile');
+      }
+      if (attempts === 3) {
+        throw new Error('503 service unavailable');
+      }
+      if (attempts === 4) {
+        throw new Error('429 rate limit on gpt-4o-mini');
+      }
+      return {
+        items: [
+          {
+            id: 'llm-multi-model',
+            category: 'deliverable',
+            label: 'Confirmed',
+            summary: 'Website requested',
+            quote: 'website',
+            decisionKey: null,
+          },
+        ],
+      };
+    };
+
+    const res = await extractWithLlm('Build a modern website quickly', {
+      callModel,
+      maxInvalidJsonRetries: 0,
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.provider).toBe('openrouter');
+      expect(res.modelId).toBe('google/gemini-2.5-flash');
+      expect(res.attemptedProviders).toBe(5);
+    }
+
+    // After model-level cooldowns on the first 4 candidates, the healthy 5th model should be prioritized first next call.
+    const afterCooldown = resolveLanguageModels();
+    expect(afterCooldown.ok).toBe(true);
+    if (afterCooldown.ok) {
+      expect(afterCooldown.candidates[0]?.provider).toBe('openrouter');
+      expect(afterCooldown.candidates[0]?.modelId).toBe('google/gemini-2.5-flash');
     }
   });
 });

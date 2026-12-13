@@ -64,12 +64,14 @@ pnpm start
 Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` to `.env.local` as needed:
 
 ```env
-# Backend multi-provider AI extraction with automatic failover (optional; omit keys for rules-only mode)
+# Backend multi-provider / multi-model AI extraction with automatic failover (optional; omit keys for rules-only mode)
 LLM_PROVIDER_ORDER=groq,openrouter,google,openai,anthropic
 GROQ_API_KEY=                 # or GROQ_API_KEYS=key1,key2 for round-robin rotation
 GROQ_MODEL=llama-3.3-70b-versatile
+# GROQ_MODELS=llama-3.3-70b-versatile,llama-3.1-8b-instant
 OPENROUTER_API_KEY=           # or OPENROUTER_API_KEYS=key1,key2
 OPENROUTER_MODEL=openai/gpt-4o-mini
+# OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.5-flash,meta-llama/llama-3.3-70b-instruct
 # Optional direct fallbacks / legacy single-provider override:
 # GEMINI_API_KEY= / OPENAI_API_KEY= / ANTHROPIC_API_KEY=
 # LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash | LLM_API_KEY=
@@ -138,7 +140,7 @@ frontend/
     export/         brief-export.ts, milestone-export.ts
     utils/          cn.ts
 scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`, `generate-round3-pdf.mjs`)
-tests/unit/         12 Vitest files (58 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
+tests/unit/         12 Vitest files (59 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
 tests/e2e/          8 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
 docs/
   submissions/      BriefReady_Round3_Submission.pdf (+ Round 1–2 archives & Problem Statement.txt)

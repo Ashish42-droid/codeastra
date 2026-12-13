@@ -45,7 +45,7 @@ export function parseProviderName(raw: string | undefined): LlmProviderName | nu
   return null;
 }
 
-function splitKeyList(raw: string | undefined): string[] {
+function splitCsvList(raw: string | undefined): string[] {
   if (!raw) {
     return [];
   }
@@ -55,6 +55,10 @@ function splitKeyList(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
+function uniqueNonEmpty(entries: readonly string[]): string[] {
+  return Array.from(new Set(entries.map((entry) => entry.trim()).filter(Boolean)));
+}
+
 function resolveKeysForProvider(
   provider: LlmProviderName,
   primarySingleProvider: LlmProviderName | null,
@@ -62,65 +66,76 @@ function resolveKeysForProvider(
   const collected: string[] = [];
 
   if (primarySingleProvider === provider) {
-    collected.push(...splitKeyList(process.env.LLM_API_KEYS));
-    collected.push(...splitKeyList(process.env.LLM_API_KEY));
+    collected.push(...splitCsvList(process.env.LLM_API_KEYS));
+    collected.push(...splitCsvList(process.env.LLM_API_KEY));
   }
 
   switch (provider) {
     case 'groq':
-      collected.push(...splitKeyList(process.env.GROQ_API_KEYS));
-      collected.push(...splitKeyList(process.env.GROQ_API_KEY));
+      collected.push(...splitCsvList(process.env.GROQ_API_KEYS));
+      collected.push(...splitCsvList(process.env.GROQ_API_KEY));
       break;
     case 'openrouter':
-      collected.push(...splitKeyList(process.env.OPENROUTER_API_KEYS));
-      collected.push(...splitKeyList(process.env.OPENROUTER_API_KEY));
+      collected.push(...splitCsvList(process.env.OPENROUTER_API_KEYS));
+      collected.push(...splitCsvList(process.env.OPENROUTER_API_KEY));
       break;
     case 'google':
-      collected.push(...splitKeyList(process.env.GEMINI_API_KEYS));
-      collected.push(...splitKeyList(process.env.GOOGLE_GENERATIVE_AI_API_KEYS));
-      collected.push(...splitKeyList(process.env.GOOGLE_GENERATIVE_AI_API_KEY));
-      collected.push(...splitKeyList(process.env.GEMINI_API_KEY));
+      collected.push(...splitCsvList(process.env.GEMINI_API_KEYS));
+      collected.push(...splitCsvList(process.env.GOOGLE_GENERATIVE_AI_API_KEYS));
+      collected.push(...splitCsvList(process.env.GOOGLE_GENERATIVE_AI_API_KEY));
+      collected.push(...splitCsvList(process.env.GEMINI_API_KEY));
       break;
     case 'openai':
-      collected.push(...splitKeyList(process.env.OPENAI_API_KEYS));
-      collected.push(...splitKeyList(process.env.OPENAI_API_KEY));
+      collected.push(...splitCsvList(process.env.OPENAI_API_KEYS));
+      collected.push(...splitCsvList(process.env.OPENAI_API_KEY));
       break;
     case 'anthropic':
-      collected.push(...splitKeyList(process.env.ANTHROPIC_API_KEYS));
-      collected.push(...splitKeyList(process.env.ANTHROPIC_API_KEY));
+      collected.push(...splitCsvList(process.env.ANTHROPIC_API_KEYS));
+      collected.push(...splitCsvList(process.env.ANTHROPIC_API_KEY));
       break;
   }
 
-  return Array.from(new Set(collected));
+  return uniqueNonEmpty(collected);
 }
 
-function resolveModelIdForProvider(
+function resolveModelIdsForProvider(
   provider: LlmProviderName,
   primarySingleProvider: LlmProviderName | null,
-): string {
+): string[] {
+  const collected: string[] = [];
+
   if (primarySingleProvider === provider) {
-    const sharedOverride = process.env.LLM_MODEL?.trim();
-    if (sharedOverride) {
-      return sharedOverride;
-    }
+    collected.push(...splitCsvList(process.env.LLM_MODELS));
+    collected.push(...splitCsvList(process.env.LLM_MODEL));
   }
 
   switch (provider) {
     case 'groq':
-      return process.env.GROQ_MODEL?.trim() || DEFAULT_MODELS.groq;
+      collected.push(...splitCsvList(process.env.GROQ_MODELS));
+      collected.push(...splitCsvList(process.env.GROQ_MODEL));
+      break;
     case 'openrouter':
-      return process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODELS.openrouter;
+      collected.push(...splitCsvList(process.env.OPENROUTER_MODELS));
+      collected.push(...splitCsvList(process.env.OPENROUTER_MODEL));
+      break;
     case 'google':
-      return (
-        process.env.GEMINI_MODEL?.trim() ||
-        process.env.GOOGLE_MODEL?.trim() ||
-        DEFAULT_MODELS.google
-      );
+      collected.push(...splitCsvList(process.env.GEMINI_MODELS));
+      collected.push(...splitCsvList(process.env.GOOGLE_MODELS));
+      collected.push(...splitCsvList(process.env.GEMINI_MODEL));
+      collected.push(...splitCsvList(process.env.GOOGLE_MODEL));
+      break;
     case 'openai':
-      return process.env.OPENAI_MODEL?.trim() || DEFAULT_MODELS.openai;
+      collected.push(...splitCsvList(process.env.OPENAI_MODELS));
+      collected.push(...splitCsvList(process.env.OPENAI_MODEL));
+      break;
     case 'anthropic':
-      return process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODELS.anthropic;
+      collected.push(...splitCsvList(process.env.ANTHROPIC_MODELS));
+      collected.push(...splitCsvList(process.env.ANTHROPIC_MODEL));
+      break;
   }
+
+  const deduped = uniqueNonEmpty(collected);
+  return deduped.length > 0 ? deduped : [DEFAULT_MODELS[provider]];
 }
 
 function instantiateLanguageModel(
@@ -183,20 +198,25 @@ function getProviderOrder(): LlmProviderName[] {
     return combined;
   }
 
-  // If LLM_PROVIDER is pinned without LLM_PROVIDER_ORDER, restrict to that provider.
+  // If LLM_PROVIDER is pinned without LLM_PROVIDER_ORDER, try it first and keep configured fallbacks active.
   if (singlePrimary) {
-    return [singlePrimary];
+    const combined: LlmProviderName[] = [singlePrimary];
+    for (const fallback of DEFAULT_PROVIDER_ORDER) {
+      if (!combined.includes(fallback)) {
+        combined.push(fallback);
+      }
+    }
+    return combined;
   }
 
-  // If only legacy LLM_API_KEY is set without LLM_PROVIDER or provider-specific keys, try anthropic + all configured fallbacks.
+  // Try all configured providers in default priority order.
   return [...DEFAULT_PROVIDER_ORDER];
 }
 
-function rotateHealthyKeys(provider: LlmProviderName, keys: readonly string[]): string[] {
+function rotateKeysRoundRobin(provider: LlmProviderName, keys: readonly string[]): string[] {
   if (keys.length <= 1) {
     return [...keys];
   }
-  const now = Date.now();
   const startIdx = (roundRobinCounters.get(provider) ?? 0) % keys.length;
   roundRobinCounters.set(provider, (startIdx + 1) % keys.length);
 
@@ -207,20 +227,35 @@ function rotateHealthyKeys(provider: LlmProviderName, keys: readonly string[]): 
       rotated.push(key);
     }
   }
+  return rotated;
+}
 
-  const healthy = rotated.filter((key) => (keyCooldowns.get(`${provider}:${key}`) ?? 0) <= now);
-  return healthy.length > 0 ? healthy : rotated;
+function isCandidateCooledDown(
+  provider: LlmProviderName,
+  modelId: string,
+  keyToken: string,
+  now: number,
+): boolean {
+  const keyLevelExpiry = keyCooldowns.get(`${provider}:${keyToken}`) ?? 0;
+  const modelLevelExpiry = keyCooldowns.get(`${provider}:${modelId}:${keyToken}`) ?? 0;
+  return keyLevelExpiry > now || modelLevelExpiry > now;
 }
 
 export function markCandidateCooldown(
   provider: LlmProviderName,
   keyToken: string,
   cooldownMs = KEY_COOLDOWN_MS,
+  modelId?: string,
 ): void {
   if (!keyToken) {
     return;
   }
-  keyCooldowns.set(`${provider}:${keyToken}`, Date.now() + cooldownMs);
+  const expiresAt = Date.now() + cooldownMs;
+  if (modelId) {
+    keyCooldowns.set(`${provider}:${modelId}:${keyToken}`, expiresAt);
+    return;
+  }
+  keyCooldowns.set(`${provider}:${keyToken}`, expiresAt);
 }
 
 export function resetProviderPoolsForTest(): void {
@@ -239,7 +274,12 @@ export interface LlmConfigSummary {
   configured: boolean;
   provider: string;
   model: string;
-  providers: Array<{ provider: LlmProviderName; model: string; keyCount: number }>;
+  providers: Array<{
+    provider: LlmProviderName;
+    model: string;
+    models?: string[];
+    keyCount: number;
+  }>;
 }
 
 export type ResolvedModelResult =
@@ -281,24 +321,36 @@ export function resolveLanguageModels(): ResolvedModelsResult {
   const effectiveSinglePrimary =
     parsedSingleProvider ?? (process.env.LLM_API_KEY?.trim() ? 'anthropic' : null);
 
-  const candidates: LanguageModelCandidate[] = [];
+  const healthyCandidates: LanguageModelCandidate[] = [];
+  const cooledDownCandidates: LanguageModelCandidate[] = [];
+  const now = Date.now();
 
   for (const provider of orderedProviders) {
     const keys = resolveKeysForProvider(provider, effectiveSinglePrimary);
     if (keys.length === 0) {
       continue;
     }
-    const modelId = resolveModelIdForProvider(provider, effectiveSinglePrimary);
-    const orderedKeys = rotateHealthyKeys(provider, keys);
-    for (const apiKey of orderedKeys) {
-      candidates.push({
-        provider,
-        modelId,
-        keyToken: apiKey,
-        model: instantiateLanguageModel(provider, apiKey, modelId),
-      });
+    const modelIds = resolveModelIdsForProvider(provider, effectiveSinglePrimary);
+    const rotatedKeys = rotateKeysRoundRobin(provider, keys);
+
+    for (const modelId of modelIds) {
+      for (const apiKey of rotatedKeys) {
+        const candidate: LanguageModelCandidate = {
+          provider,
+          modelId,
+          keyToken: apiKey,
+          model: instantiateLanguageModel(provider, apiKey, modelId),
+        };
+        if (isCandidateCooledDown(provider, modelId, apiKey, now)) {
+          cooledDownCandidates.push(candidate);
+        } else {
+          healthyCandidates.push(candidate);
+        }
+      }
     }
   }
+
+  const candidates = [...healthyCandidates, ...cooledDownCandidates];
 
   if (candidates.length === 0) {
     return {
@@ -352,15 +404,18 @@ export function getLlmConfigSummary(): LlmConfigSummary {
   const configuredProviders: Array<{
     provider: LlmProviderName;
     model: string;
+    models?: string[];
     keyCount: number;
   }> = [];
 
   for (const provider of orderedProviders) {
     const keys = resolveKeysForProvider(provider, effectiveSinglePrimary);
     if (keys.length > 0) {
+      const modelIds = resolveModelIdsForProvider(provider, effectiveSinglePrimary);
       configuredProviders.push({
         provider,
-        model: resolveModelIdForProvider(provider, effectiveSinglePrimary),
+        model: modelIds[0] ?? DEFAULT_MODELS[provider],
+        ...(modelIds.length > 1 ? { models: modelIds } : {}),
         keyCount: keys.length,
       });
     }
@@ -369,10 +424,11 @@ export function getLlmConfigSummary(): LlmConfigSummary {
   const primary = configuredProviders[0];
   if (!primary) {
     const fallbackName = parsedSingle ?? 'groq';
+    const fallbackModels = resolveModelIdsForProvider(fallbackName, parsedSingle);
     return {
       configured: false,
       provider: fallbackName,
-      model: resolveModelIdForProvider(fallbackName, parsedSingle),
+      model: fallbackModels[0] ?? DEFAULT_MODELS[fallbackName],
       providers: [],
     };
   }

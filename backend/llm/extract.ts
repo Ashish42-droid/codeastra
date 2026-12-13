@@ -90,8 +90,10 @@ function isAbortOrTimeoutError(err: unknown, timedOut: boolean): boolean {
   return false;
 }
 
-function isRateLimitOrQuotaError(message: string): boolean {
-  return /429|rate.?limit|quota|credit|billing|insufficient_quota|too many requests/i.test(message);
+function isCooldownWorthyError(message: string): boolean {
+  return /429|rate.?limit|quota|credit|billing|insufficient_quota|too many requests|overloaded|503|unavailable|not found|404|decommissioned/i.test(
+    message,
+  );
 }
 
 export interface ExtractOptions {
@@ -210,8 +212,13 @@ async function runSingleCandidate(
         }
 
         const msg = err instanceof Error ? err.message : 'LLM provider request failed.';
-        if (isRateLimitOrQuotaError(msg)) {
-          markCandidateCooldown(candidate.provider, candidate.keyToken);
+        if (isCooldownWorthyError(msg)) {
+          markCandidateCooldown(
+            candidate.provider,
+            candidate.keyToken,
+            undefined,
+            candidate.modelId,
+          );
         }
         return {
           ok: false,
