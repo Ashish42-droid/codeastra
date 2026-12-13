@@ -32,6 +32,7 @@ export function FeedbackModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<FeedbackResponse | null>(null);
+  const [lastSubmittedMessage, setLastSubmittedMessage] = useState('');
   const submittingRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -77,29 +78,49 @@ export function FeedbackModal({
     setSubmitting(true);
     setError(null);
 
-    const endpoint = getFeedbackEndpoint();
+    const primaryEndpoint = getFeedbackEndpoint();
+    const submittedText = message.trim();
+    const payloadJson = JSON.stringify({
+      category,
+      message: submittedText,
+      ...(replyEmail.trim() ? { replyEmail: replyEmail.trim() } : {}),
+      pageContext,
+    });
+
     try {
-      const response = await fetch(endpoint, {
+      let response = await fetch(primaryEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category,
-          message: message.trim(),
-          ...(replyEmail.trim() ? { replyEmail: replyEmail.trim() } : {}),
-          pageContext,
-        }),
-      });
+        body: payloadJson,
+      }).catch(() => null);
+
+      if (
+        (!response || response.status === 404 || response.status >= 500) &&
+        primaryEndpoint !== '/api/feedback'
+      ) {
+        response = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadJson,
+        });
+      }
+
+      if (!response) {
+        throw new TypeError('Failed to fetch');
+      }
+
       const data = (await response.json().catch(() => null)) as
         (FeedbackResponse & { error?: string }) | { error?: string } | null;
 
       if (!response.ok || !data || !('ok' in data) || !data.ok) {
         throw new Error(data?.error ?? 'Could not submit issue report.');
       }
+      setLastSubmittedMessage(submittedText);
       setResult(data);
       setMessage('');
       onNotify?.(`Recorded issue ${data.ticketId} (${data.recipient}).`);
     } catch (err) {
-      setError(describeFetchFailure(err, endpoint));
+      setError(describeFetchFailure(err, primaryEndpoint));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -107,7 +128,7 @@ export function FeedbackModal({
   };
 
   const handleCopyDraft = async () => {
-    const draft = `[BriefReady ${category.toUpperCase()}] Ticket ${result?.ticketId ?? ''}\nTo: ${result?.recipient ?? 'xyzmishra220@gmail.com'}\n${replyEmail.trim() ? `Reply: ${replyEmail.trim()}\n` : ''}\n${message.trim() || 'Issue recorded via BriefReady.'}`;
+    const draft = `[BriefReady ${category.toUpperCase()}] Ticket ${result?.ticketId ?? ''}\nTo: ${result?.recipient ?? 'xyzmishra220@gmail.com'}\n${replyEmail.trim() ? `Reply: ${replyEmail.trim()}\n` : ''}\n${lastSubmittedMessage || message.trim() || 'Issue recorded via BriefReady.'}`;
     try {
       await navigator.clipboard.writeText(draft);
       onNotify?.('Copied issue draft to clipboard.');
