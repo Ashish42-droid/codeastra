@@ -1,180 +1,179 @@
 # BriefReady
 
-Turn unstructured client requests — pasted chats, email threads, `.txt`, `.md`, `.eml`, `.docx`, or multi-page selectable `.pdf` files — into a **quote-verified project brief**, **10-decision readiness checklist**, **shareable Client Clarification Portal (`/c/[token]`) with Guided Option Charts**, **`v1 → v2` Scope Revision Diff**, and **quote-grounded engineering milestone exports** without silently inventing missing facts.
+Turn messy client messages — pasted WhatsApp/Slack chats, email threads, `.txt`, `.md`, `.eml`, `.docx`, or selectable `.pdf` files — into a **quote-verified project brief**, **10-decision readiness checklist**, **shareable `/c/[token]` Client Portal with Guided Option Charts**, **`v1 → v2` Scope Revision Diff**, **1-Page Mutual Kickoff Scope Receipt (SHA-256)**, and **quote-grounded engineering milestones** without silently inventing missing facts.
 
-- **Repository:** [https://github.com/Ashish42-droid/codeastra](https://github.com/Ashish42-droid/codeastra)
 - **Live Web App (Vercel):** [https://codeastra-zeta.vercel.app](https://codeastra-zeta.vercel.app)
-- **Backend API (Railway):** `https://codeastra-production.up.railway.app` (`/api/health`, `/api/analyze`, `/api/clarify`)
+- **Backend API (Railway):** [https://codeastra-production.up.railway.app/api/health](https://codeastra-production.up.railway.app/api/health) (`/api/analyze`, `/api/clarify`, `/api/feedback`)
+- **Source Repository:** [https://github.com/Ashish42-droid/codeastra](https://github.com/Ashish42-droid/codeastra)
 
-## Core Principle: No Silent Assumptions
+---
 
-- Every extracted claim is labeled **`Confirmed`**, **`Unclear`**, or **`Missing`**.
-- Every **`Confirmed`** or **`Unclear`** item must pass deterministic `verifyQuotes()` substring + character-offset verification against cleaned source text, pinned to its exact `{ sourceId, sourceName, pageOrSection, speaker, timestamp, localStart, localEnd }` provenance chunk. Unverified LLM claims are automatically stripped and downgraded to **`Missing`**.
-- Unresolved fields stay explicitly locked as **`To be confirmed`**, and ambiguous wording (`"modern"`, `"quickly"`, `"fast"`, `"clean"`) is isolated in **Needs Clarification**.
-- All Brief Markdown, plain-text, print/PDF exports carry:
-  `Generated from confirmed statements only. Items marked To be confirmed need client input.`
-- Every exported Engineering Milestone task cites its verified client quote and source provenance, while tasks with missing prerequisites remain explicitly marked `Blocked: To be confirmed`.
+## Run in 2 Minutes (Zero API Keys Required)
 
-## End-to-End Round 3 Workflow
+Even if you have never set up a cloud database or AI key before, BriefReady runs **100% locally in Instant Rules-Only Mode**:
 
-1. **Multi-Doc & Multi-Turn Thread Ingestion (up to 5 files · 24,000 chars · 30 chunks):**
-   - Browser-local parsing extracts `.pdf` page-by-page (`unpdf`), `.docx` section-by-section (`fflate`), `.eml`, `.md`, and `.txt`, or parses timestamped multi-turn WhatsApp/Slack/email transcripts into structured `SourceChunk[]` provenance.
-   - Optional **Redact emails and phone numbers** switch masks PII locally in your browser before leaving the client.
-2. **Surgical X-Ray Source Highlighting, Override Ledger & Index-Preserving Decoy Shield:**
-   - Newer messages/documents updating a scalar decision (such as revising `$3000` to `$4500` or moving a launch date) resolve cleanly via `supersededBy` in the **Chronological Override Ledger** without false contradiction penalties, while inline **`Superseded`** highlights let reviewers click straight to the active overriding turn.
-   - `buildDecoyMaskedText()` creates a UTF-16 index-preserving shadow (emitting exact `decoySpans`) that quarantines fenced/inline code blocks, HTML/script tags, JS/TS declarations, and prompt-injection `"fake quote ..."` clauses with inline **`[MASKED DECOY · <reason>]`** pills before deterministic rules run (excluding chat-header send timestamps cleanly).
-   - Cross-slot **Feasibility Matrix** checks (`Scope × Budget × Timeline × Content Ownership`), the **Slot-Level Expectation Mirror** (surfacing weighted Assumption Exposure % + backend decoy telemetry), and the quantitative multi-currency/multi-unit **3-Mode What-If Iron Triangle** (`Lean v1 MVP`, `Balanced Build`, `Phased Roadmap`) catch micro-budget/multi-platform mismatches and simulate safer trade-offs before sign-off.
-3. **Guided Decision Option Charts, Blueprints, Chatbot & Shareable `/c/[token]` Portal:**
-   - Every one of the 10 mandatory `KeyDecisionId` questions (plus vague style questions) includes a clickable **Option Chart** (3–4 unambiguous scope presets + editable fill-in template) in both **Client Questions** and the shareable `/c/[token]` Client Portal.
-   - After 1st analysis when open decisions remain, a **2-Path Chooser** offers **Option 1 (Direct Scoping)** or **Option 2 (Starter Blueprints + Step-by-Step Chatbot)**, allowing clients/agencies to load 4 curated Starter Blueprints with explicit `v1` scope restrictions (`EXCLUSIONS_DRAFT_KEY`), cross-slot **Dependency Solver** hints, Pre-Submit Quote Verification Previews, and 1-click **Apply Mode Presets** before submitting to `verifyQuotes()`.
-   - Clicking **Share for Client Answers** creates a token-scoped clarification session (default TTL `7 days` / `604,800s` in Upstash Redis with automatic in-memory fallback, plus an immediate **Revoke link** control) supporting both List View and **Step-by-Step Chatbot** mode alongside protected `outOfScope` boundaries.
-   - Client submissions (with optional Client Name and **Scope Sign-Off** checkbox) append an immutable `[Client Clarification]` revision, re-run `verifyQuotes()`, raise the live 0–10 clarity score, and sync back to the builder via ~4s polling, `window.focus`, or **Check reply**.
-4. **`v1 → v2` Scope Revision Diff, 1-Page Mutual Kickoff Scope Receipt & Quote-Grounded Milestone Export:**
-   - Each re-analysis computes exact decision transitions (`Missing → Confirmed`, `Confirmed → Conflicting`, `+Δ Clarity Score`) across versions.
-   - Generate a **1-Page Mutual Kickoff Scope Receipt** (`Copy Scope Receipt (.md)`, `Download Receipt (.md)`, or `@media print` A4 PDF) containing confirmed sections with verbatim client quotes, protected **Explicitly Out of Scope** boundaries, `v1 → v2` Revision Diff, Client Sign-Off Receipt, and a **SHA-256 Scope Integrity Fingerprint**.
-   - Confirmed decisions unlock **Quote-Grounded Engineering Milestones** in 4 zero-auth formats (no GitHub PATs or OAuth required): GitHub Issues Markdown checklist, CSV, pre-filled `github.com/<owner>/<repo>/issues/new?...` links, and GitHub REST API JSON payload.
+1. **Prerequisites:** Install [Node.js 22+](https://nodejs.org/) and `pnpm` (if missing, run `npm install -g pnpm`).
+2. **Clone & install:**
+   ```bash
+   git clone https://github.com/Ashish42-droid/codeastra.git
+   cd codeastra
+   pnpm install
+   ```
+3. **Start locally:**
+   ```bash
+   pnpm dev
+   ```
+   Open **[http://localhost:3000](http://localhost:3000)** (Next.js frontend connected to the standalone backend on `http://localhost:4000`). Everything — multi-doc upload, Surgical X-Ray, Decoy Shield, `/c/[token]` client portal, blueprints/chatbot, Iron Triangle simulator, and GitHub milestone exports — works immediately with **zero external keys**.
 
-## Privacy & Data Flow
-
-- **Zero user accounts, zero permanent server database, zero analytics:** Original analysis requests live only in request memory during `/api/analyze` (server telemetry logs only non-PII numeric counters) and in browser `localStorage` if saved locally under **Previous Requests** (which restores active share sessions across refreshes cleanly).
-- **Scoped Clarification Links (`/c/[token]`):** Only shared clarification snapshots live in `@upstash/redis` (or process memory when Redis env vars are unset) until `CLARIFY_TTL_SECONDS` expires or **Revoke link** (`DELETE /api/clarify/:token`) deletes them immediately.
-- **Deterministic vs. AI execution:** Runs 100% offline/locally in `rules-only` mode when no LLM key is configured. When one or more providers (`groq`, `openrouter`, `google`, `openai`, `anthropic`) are configured, untrusted user text is wrapped inside `<project_request>` delimiters with round-robin multi-key rotation, `429`/quota cooldown failover across `LLM_PROVIDER_ORDER`, a `25s` total timeout (`10s` per-provider cap when failing over), and automatic fallback to deterministic rules.
-
-## Quickstart (Clone & Run Locally)
-
-**Prerequisites:** Node.js `22+` (tested on Node `26.7.0`) and `pnpm` `11.18+`.
+To test the production build locally:
 
 ```bash
-git clone https://github.com/Ashish42-droid/codeastra.git
-cd codeastra
-pnpm install
-pnpm dev
+pnpm build && pnpm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) (Next.js frontend) connected to the standalone backend on [http://localhost:4000](http://localhost:4000) (`/api/health`, `/api/analyze`, `/api/clarify`). The full workflow — including multi-doc upload, decoy shield, clarification portal `/c/[token]`, `v1 → v2` diffs, and milestone export — runs immediately in **Deterministic Rules-Only** mode with zero API keys or Redis credentials.
+### Optional Cloud AI, Redis & Feedback Configuration (`.env.local`)
 
-To test the production dual-server build locally:
-
-```bash
-pnpm build
-pnpm start
-```
-
-### Optional Environment Configuration
-
-Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` to `.env.local` as needed:
+Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` into `.env.local` only if you want live multi-provider AI extraction, persistent 7-day Redis share links, or direct email delivery for issue reports:
 
 ```env
-# Backend multi-provider / multi-model AI extraction with automatic failover (optional; omit keys for rules-only mode)
-LLM_PROVIDER_ORDER=groq,openrouter,google,openai,anthropic
-GROQ_API_KEY=                 # or GROQ_API_KEYS=key1,key2 for round-robin rotation
-GROQ_MODEL=openai/gpt-oss-120b
-# GROQ_MODELS=openai/gpt-oss-120b,openai/gpt-oss-20b
-OPENROUTER_API_KEY=           # or OPENROUTER_API_KEYS=key1,key2
-OPENROUTER_MODEL=openai/gpt-4o-mini
-# OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-3.5-flash-lite,meta-llama/llama-3.3-70b-instruct
-# Optional direct fallbacks / legacy single-provider override:
-# GEMINI_API_KEY= / OPENAI_API_KEY= / ANTHROPIC_API_KEY=
-# LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash-lite | LLM_API_KEY=
+# Optional LLM extraction (omit all keys to run deterministic rules-only offline)
+LLM_API_KEY=                    # Auto-infers Google / OpenAI / Anthropic from key prefix
+OPENROUTER_API_KEY=             # OpenRouter multi-model pool
+GROQ_API_KEY=                   # Fast Groq pool (e.g. openai/gpt-oss-120b, llama-3.1-8b-instant)
+# Optional routing overrides:
+# LLM_PROVIDER_ORDER=groq,openrouter,google,openai,anthropic
+# LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash-lite
 
-# Backend Redis store for durable rate limiting + 7-day /c/[token] sessions (optional; auto-falls back to memory)
+# Optional Upstash Redis (persistent /c/[token] portals + distributed rate limits; auto-falls back to memory)
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
-CLARIFY_TTL_SECONDS=604800    # default: 7 days
+CLARIFY_TTL_SECONDS=604800      # 7-day default share link TTL
 
-# CORS & Frontend wiring
+# Optional Issue/Feedback Email Routing (falls back cleanly to verified mailto: URL when unset)
+RESEND_API_KEY=
+FEEDBACK_TO_EMAIL=xyzmishra220@gmail.com
+
+# Deployment URLs
 FRONTEND_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:4000
 BACKEND_URL=http://localhost:4000
 ```
 
-_(Note: When running backend and frontend separately, `backend/` uses `PORT` and `FRONTEND_URL` for CORS, while `frontend/` uses `NEXT_PUBLIC_API_URL` and optionally `BACKEND_URL`.)_
+---
+
+## Core Principle: No Silent Assumptions
+
+- Every extracted requirement is labeled **`Confirmed`**, **`Unclear`**, or **`Missing`**.
+- Every **`Confirmed`** or **`Unclear`** item MUST pass deterministic `verifyQuotes()` verbatim substring + offset verification against cleaned source text, pinned to its exact `{ sourceId, sourceName, pageOrSection, speaker, timestamp, localStart, localEnd }` chunk. Any unverified LLM claim is automatically downgraded to **`Missing`**.
+- Unresolved brief fields stay visually and structurally locked as **`To be confirmed`** (**Sealed Blueprint Slots**), while subjective words (`"modern"`, `"quickly"`, `"simple"`, `"ASAP"`) stay isolated in **Needs Clarification**.
+- All exported Brief Markdown, plain text, and print/PDF receipts carry the guarantee:
+  `Generated from confirmed statements only. Items marked To be confirmed need client input.`
+- Every exported engineering task cites its verified client quote + provenance (or explicitly reads `Blocked: To be confirmed`).
+
+---
+
+## System Architecture & Pipeline (`Pre-LLM Classifier → Quote Gate → Portal`)
+
+BriefReady uses a split deployment architecture: **`frontend/`** (Next.js 16 + React 19 on Vercel) and **`backend/`** (standalone zero-Next `node:http` + SSE server on Railway), backed optionally by **`@upstash/redis`** for 7-day `/c/[token]` sessions and sliding-window rate limiting.
+
+```mermaid
+flowchart LR
+  UI["Browser Intake (Next.js 16)<br/>5 files / 24k chars / PII mask"] --> API["Railway node:http + SSE<br/>20 req/min/IP Limiter"]
+  API --> CH["1. Source Chunks & Decoy Shield<br/>UTF-16 index-exact mask + headers"]
+  CH --> CLS["2. Deterministic Pre-LLM Classifier<br/>trivial-vague | standard | complex-adversarial"]
+  CLS --> LLM["3. Adaptive Model Routing + Prompts<br/>Groq / OpenRouter / Gemini / OpenAI / Claude<br/>(or 100% offline Rules Fallback)"]
+  LLM --> GATE["4. verifyQuotes() & Override Ledger<br/>Exact offset pin + supersededBy + Retry"]
+  GATE --> GAP["5. Feasibility Matrix + Option Charts<br/>v1 -> v2 Diff + Milestones + Scope Receipt"]
+  GAP <--> REDIS["/c/[token] Client Portal<br/>Upstash Redis 7d TTL / Memory + 4s Sync"]
+```
+
+---
+
+## Complete Feature & Innovation Inventory
+
+### Committed Round 2 → Round 3 Improvements
+
+1. **Multi-Doc & Multi-Turn Thread Provenance (`source-chunks.ts`, `document-import.ts`):**
+   - Browser-local ingestion for up to **5 files** (`.pdf` page-by-page via `unpdf`, `.docx` section-by-section via `fflate`, `.eml`, `.md`, `.txt`; `24,000` chars / `30` chunks max) plus WhatsApp/Slack/email turn parsing (`speaker` + `timestamp`), client-side email/phone PII redaction, clickable citation chips, and a **Chronological Override Ledger** resolving newer scalar updates cleanly via `supersededBy`.
+2. **UTF-16 Decoy Shield, Feasibility Matrix & `v1 → v2` Scope Revision Diff (`decoy-mask.ts`, `gap-checker.ts`, `revision-diff.ts`):**
+   - Same-length `text.split('')` shadow masking neutralizes fenced/inline code, HTML/XML/SQL/YAML/JS/TS snippets, email `>` quoted replies, `fake quote` injections, and chat header timestamps without shifting offsets — dropping `06-prompt-injection` offline extraction from `2/10` to **`0/10`**.
+   - 5 cross-slot feasibility rules detect impossible `Scope × Budget × Timeline × Content Ownership` bundles across USD, EUR, GBP, and INR (`50K`, `Lakhs`, `L`, `Cr`), while `revision-diff.ts` logs `Missing → Confirmed` transitions and score deltas (`+Δ`) across revisions.
+3. **Shareable `/c/[token]` Client Portal, Option Charts & Quote-Grounded Milestone Exports (`clarify.ts`, `option-charts.ts`, `milestone-export.ts`):**
+   - 7-day TTL token-scoped clarification links (`@upstash/redis` + memory fallback + immediate `DELETE` revoke, optional Client Name & Sign-Off checkbox, ~4s polling + `window.focus` sync).
+   - **59 clickable Option Chart presets** (`5–6` per decision slot across all 10 `KeyDecisionId` slots + style choices) alongside zero-PAT Milestone exports (GitHub Markdown, CSV, pre-filled `github.com/<owner>/<repo>/issues/new` links, and REST API JSON).
+
+### Additional Core Engineering & Product Upgrades
+
+- **Pre-LLM Request Classifier, Complexity-Aware Routing & Adaptive Tuning (`backend/llm/classifier.ts`, `provider.ts`, `prompt.ts`, `extract.ts`, `orchestrator.ts`):**
+  - Classifies every cleaned input deterministically into `trivial-vague` (`fast` tier, `900` tokens, `8s`), `standard` (`balanced` tier, `1800` tokens, `15s`), or `complex-adversarial` (`reasoning` tier, `2800` tokens, `15s`) across `LLM_API_KEY`, `OPENROUTER_API_KEY`, and `GROQ_API_KEY`.
+  - Strips negative exclusions (`"no mobile app"`) before resolving `domainProfile` (`marketing-site`, `saas-webapp`, `ecommerce`, `mobile-app`, `booking-service`, `general`).
+  - Injects signal-specific rules (`MULTI-TURN`, `DECOY SHIELD`, `INDIAN CURRENCY`, `HINGLISH/MULTILINGUAL`, `NEGATIVE BOUNDARIES`) + compact few-shot calibration (`trivial-vague` prompts stay ultra-lean), fixes `temperature: 0`, `topP: 1`, and performs up to **1 paraphrase-repair retry** on `complex-adversarial` runs when `downgradeCount >= 3`.
+- **Post-Analysis 2-Path Chooser, 8 Starter Blueprints & Step-by-Step Chatbot (`scoping-templates.ts`, `guided-scoping-assistant.tsx`):**
+  - Guides non-technical users and `/c/[token]` clients through unsettled decisions step-by-step with live conflict detection, dependency hints, Pre-Submit Quote Verification previews, and 8 Blueprints (`Marketing Website`, `SaaS MVP`, `E-Commerce`, `Booking Portal`, `Portfolio`, `Mobile MVP`, `Internal Ops Portal`, `Course/Event Launch`) whose explicit `v1` restrictions never overwrite confirmed decisions.
+- **Expectation Mirror, Quantitative 3-Mode Iron Triangle & Sealed Slots (`expectation-mirror.tsx`, `iron-triangle.ts`, `brief-editor-panel.tsx`):**
+  - Slot-level Divergence Matrix with Assumption Exposure `%` + live backend decoy telemetry; multi-currency Scope × Time × Budget physics engine with `Lean v1 MVP`, `Balanced Build`, and `Phased Roadmap` simulation; **Sealed Architectural Slots** (`To be confirmed`) + **Protected Out-of-Scope Shield**.
+- **Surgical X-Ray & 1-Page SHA-256 Mutual Kickoff Scope Receipt (`annotated-request-pane.tsx`, `print-brief-sheet.tsx`, `brief-export.ts`):**
+  - Inline `'confirmed'`, `'unclear'`, `'superseded'` (click-to-jump), and `[MASKED DECOY · <reason>]` quarantine annotations, plus printable A4 / `.md` Scope Receipts stamped with a canonical **SHA-256 Integrity Fingerprint**.
+- **3D Interactive Flowchart, Anti-AI Editorial Palette, Custom Brand Logo & Issue Listener (`interactive-flowchart-3d.tsx`, `brand-logo.tsx`, `backend/api/feedback.ts`):**
+  - Lightweight GPU CSS 3D 5-node pipeline inspector (`prefers-reduced-motion` safe), Architectural Paper Light / Carbon Studio Dark WCAG 2.2 AA theme, bespoke vector mark, and `POST /api/feedback` routing bug/UX reports straight to `xyzmishra220@gmail.com`.
+
+---
 
 ## Verification & Testing Commands
 
 ```bash
-pnpm format:check   # Prettier formatting check
+pnpm format:check   # Prettier check
 pnpm lint           # ESLint (Next.js core-web-vitals + React Hooks + TypeScript)
-pnpm typecheck      # Workspace tsc --noEmit (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes)
-pnpm test:unit      # Vitest unit, API, CORS, clarify store, Option Chart, resilience & 10-fixture suites
-pnpm test:e2e       # Playwright production build + headless Chromium + @axe-core/playwright WCAG 2.2 AA scans
-pnpm build          # Production build for both backend/ and frontend/
+pnpm typecheck      # Strict tsc --noEmit (backend, frontend, root)
+pnpm build          # Production build for backend/ and frontend/
+pnpm test:unit      # 13 Vitest suites (95 unit, API, classifier, decoy & benchmark tests)
+pnpm test:e2e       # 10 Playwright Chromium E2E specs + @axe-core/playwright WCAG 2.2 AA audits
 ```
+
+---
 
 ## Project Structure
 
 ```text
 backend/
-  api/              analyze.ts, clarify.ts, health.ts
-  clarify/          store.ts (@upstash/redis + TTL + in-memory fallback)
+  api/              analyze.ts, clarify.ts, feedback.ts, health.ts
+  clarify/          store.ts (@upstash/redis 7-day TTL + in-memory lock & fallback)
   data/             lexicon.json (71 vague/domain/feasibility rules)
-  llm/              Multi-provider Vercel AI SDK adapters (Groq, OpenRouter, Google, OpenAI, Anthropic),
-                    round-robin key rotation, cooldown failover, XML-isolated prompt
+  llm/              classifier.ts, provider.ts (Groq/OpenRouter/Google/OpenAI/Anthropic),
+                    prompt.ts, extract.ts, index.ts
   pipeline/
     ingestion/      input-guard.ts, source-chunks.ts, decoy-mask.ts
     verification/   rule-engine.ts, quote-verifier.ts, merge.ts, gap-checker.ts,
                     clarity-score.ts, revision-diff.ts
-    generation/     brief-generator.ts, question-generator.ts, option-charts.ts
-    constants.ts, orchestrator.ts, index.ts (barrel export)
-  rate-limit/       Sliding-window 20 req/min/IP limiter (@upstash/ratelimit + memory fallback)
+    generation/     brief-generator.ts, question-generator.ts, option-charts.ts (59 presets)
+    constants.ts, orchestrator.ts, index.ts
+  rate-limit/       Sliding-window 20 req/min/IP (@upstash/ratelimit + memory fallback)
   schemas/          brief.ts (shared Zod schemas & TS types)
-  server.ts         Zero-dependency node:http server (CORS GET/POST/DELETE/OPTIONS, SSE streaming)
+  server.ts         Standalone node:http server (CORS GET/POST/DELETE/OPTIONS, SSE)
 frontend/
-  app/              /, /c/[token], and /api/* proxy/fallback routes
-  components/
-    layout/         site-navbar.tsx, theme-toggle.tsx
-    landing/        hero-section.tsx, interactive-hero-preview.tsx, interactive-flowchart-3d.tsx,
-                    landing-sections.tsx
-    workbench/      brief-workbench.tsx, request-input-panel.tsx, results-workspace.tsx,
-                    annotated-request-pane.tsx, analysis-banners.tsx, analysis-progress.tsx,
-                    previous-requests-panel.tsx, quality-comparison-panel.tsx
-    workspace-tabs/ brief-editor-panel.tsx, checklist-panel.tsx, findings-panel.tsx,
-                    questions-panel.tsx, guided-scoping-assistant.tsx, option-chart-selector.tsx,
-                    milestone-export-panel.tsx, export-toolbar.tsx, print-brief-sheet.tsx
-    portal/         clarify-portal-client.tsx
-    ui/             status-badge.tsx, toast-banner.tsx
+  app/              /, /c/[token], /icon.svg, and /api/* proxy/fallback routes
+  components/       layout/, landing/ (3D hero + 5-node 3D flowchart), workbench/,
+                    workspace-tabs/ (Brief, Checklist, Findings, Questions, Chatbot, Milestones, Receipt),
+                    portal/ (clarify-portal-client.tsx), ui/
   hooks/            use-analysis-stream.ts, use-clarify-share.ts
-  lib/
-    api/            client.ts, brief-contract.ts (strict sync with backend/schemas/brief.ts)
-    import/         document-import.ts (.pdf/.docx/.txt/.md/.eml), redact.ts, examples.ts
-    scoping/        follow-up.ts, highlight.ts, history.ts, option-charts.ts, scoping-templates.ts
-    export/         brief-export.ts, milestone-export.ts
-    utils/          cn.ts
-scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`, `generate-round3-pdf.mjs`)
-tests/unit/         12 Vitest files (83 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
-tests/e2e/          10 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
-docs/
-  submissions/      BriefReady_Round3_Submission.pdf (+ Round 1–2 archives & Problem Statement.txt)
-  architecture.md, decisions.md, test-log.md
-DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attribution
+  lib/              api/, import/, scoping/, export/, utils/
+scripts/            dev.mjs, start.mjs, generate-round3-pdf.mjs
+tests/unit/         13 Vitest suites (95 tests passing)
+tests/e2e/          10 Playwright E2E + Axe WCAG 2.2 AA specs passing
+docs/               architecture.md, decisions.md, test-log.md, submissions/BriefReady_Round3_Submission.pdf
+DISCLOSURES.md      Open-source dependencies & AI coding disclosures
 ```
 
-## Deploying Backend on Railway & Frontend on Vercel
+---
 
-### 1. Deploy Backend (`backend/`) to Railway
+## Product Roadmap (5-Step & 3-Month Plan)
 
-1. Create a Railway project from `Ashish42-droid/codeastra` and set **Root Directory** to **`backend`** ([backend/railway.json](backend/railway.json)) — or leave empty `/` to use root [railway.json](railway.json).
-2. Configure environment variables:
-   - `FRONTEND_URL=https://codeastra-zeta.vercel.app` (comma-separated allowed origins)
-   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (recommended for persistent `/c/[token]` links & distributed rate limiting)
-   - `CLARIFY_TTL_SECONDS=604800` (optional 7-day default)
-   - Optional AI mode: `LLM_PROVIDER_ORDER`, `GROQ_API_KEY` / `GROQ_API_KEYS`, `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` (or legacy `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`)
-3. Verify `GET /api/health` returns `200 OK` and `OPTIONS` allows `GET, POST, DELETE, OPTIONS`.
+- **Month 1 — Production Hardening & Reliability:** Enable persistent Upstash Redis on Railway, Resend production email delivery, optional OCR microservice integration for scanned PDFs, and automated canary replay tests.
+- **Month 2 — Live Discovery Call Copilot & Agency Calibration:** Real-time transcript ingestion during client kickoff calls ("Ask Before Hanging Up" 0–10 live clarity gauge) + opt-in retrospective velocity calibration for `scopePoints` weights.
+- **Month 3 — Mid-Sprint Scope Guard & Localized Portals:** GitHub/Linear webhook checks flagging unapproved scope against the **SHA-256 Scope Receipt** + localized `/c/[token]` Option Charts (Hindi, Spanish, German, French).
+- **Longer-Term Steps 4–5:** Multi-seat agency workspace RBAC & signed e-signature audit trails, plus CRM/contract handoff templates directly tied to verified client quotes.
 
-### 2. Deploy Frontend (`frontend/`) to Vercel
-
-1. Import `Ashish42-droid/codeastra` in Vercel with **Root Directory** set to **`frontend`**.
-2. Configure environment variables:
-   - `NEXT_PUBLIC_API_URL=https://codeastra-production.up.railway.app` (no trailing slash)
-   - `BACKEND_URL=https://codeastra-production.up.railway.app` (powers fallback `/api/*` proxy routes)
-3. Deploy and confirm `FRONTEND_URL` on Railway includes the live Vercel URL.
-
-## Product Roadmap (Tier 2 Post-Hackathon Vision)
-
-1. **Live Discovery Call Copilot ("Ask Before Hanging Up"):** Real-time transcript streaming during kickoff calls that flags unsettled decisions (`0–10` readiness meter) before the meeting ends.
-2. **Agency Velocity Calibration (Historical Actuals vs. Estimates):** Optional closed-project retrospective ledger calibrating `scopePoints` weights and timeline projections from real delivery actuals.
-3. **GitHub / Linear Mid-Sprint Scope-Creep Guard (Webhook):** Webhook watcher comparing newly opened issues/PRs against the signed **SHA-256 Scope Receipt** and protected `Out of Scope` boundaries.
-4. **Cross-Language Client Clarification Portal:** Localized `/c/[token]` Option Charts and deterministic rule packs (Spanish, Hindi, German, French) paired with translated quote verification.
+---
 
 ## Documentation & Submission Artifacts
 
@@ -182,6 +181,6 @@ DISCLOSURES.md      Third-party libraries, datasets, and AI assistance attributi
 - [Engineering & Trade-off Decisions](docs/decisions.md)
 - [Evaluation Benchmarks & Test Log](docs/test-log.md)
 - [Disclosures & Attribution](DISCLOSURES.md)
-- [Round 3 Product Dossier](docs/submissions/BriefReady_Round3_Submission.pdf)
+- [Round 3 Product Dossier (PDF)](docs/submissions/BriefReady_Round3_Submission.pdf)
 
 Built by **Team UnfilteredEngineers** — **Priyam Mishra** (Team Lead), **Ashish Kumar**, **Ayush Jaiswal**, and **Ayush Srivastava** (UIET, CSJM University, Kanpur — B.Tech CSE, 2026).

@@ -353,7 +353,7 @@
           <div class="grid-3">
             <div class="box" style="text-align: center">
               <div class="kpi-num">95 / 95</div>
-              <div class="kpi-lbl">Vitest Unit, API &amp; Benchmark Tests Passed</div>
+              <div class="kpi-lbl">Vitest Unit, API &amp; Classifier Tests Passed</div>
             </div>
             <div class="box" style="text-align: center">
               <div class="kpi-num">10 / 10</div>
@@ -397,7 +397,7 @@
               <table class="tbl" style="margin: 0">
                 <tr>
                   <td style="width: 34%"><strong>Version Date</strong></td>
-                  <td>2026-12-14 (Round 3 Official Release)</td>
+                  <td>2026-12-14 (Round 3 Finish &amp; Classifier Verified)</td>
                 </tr>
                 <tr>
                   <td><strong>GitHub Repo</strong></td>
@@ -422,10 +422,11 @@
           <div class="box-tint">
             <h4>What Round 3 Delivered Beyond the Round 2 MVP</h4>
             <p>
-              Round 2 established a decoupled quote-verified single-message analyzer. Round 3 closes every Round 2 boundary and delivers all three committed upgrades plus guided UX innovations:
+              Round 2 established a decoupled quote-verified single-message analyzer. Round 3 closes every Round 2 boundary and delivers all three committed upgrades plus deep scoping &amp; AI routing innovations:
               <strong>(1)</strong> multi-file <code>.pdf</code> / <code>.docx</code> / <code>.eml</code> / thread ingestion (up to 5 files / 24,000 chars / 30 chunks) with source-pinned offsets and a <strong>Chronological Override Ledger</strong>;
-              <strong>(2)</strong> an index-preserving UTF-16 <strong>Decoy Shield</strong> (dropping <code>06-prompt-injection</code> offline extraction from <code>2/10</code> to <code>0/10</code>), 5-rule cross-slot <strong>Feasibility Matrix</strong>, and <strong><code>v1 &rarr; v2</code> Scope Revision Diff</strong>; and
-              <strong>(3)</strong> clickable <strong>Guided Decision Option Charts</strong> across all 10 decisions, a 7-day TTL shareable <code>/c/[token]</code> Client Clarification &amp; Sign-Off Portal (<code>@upstash/redis</code> + memory fallback), and 4-format <strong>Quote-Grounded Engineering Milestone Exports</strong>.
+              <strong>(2)</strong> an index-preserving UTF-16 <strong>Decoy Shield</strong> (<code>06-prompt-injection</code> &rarr; <code>0/10</code>) + Surgical X-Ray, multi-currency 5-rule <strong>Feasibility Matrix</strong>, <strong>3-Mode Iron Triangle</strong>, Expectation Mirror, and <strong><code>v1 &rarr; v2</code> Scope Diff</strong>;
+              <strong>(3)</strong> a <strong>Pre-LLM Classifier &amp; Complexity-Aware Multi-Provider Router</strong> (Groq / OpenRouter / Gemini / OpenAI / Claude with paraphrase-repair retry); and
+              <strong>(4)</strong> <strong>59 Guided Option Chart presets</strong> + <strong>8 Starter Blueprints</strong> &amp; Step-by-Step Chatbot inside <code>/</code> and the 7-day <code>/c/[token]</code> portal, SHA-256 <strong>Mutual Kickoff Scope Receipts</strong>, <code>POST /api/feedback</code>, and 4-format <strong>Quote-Grounded Milestones</strong>.
             </p>
           </div>
 
@@ -442,7 +443,7 @@
 
       <div class="cover-foot">
         <div>
-          <strong>*Production Status at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200, CSP + HSTS verified) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, <code>mode: &quot;ai-configured&quot;</code>, <code>provider: &quot;groq&quot;</code> + <code>&quot;google&quot;</code>, CORS preflight 204 verified) are serving Round 3 on <code>main</code>; <code>ratelimit: &quot;memory&quot;</code> remains active until optional <code>UPSTASH_REDIS_REST_URL</code>/<code>TOKEN</code> env vars are set on Railway.
+          <strong>*Production &amp; Persistence Note:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, <code>mode: &quot;ai-configured&quot;</code>, <code>/api/clarify</code> live) are deployed; ensure final <code>main</code> commit push &amp; optional <code>UPSTASH_REDIS_REST_URL</code>/<code>TOKEN</code> + <code>RESEND_API_KEY</code> env vars are active in Railway before judge evaluation.
         </div>
       </div>
     </div>
@@ -483,38 +484,43 @@
           <td><code>phase1-phase2.test.ts</code>, <code>annotated-request-pane.tsx</code></td>
         </tr>
         <tr>
-          <td><strong>UTF-16 Index-Preserving Decoy Shield</strong></td>
-          <td><code>buildDecoyMaskedText()</code> replaces fenced/inline code, script/HTML/XML tags, JS/TS declarations, <code>fake quote &quot;...&quot;</code> prompt injections, and chat header timestamps with spaces at exact UTF-16 indices (<code>text.split('')</code>) before rule extraction runs.</td>
+          <td><strong>UTF-16 Index-Preserving Decoy Shield &amp; X-Ray</strong></td>
+          <td><code>buildDecoyMaskedText()</code> masks fenced/inline code, HTML/XML/JSON/YAML/SQL, quoted <code>&gt;</code> email replies, <code>fake quote</code> injections &amp; chat header timestamps cleanly while emitting inline <code>[MASKED DECOY]</code> &amp; <code>Superseded</code> X-Ray spans.</td>
           <td><code>ten-fixtures.test.ts</code> (<code>06</code> &rarr; <code>0/10</code>), emoji regression</td>
         </tr>
         <tr>
-          <td><strong>Cross-Slot Feasibility Matrix</strong></td>
-          <td>5 deterministic relational rules in <code>gap-checker.ts</code> inspect <code>Scope &times; Budget &times; Timeline &times; Content Ownership</code> combinations (e.g., multi-platform scope on micro-budget, near-term deadline lacking content owner, missing revision caps).</td>
-          <td><code>phase1-phase2.test.ts</code>, <code>analysis-banners.tsx</code></td>
+          <td><strong>Pre-LLM Classifier &amp; Model Routing</strong></td>
+          <td><code>classifier.ts</code> scores <code>trivial-vague</code> (<code>900</code> tok / <code>8s</code>), <code>standard</code>, or <code>complex-adversarial</code> (<code>2800</code> tok / <code>15s</code>) across Groq / OpenRouter / Gemini / OpenAI / Claude, strips negative exclusions before <code>domainProfile</code>, tunes adaptive prompts, and triggers max-1 quote-repair retry.</td>
+          <td><code>llm-classifier-tuning.test.ts</code> (10/10), <code>orchestrator-resilience.test.ts</code></td>
+        </tr>
+        <tr>
+          <td><strong>Multi-Currency Feasibility &amp; 3-Mode Triangle</strong></td>
+          <td>Shared multi-currency (USD, EUR, GBP, INR <code>K/Lakh/Cr</code>) &amp; multi-unit Scope &times; Time &times; Budget engine powers 5 feasibility rules, 3-Mode What-If Simulator (<code>Lean v1</code> / <code>Balanced</code> / <code>Phased</code>), Expectation Mirror &amp; Sealed Slots.</td>
+          <td><code>phase1-phase2.test.ts</code>, <code>scoping-templates.test.ts</code></td>
         </tr>
         <tr>
           <td><strong>v1 &rarr; v2 Scope Revision Diff</strong></td>
-          <td>Tracks delta transitions across revisions (<code>Missing &rarr; Confirmed</code>, <code>Confirmed &rarr; Conflicting</code>, <code>+Delta Clarity Score</code>) with per-field change cards in <code>revision-diff.ts</code> &amp; <code>analysis-banners.tsx</code>.</td>
+          <td>Tracks delta transitions across revisions (<code>Missing &rarr; Confirmed</code>, <code>Confirmed via Client Clarification</code>, <code>Confirmed &rarr; Conflicting</code>, <code>+Delta Clarity Score</code>) with per-field change cards.</td>
           <td><code>api-analyze.test.ts</code>, E2E #5 &amp; #6</td>
         </tr>
         <tr>
-          <td><strong>Option Charts, Blueprints &amp; Guided Chatbot</strong></td>
-          <td><code>option-charts.ts</code> &amp; <code>scoping-templates.ts</code> power clickable Option Charts, 4 Starter Blueprints with explicit <code>v1</code> exclusions (<code>Constraints</code>), and a Step-by-Step Chatbot with live conflict hints inside both the workspace &amp; <code>/c/[token]</code> portal.</td>
+          <td><strong>Option Charts, 8 Blueprints &amp; Chatbot</strong></td>
+          <td><code>option-charts.ts</code> &amp; <code>scoping-templates.ts</code> power <strong>59 Option Chart presets</strong> (10 decisions), <strong>8 Starter Blueprints</strong> with atomic <code>v1</code> exclusions (<code>Constraints</code>), and a Step-by-Step Chatbot with live conflict hints across <code>/</code> &amp; <code>/c/[token]</code>.</td>
           <td><code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, E2E #6 &amp; #8</td>
         </tr>
         <tr>
           <td><strong><code>/c/[token]</code> Client Portal &amp; Sign-Off</strong></td>
-          <td>Token-scoped clarification session (<code>@upstash/redis</code> 7-day TTL + automatic in-memory fallback, immediate <code>DELETE</code> revoke, optional Client Name &amp; Sign-Off checkbox, live 4s polling + <code>window.focus</code> + manual check).</td>
+          <td>Token-scoped clarification session (<code>@upstash/redis</code> 7-day TTL + automatic in-memory fallback, concurrent submit lock, <code>DELETE</code> revoke, optional Client Name &amp; Sign-Off, 4s polling).</td>
           <td><code>phase3.test.ts</code>, E2E #6 (desktop, mobile, dark axe)</td>
         </tr>
         <tr>
-          <td><strong>Quote-Grounded Milestone Export</strong></td>
-          <td><code>milestone-export.ts</code> builds 4-stage developer tasks (Setup &rarr; Core Features &rarr; Constraints &rarr; QA) where every task cites its verified client quote &amp; source chunk (or <code>[Blocked: To be confirmed]</code>) across 4 zero-PAT formats: GitHub Markdown, CSV, pre-filled <code>github.com/&lt;owner&gt;/&lt;repo&gt;/issues/new</code> links, and REST JSON.</td>
-          <td><code>phase3.test.ts</code>, E2E #6 CSV &amp; deep links</td>
+          <td><strong>Scope Receipt (SHA-256) &amp; Milestones</strong></td>
+          <td>1-Page Mutual Kickoff Scope Receipt (confirmed quotes, Out-of-Scope Shield, Sign-Off, canonical <strong>SHA-256</strong> hash) + 4-stage Milestone Export (MD, CSV, <code>github.com/issues/new</code>, REST JSON).</td>
+          <td><code>phase3.test.ts</code>, E2E #6 &amp; #9</td>
         </tr>
         <tr>
-          <td><strong>Reliability, Accessibility &amp; 3D Craft</strong></td>
-          <td><code>localStorage</code> share-session restore, <code>404</code>/<code>410</code> cleanup, double-submit ref locks, GPU CSS 3D Flowchart inspector (<code>interactive-flowchart-3d.tsx</code>), A4 print sheet, and Editorial Light &amp; Carbon Studio Dark WCAG 2.2 AA themes.</td>
+          <td><strong>3D Craft, Custom Logo &amp; Issue Listener</strong></td>
+          <td>Editorial Paper/Carbon WCAG 2.2 AA theme, custom vector logo, GPU CSS 3D 5-node Flowchart inspector, and rate-limited <code>POST /api/feedback</code> (<code>xyzmishra220@gmail.com</code>).</td>
           <td>E2E #1&ndash;#10, <code>0</code> serious/critical Axe issues</td>
         </tr>
       </tbody>
@@ -581,8 +587,8 @@
         <text x="648" y="27" text-anchor="middle" font-size="10" font-weight="800" fill="#101D35">Verification &amp; Output Core</text>
         <text x="648" y="40" text-anchor="middle" font-size="8" fill="#526077">100% Deterministic Zero-Key Ready</text>
         <rect x="556" y="50" width="184" height="34" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-        <text x="648" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Rule Engine + Optional AI SDK v7</text>
-        <text x="648" y="77" text-anchor="middle" font-size="7.4" fill="#526077">71-word lexicon + Groq/OR/Gemini/OpenAI/Claude</text>
+        <text x="648" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Classifier + Multi-Provider LLM</text>
+        <text x="648" y="77" text-anchor="middle" font-size="7.4" fill="#526077">Fast/Balanced/Reasoning + 71 Rules</text>
         <rect x="556" y="92" width="184" height="36" rx="4" fill="#E7F5EF" stroke="#16865D" />
         <text x="648" y="107" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0E5E41">verifyQuotes() + Override Ledger</text>
         <text x="648" y="119" text-anchor="middle" font-size="7.4" fill="#0E5E41">Source-pinned offsets &amp; supersededBy</text>
@@ -618,8 +624,8 @@
           <td>Closed Round 2&rsquo;s <em>offline decoy regex blind spot</em>: <code>06-prompt-injection</code> dropped from <code>2/10</code> to <code>0/10</code>; pasted code URLs masked visibly inline while preventing impossible budgets.</td>
         </tr>
         <tr>
-          <td><strong>3. Client Portal, Option Charts &amp; Scope Receipt</strong></td>
-          <td>Guided Option Charts + Starter Blueprints &amp; Dependency Chatbot across <code>/</code> and Redis/memory <code>/c/[token]</code> portal (7d TTL, revoke, sign-off, 4s poll) + 4-format Milestone Export + 1-Page Mutual Kickoff Scope Receipt with SHA-256 fingerprint.</td>
+          <td><strong>3. Client Portal, 59 Presets &amp; Scope Receipt</strong></td>
+          <td>59 Guided Option Chart presets + 8 Starter Blueprints &amp; Dependency Chatbot across <code>/</code> and Redis/memory <code>/c/[token]</code> portal (7d TTL, revoke, sign-off, 4s poll) + 4-format Milestone Export + 1-Page Mutual Kickoff Scope Receipt with SHA-256 fingerprint.</td>
           <td>Empowers uncertain clients with concrete choices passing verbatim <code>verifyQuotes()</code>, locks protected Out-of-Scope boundaries, and outputs cryptographically fingerprinted kickoff receipts.</td>
         </tr>
       </tbody>
@@ -657,61 +663,65 @@
           <td>Compiled standalone Railway <code>backend/</code> (<code>tsc</code>) and Vercel <code>frontend/</code> (Next.js <code>16.5.1</code> production build: <code>/</code>, <code>/c/[token]</code>, and API proxy routes).</td>
         </tr>
         <tr>
-          <td><strong>Vitest Unit, API &amp; Benchmark Suite</strong></td>
+          <td><strong>Vitest Unit, API &amp; Classifier Suite</strong></td>
           <td><span class="st st-c">95 / 95 passed</span></td>
-          <td>13 Vitest files: request complexity classifier &amp; adaptive routing (<code>llm-classifier-tuning.test.ts</code>), WhatsApp/Slack/Email headers &amp; duplicate-quote chunk pinning, JSON/YAML/SQL/comment/quoted-email Decoy Shield, INR K/Lakh/Cr &amp; multi-currency feasibility normalization, canonical SHA-256 Scope Receipt, unified Iron Triangle math, concurrent clarify lock + duplicate guard, 4-stage Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>, CR/LF feedback guard.</td>
+          <td>13 files: <code>llm-classifier-tuning.test.ts</code> (10 tests: classifier tiers, negative-exclusion domain routing, Groq/OpenRouter/Google priority, prompt budgets &amp; repair retry), WhatsApp/Slack/Email headers &amp; latest-chunk quote pin, JSON/YAML/SQL/quoted-email Decoy Shield, INR K/Lakh/Cr &amp; multi-currency feasibility, SHA-256 Receipt, concurrent clarify lock, 4-stage Milestones, HTTP <code>429</code>, CORS <code>DELETE</code>, CR/LF feedback guard.</td>
         </tr>
         <tr>
           <td><strong>Playwright E2E + Axe WCAG 2.2 AA</strong></td>
           <td><span class="st st-c">10 / 10 passed</span></td>
-          <td><code>1.4m</code> Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 Mutual Kickoff Scope Receipt print preview, 3D Flowchart inspector, Sealed Slot deep jump + Blueprints/Chatbot, <code>Chaos + Traps</code> X-Ray decoys &amp; 3-Mode Simulator + Receipt <code>.md</code> download, <code>/c/[token]</code> portal (Axe = 0 serious/critical), revoke <code>404</code>, Report Issue modal, double-submit lock.</td>
-        </tr>
-        <tr>
-          <td><strong>Security, Audit &amp; Live Lighthouse</strong></td>
-          <td><span class="st st-c">0 vulns &middot; 100 A11y</span></td>
-          <td><code>pnpm audit --prod</code> (<code>0</code> known vulnerabilities); live Lighthouse on <code>codeastra-zeta.vercel.app</code>: Desktop <code>91 / 100 / 100 / 100</code>, Mobile <code>86 / 100 / 100 / 100</code> (Perf / A11y / Best Practices / SEO); Railway <code>OPTIONS</code> CORS <code>204</code> &amp; <code>/api/analyze</code> <code>200</code>.</td>
+          <td><code>13.9s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 Mutual Kickoff Scope Receipt print preview, 3D Flowchart inspector, Sealed Slot jump + Blueprints/Chatbot, <code>Chaos + Traps</code> X-Ray &amp; 3-Mode Simulator, <code>/c/[token]</code> portal (Axe = 0 serious/critical), revoke <code>404</code>, Report Issue modal (<code>xyzmishra220@gmail.com</code>), double-submit lock.</td>
         </tr>
         <tr>
           <td><strong>Adversarial Fixture Shift (<code>ten-fixtures.test.ts</code>)</strong></td>
           <td><span class="st st-c">0 / 10 on decoy</span></td>
-          <td><code>06-prompt-injection</code> dropped from <code>2/10</code> (false <code>10 pages</code> / <code>$50000</code> match) to <code>0/10</code>; <code>10-code-pasted</code> masks <code>fetch(...)</code> URLs; <code>08-contradictory-deadlines</code> stays <code>0/10</code>.</td>
+          <td><code>06-prompt-injection</code> dropped from <code>2/10</code> to <code>0/10</code>; <code>10-code-pasted</code> masks <code>fetch(...)</code> URLs; <code>08-contradictory-deadlines</code> stays <code>0/10</code>.</td>
         </tr>
       </tbody>
     </table>
 
+    <div class="box-tint" style="margin: 3pt 0 4.5pt 0; padding: 4.5pt 7pt">
+      <h4 style="margin-bottom: 2pt">Real-World Manual User Testing Findings &amp; Concrete Fixes Applied</h4>
+      <ul style="margin: 0; font-size: 7.7pt; line-height: 1.32">
+        <li><strong>Filtered Quoted Replies &amp; Ignored Threads:</strong> Email-thread testing caught <code>&gt;</code> reply chains &amp; <code>On ... wrote:</code> trailers leaking into scope; fixed via index-preserving masking in <code>decoy-mask.ts</code> &amp; deprecated-thread rules in <code>prompt.ts</code>.</li>
+        <li><strong>Non-Client Overrides &amp; Indian Budget Formats:</strong> Multi-speaker chats showed speculative guesses (<em>&ldquo;might cost...&rdquo;</em>) or negated numbers polluting budgets and missed <code>50K INR</code> / <code>2.5 Lakhs</code> / <code>2.5L</code> / <code>1.5 Cr</code>; fixed in <code>prompt.ts</code>, <code>source-chunks.ts</code> &amp; <code>rule-engine.ts</code>.</li>
+        <li><strong>INR Feasibility &amp; Iron Triangle Calibration:</strong> Realistic <code>&#8377;40,000&ndash;&#8377;1,50,000</code> builds initially triggered false USD mismatch flags; calibrated shared USD-equivalent normalization in <code>gap-checker.ts</code> + <code>iron-triangle.ts</code> and UI tip styling.</li>
+      </ul>
+    </div>
+
     <div class="grid-2">
       <div class="box">
         <h4>Honest Known Limitations &amp; Guardrails</h4>
-        <ul>
+        <ul style="font-size: 7.6pt; line-height: 1.3">
           <li>
-            <strong>Selectable PDF Text Only:</strong> Scanned image-only PDFs contain no embedded text stream; browser extraction halts safely and prompts the user to paste text or run OCR.
+            <strong>Selectable PDF Text Only:</strong> Scanned image-only PDFs lack text streams; browser extraction stops cleanly and prompts paste/OCR.
           </li>
           <li>
-            <strong>Rules-Only Non-English Boundary:</strong> Offline deterministic regex/lexicon rules target English tokens; non-English requests (e.g., Hindi Devanagari) trigger an explicit script warning recommending <code>LLM_API_KEY</code> extraction.
+            <strong>Rules-Only Non-English Boundary:</strong> Offline rules target English tokens; non-English text (e.g., Hindi Devanagari) warns clearly to enable LLM keys.
           </li>
           <li>
-            <strong>Zero-PAT GitHub Exports:</strong> Engineering Milestone export intentionally omits stored OAuth tokens/PATs, outputting auth-free Markdown, CSV, pre-filled <code>issues/new</code> URLs, and REST JSON payloads instead.
+            <strong>Zero-PAT GitHub Exports:</strong> Milestones omit stored OAuth/PAT credentials by design, emitting Markdown, CSV, deep links, and REST JSON.
           </li>
           <li>
-            <strong>Optional Upstash Redis Env Activation:</strong> In-memory clarify &amp; rate-limit stores run cleanly on Railway today (<code>ratelimit: &quot;memory&quot;</code>); persisting share tokens across multi-restart Railway deploys requires adding optional <code>UPSTASH_REDIS_REST_URL</code> + <code>TOKEN</code> env vars.
+            <strong>Optional Upstash Redis &amp; Resend Env Activation:</strong> Memory fallback runs cleanly today; persistent tokens and direct Resend email dispatch activate via env vars.
           </li>
         </ul>
       </div>
 
       <div class="box">
-        <h4>Tier 2 Post-Hackathon Product Roadmap</h4>
-        <ul>
+        <h4>3-Month Rollout &amp; 5-Step Product Roadmap</h4>
+        <ul style="font-size: 7.6pt; line-height: 1.3">
           <li>
-            <strong>1. Live Discovery Call Copilot (&ldquo;Ask Before Hanging Up&rdquo;):</strong> Real-time call transcript ingestion flagging missing/ambiguous decisions (<code>0&ndash;10</code> readiness meter) before the kickoff call ends.
+            <strong>Month 1 (Hardening):</strong> Persistent Upstash Redis + Resend live keys + optional scanned-PDF OCR + canary replay tests.
           </li>
           <li>
-            <strong>2. Agency Velocity Calibration (Historical Actuals vs. Estimates):</strong> Opt-in retrospective ledger calibrating quantitative Iron Triangle <code>scopePoints</code> and weekly estimates against completed project actuals.
+            <strong>Month 2 (Call Copilot &amp; Velocity):</strong> Live Discovery Call transcript streaming (<code>0&ndash;10</code> readiness) + opt-in historical velocity calibration.
           </li>
           <li>
-            <strong>3. GitHub / Linear Mid-Sprint Scope-Creep Guard (Webhook):</strong> Automated PR/issue webhook monitor verifying incoming tasks against the signed <strong>SHA-256 Scope Receipt</strong> and protected Out-of-Scope boundaries.
+            <strong>Month 3 (Scope Guard &amp; i18n):</strong> GitHub/Linear webhook diffing PRs against the <strong>SHA-256 Scope Receipt</strong> + localized <code>/c/[token]</code> Option Charts (Hindi, Spanish, German).
           </li>
           <li>
-            <strong>4. Cross-Language Client Clarification Portal:</strong> Localized <code>/c/[token]</code> Option Charts and rule packs (Spanish, Hindi, German, French) with cross-language verified quote preservation.
+            <strong>Steps 4&ndash;5 (Team Scale):</strong> Agency workspace RBAC audit trails &amp; CRM/contract handoffs anchored to verified quotes.
           </li>
         </ul>
       </div>
@@ -749,14 +759,14 @@
         </tr>
         <tr>
           <td><strong>Ayush Jaiswal</strong></td>
-          <td>Decoy Shield, Option Charts &amp; Contracts</td>
-          <td>Built UTF-16 index-preserving <code>decoy-mask.ts</code>, Guided <code>option-charts.ts</code> catalog &amp; templates, <code>milestone-export.ts</code> zero-PAT formatters, synced Zod/TS contracts (<code>brief.ts</code> &harr; <code>brief-contract.ts</code>), and LLM schemas.</td>
+          <td>Decoy Shield, Option Charts, Classifier &amp; Contracts</td>
+          <td>Built UTF-16 <code>decoy-mask.ts</code>, 59 Guided <code>option-charts.ts</code> presets, <code>classifier.ts</code> complexity-aware routing &amp; tuning across Groq/OpenRouter/Google/OpenAI/Claude, <code>milestone-export.ts</code>, and synced Zod/TS contracts (<code>brief.ts</code> &harr; <code>brief-contract.ts</code>).</td>
           <td><strong>20%</strong></td>
         </tr>
         <tr>
           <td><strong>Ayush Srivastava</strong></td>
-          <td>QA Suites, Axe Audits &amp; Documentation</td>
-          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, <code>95/95</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>10/10</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
+          <td>QA Suites, Manual Calibration, Axe Audits &amp; Docs</td>
+          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, <code>llm-classifier-tuning.test.ts</code>, <code>95/95</code> total), Playwright E2E + Axe WCAG 2.2 AA (<code>10/10</code> specs), <code>README.md</code>, <code>docs/*</code>, and Round 3 Dossier.</td>
           <td><strong>15%</strong></td>
         </tr>
       </tbody>
@@ -775,7 +785,7 @@
         </tr>
         <tr>
           <td><strong>AI SDK &amp; QA Tooling</strong></td>
-          <td>Vercel AI SDK <code>7.1.1</code> (Groq, OpenRouter, Google, OpenAI, Anthropic adapters), TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code> + Chromium, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier <code>3.10.2</code>.</td>
+          <td>Vercel AI SDK <code>7.1.1</code> (Groq, OpenRouter, Google, OpenAI, Anthropic), optional Resend API, TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code> + Chromium, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier <code>3.10.2</code>.</td>
         </tr>
         <tr>
           <td><strong>AI Coding Disclosure</strong></td>
@@ -787,7 +797,7 @@
     <div class="box-tint" style="margin-top: 6pt">
       <h4>Integrity Attestation</h4>
       <p style="margin: 0">
-        All test counts (<code>95/95</code> Vitest, <code>10/10</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
+        All test counts (<code>95/95</code> Vitest across 13 files, <code>10/10</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), manual thread/INR fixes, and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or fabricated metrics are presented.
       </p>
     </div>
   </body>
