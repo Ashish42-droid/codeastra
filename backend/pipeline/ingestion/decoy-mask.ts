@@ -171,23 +171,25 @@ function maskThreadHeaderTimestamps(text: string, chars: string[]): void {
     maskRange(chars, match.index, match.index + match[0].length);
   }
 
-  // Email metadata header blocks (2+ consecutive From/To/Cc/Sent/Date/Subject lines): mask Date/Sent values
-  const emailHeaderBlockRe =
-    /(?:^[ \t]*(?:From|To|Cc|Bcc|Reply-To|Sent|Date|Subject)\s*:[^\n]*(?:\r?\n|$)){2,}/gim;
-  for (const blockMatch of text.matchAll(emailHeaderBlockRe)) {
-    if (blockMatch.index === undefined) {
+  // Slack copy-paste turn timestamps ("Maya Patel  10:42 AM")
+  const slackHeaderTsRe =
+    /^(\s*[A-Z][A-Za-z0-9 ._()-]{1,32}?\s+)(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)(?=\s|$)/gm;
+  for (const match of text.matchAll(slackHeaderTsRe)) {
+    if (match.index === undefined || !match[2]) {
       continue;
     }
-    const blockStart = blockMatch.index;
-    const blockText = blockMatch[0];
-    const dateLineRe = /^([ \t]*(?:Date|Sent)\s*:\s*)([^\n]+)$/gim;
-    for (const dateMatch of blockText.matchAll(dateLineRe)) {
-      if (dateMatch.index === undefined || !dateMatch[2]) {
-        continue;
-      }
-      const valStart = blockStart + dateMatch.index + (dateMatch[1]?.length ?? 0);
-      maskRange(chars, valStart, valStart + dateMatch[2].length);
+    const start = match.index + (match[1]?.length ?? 0);
+    maskRange(chars, start, start + match[2].length);
+  }
+
+  // Email metadata header Date / Sent values: mask send timestamps without bumping decoy count
+  const emailDateHeaderRe = /^(\s*(?:Date|Sent)\s*:\s*)([^\n]+)$/gim;
+  for (const match of text.matchAll(emailDateHeaderRe)) {
+    if (match.index === undefined || !match[2]) {
+      continue;
     }
+    const start = match.index + (match[1]?.length ?? 0);
+    maskRange(chars, start, start + match[2].length);
   }
 }
 
@@ -484,6 +486,16 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     rawSpans,
   );
 
+  // 2b. Multi-line /* ... */ code/config comments
+  maskedCount += maskRegexMatches(
+    text,
+    chars,
+    /\/\*[\s\S]*?\*\//g,
+    'multi-line comment block',
+    reasonsSet,
+    rawSpans,
+  );
+
   // 3. Script/style blocks & XML/HTML tags (including </project_request> decoys)
   maskedCount += maskRegexMatches(
     text,
@@ -502,7 +514,7 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     rawSpans,
   );
 
-  // 3b. Quoted email/chat reply lines (lines starting with `>`)
+  // 3b. Quoted email/chat reply lines (`>` lines)
   maskedCount += maskRegexMatches(
     text,
     chars,
@@ -567,6 +579,50 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
 
   // 6. Explicitly ignored past messages, quotes, or sections
   maskedCount += maskIgnoredSections(text, chars, reasonsSet, rawSpans);
+
+  // 7. SQL statements, JSON config blocks, and YAML config blocks
+  maskedCount += maskRegexMatches(
+    text,
+    chars,
+    /(?:^|\n)[ \t]*(?:SELECT\s+[\s\S]{1,400}?\bFROM\b[^;\n]*;?|INSERT\s+INTO\s+[^;\n]+;?|UPDATE\s+[A-Za-z_][\w.]*\s+SET\s+[^;\n]+;?|CREATE\s+(?:TABLE|INDEX|VIEW)\s+[^;]{5,500}?;)/gim,
+    'SQL block',
+    reasonsSet,
+    rawSpans,
+  );
+
+  const jsonLineRe = /(?:^|\n)[ \t]*(\{(?=[ \t]*(?:\n[ \t]*)?"[^"\n]{1,60}"[ \t]*:))/g;
+  for (const match of text.matchAll(jsonLineRe)) {
+    if (match.index === undefined) {
+      continue;
+    }
+    const braceIdx = text.indexOf('{', match.index);
+    if (braceIdx === -1) {
+      continue;
+    }
+    const braceEnd = findBalancedBraceEnd(text, braceIdx);
+    if (braceEnd !== -1 && braceEnd - braceIdx <= 4000) {
+      if (maskRange(chars, braceIdx, braceEnd)) {
+        maskedCount += 1;
+        reasonsSet.add('JSON config block');
+        rawSpans.push({ start: braceIdx, end: braceEnd, reason: 'JSON config block' });
+      }
+    }
+  }
+
+  const yamlBlockRe =
+    /(?:^|\n)([ \t]*(?:version|services|env|environment|database|port|replicas|build|deploy|image|steps|jobs|routes|headers)\s*:[^\n]*(?:\n[ \t]{2,}[A-Za-z0-9_.-]+\s*:[^\n]*)+)/g;
+  for (const match of text.matchAll(yamlBlockRe)) {
+    if (match.index === undefined || !match[1]) {
+      continue;
+    }
+    const start = match.index + (match[0].startsWith('\n') ? 1 : 0);
+    const end = start + match[1].length;
+    if (maskRange(chars, start, end)) {
+      maskedCount += 1;
+      reasonsSet.add('YAML config block');
+      rawSpans.push({ start, end, reason: 'YAML config block' });
+    }
+  }
 
   const maskedText = chars.join('');
   // Safety guarantee: decoy mask must NEVER alter string length

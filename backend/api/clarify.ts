@@ -13,6 +13,7 @@ import {
   getClarifyTtlSeconds,
   saveClarifySession,
   toPublicClarifySession,
+  withClarifyTokenLock,
   type StoredClarifySession,
 } from '../clarify/store';
 
@@ -197,17 +198,19 @@ export async function GET_CLARIFY(token: string): Promise<Response> {
 }
 
 export async function DELETE_CLARIFY(token: string): Promise<Response> {
-  const deleted = await deleteClarifySession(token);
-  if (!deleted) {
-    return errorJson('Clarification link not found or already revoked.', 404);
-  }
-  return Response.json(
-    { revoked: true, token },
-    {
-      status: 200,
-      headers: securityHeaders(),
-    },
-  );
+  return withClarifyTokenLock(token, async () => {
+    const deleted = await deleteClarifySession(token);
+    if (!deleted) {
+      return errorJson('Clarification link not found or already revoked.', 404);
+    }
+    return Response.json(
+      { revoked: true, token },
+      {
+        status: 200,
+        headers: securityHeaders(),
+      },
+    );
+  });
 }
 
 export async function POST_SUBMIT_CLARIFY(token: string, request: Request): Promise<Response> {
@@ -225,8 +228,8 @@ export async function POST_SUBMIT_CLARIFY(token: string, request: Request): Prom
     });
   }
 
-  const session = await getClarifySession(token);
-  if (!session) {
+  const preflightSession = await getClarifySession(token);
+  if (!preflightSession) {
     return errorJson(
       'Clarification link not found, expired, or has been revoked.',
       404,
@@ -273,87 +276,136 @@ export async function POST_SUBMIT_CLARIFY(token: string, request: Request): Prom
     );
   }
 
-  const nowIso = new Date().toISOString();
-  const cleanName = parsed.data.clientName?.trim();
-  const cleanNote = parsed.data.signOffNote?.trim();
+  return withClarifyTokenLock(token, async () => {
+    const session = await getClarifySession(token);
+    if (!session) {
+      return errorJson(
+        'Clarification link not found, expired, or has been revoked.',
+        404,
+        rateHeaders,
+      );
+    }
 
-  const tempRecord: ClarifySubmissionRecord = {
-    id: `sub-${session.submissions.length + 1}`,
-    submittedAt: nowIso,
-    ...(cleanName ? { clientName: cleanName } : {}),
-    answers: cleanAnswers,
-    signedOff: isSignOff,
-    clarityConfirmed: session.clarity.confirmed,
-  };
+    const nowIso = new Date().toISOString();
+    const cleanName = parsed.data.clientName?.trim();
+    const cleanNote = parsed.data.signOffNote?.trim();
 
-  const nextSubmissions = [...session.submissions, tempRecord];
-  const combinedText = buildClarificationRevisionText(session.originalText, nextSubmissions);
-  const baseChunks = session.chunks?.filter((c) => c.sourceType !== 'follow_up');
+    // Reject duplicate no-op re-submissions that add neither new answers nor sign-off changes
+    const prevSubmission = session.submissions[session.submissions.length - 1];
+    const cleanSubmittedOutOfScope = (parsed.data.outOfScope ?? [])
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const hasNewOutOfScope = cleanSubmittedOutOfScope.some(
+      (entry) => !(session.outOfScope ?? []).some((e) => e.toLowerCase() === entry.toLowerCase()),
+    );
+    const isExactDuplicateSignOffOnly =
+      cleanAnswers.length === 0 &&
+      !hasNewOutOfScope &&
+      isSignOff &&
+      Boolean(session.signOff) &&
+      session.signOff?.signedBy === (cleanName || 'Client') &&
+      (session.signOff?.note ?? '') === (cleanNote ?? '');
+    const isExactDuplicateAnswers =
+      prevSubmission !== undefined &&
+      !hasNewOutOfScope &&
+      cleanAnswers.length > 0 &&
+      prevSubmission.answers.length === cleanAnswers.length &&
+      prevSubmission.signedOff === isSignOff &&
+      prevSubmission.answers.every(
+        (prev, idx) =>
+          prev.questionId === cleanAnswers[idx]?.questionId &&
+          prev.answer === cleanAnswers[idx]?.answer,
+      );
 
-  const outcome = await runAnalyzePipeline(combinedText, {
-    ...(baseChunks && baseChunks.length > 0 ? { chunks: baseChunks } : {}),
-    ...((parsed.data.rulesOnly ?? session.rulesOnly) ? { rulesOnly: true } : {}),
-    previousSnapshot: {
-      version: session.version,
-      clarity: session.clarity,
-      ...(session.latestAnalysis
+    if (isExactDuplicateSignOffOnly || isExactDuplicateAnswers) {
+      return errorJson(
+        'Duplicate submission ignored: no new answers or sign-off changes detected.',
+        409,
+        rateHeaders,
+      );
+    }
+
+    const tempRecord: ClarifySubmissionRecord = {
+      id: `sub-${session.submissions.length + 1}`,
+      submittedAt: nowIso,
+      ...(cleanName ? { clientName: cleanName } : {}),
+      answers: cleanAnswers,
+      signedOff: isSignOff,
+      clarityConfirmed: session.clarity.confirmed,
+    };
+
+    const nextSubmissions = [...session.submissions, tempRecord];
+    const combinedText = buildClarificationRevisionText(session.originalText, nextSubmissions);
+    const baseChunks = session.chunks?.filter((c) => c.sourceType !== 'follow_up');
+
+    const outcome = await runAnalyzePipeline(combinedText, {
+      ...(baseChunks && baseChunks.length > 0 ? { chunks: baseChunks } : {}),
+      ...((parsed.data.rulesOnly ?? session.rulesOnly) ? { rulesOnly: true } : {}),
+      previousSnapshot: {
+        version: session.version,
+        clarity: session.clarity,
+        ...(session.latestAnalysis
+          ? {
+              feasibilityCount: session.latestAnalysis.feasibilityWarnings.length,
+              questionCount: session.latestAnalysis.questions.length,
+            }
+          : {}),
+      },
+    });
+
+    if (!outcome.ok) {
+      return errorJson(outcome.error, 400, rateHeaders);
+    }
+
+    tempRecord.clarityConfirmed = outcome.response.clarity.confirmed;
+
+    // Re-read latest stored state before persisting so monotonic version & outOfScope never regress
+    const latestSession = (await getClarifySession(token)) ?? session;
+    const mergedOutOfScope = mergeUniqueStrings(
+      latestSession.outOfScope ?? [],
+      parsed.data.outOfScope ?? [],
+      outcome.response.outOfScope ?? [],
+    );
+
+    const responseWithOutOfScope = {
+      ...outcome.response,
+      outOfScope: mergedOutOfScope,
+    };
+
+    const nextVersion = Math.max(session.version, latestSession.version) + 1;
+    const updatedSession: StoredClarifySession = {
+      ...latestSession,
+      version: nextVersion,
+      briefTitle: outcome.response.brief.title,
+      confirmedContext: outcome.response.brief.fields,
+      outOfScope: mergedOutOfScope,
+      openQuestions: outcome.response.questions,
+      clarity: outcome.response.clarity,
+      ...(outcome.response.revisionDiff ? { revisionDiff: outcome.response.revisionDiff } : {}),
+      latestAnalysis: responseWithOutOfScope,
+      analyzedText: outcome.cleanedText,
+      submissions: nextSubmissions,
+      ...(isSignOff
         ? {
-            feasibilityCount: session.latestAnalysis.feasibilityWarnings.length,
-            questionCount: session.latestAnalysis.questions.length,
+            signOff: {
+              signedBy: cleanName || 'Client',
+              signedAt: nowIso,
+              ...(cleanNote ? { note: cleanNote } : {}),
+            },
           }
-        : {}),
-    },
-  });
+        : latestSession.signOff
+          ? { signOff: latestSession.signOff }
+          : {}),
+    };
 
-  if (!outcome.ok) {
-    return errorJson(outcome.error, 400, rateHeaders);
-  }
+    await saveClarifySession(updatedSession);
 
-  tempRecord.clarityConfirmed = outcome.response.clarity.confirmed;
-
-  const mergedOutOfScope = mergeUniqueStrings(
-    session.outOfScope ?? [],
-    parsed.data.outOfScope ?? [],
-    outcome.response.outOfScope ?? [],
-  );
-
-  const responseWithOutOfScope = {
-    ...outcome.response,
-    outOfScope: mergedOutOfScope,
-  };
-
-  const updatedSession: StoredClarifySession = {
-    ...session,
-    version: session.version + 1,
-    briefTitle: outcome.response.brief.title,
-    confirmedContext: outcome.response.brief.fields,
-    outOfScope: mergedOutOfScope,
-    openQuestions: outcome.response.questions,
-    clarity: outcome.response.clarity,
-    ...(outcome.response.revisionDiff ? { revisionDiff: outcome.response.revisionDiff } : {}),
-    latestAnalysis: responseWithOutOfScope,
-    analyzedText: outcome.cleanedText,
-    submissions: nextSubmissions,
-    ...(isSignOff
-      ? {
-          signOff: {
-            signedBy: cleanName || 'Client',
-            signedAt: nowIso,
-            ...(cleanNote ? { note: cleanNote } : {}),
-          },
-        }
-      : session.signOff
-        ? { signOff: session.signOff }
-        : {}),
-  };
-
-  await saveClarifySession(updatedSession);
-
-  return Response.json(toPublicClarifySession(updatedSession), {
-    status: 200,
-    headers: {
-      ...securityHeaders(),
-      ...rateHeaders,
-    },
+    return Response.json(toPublicClarifySession(updatedSession), {
+      status: 200,
+      headers: {
+        ...securityHeaders(),
+        ...rateHeaders,
+      },
+    });
   });
 }

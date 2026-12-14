@@ -5,6 +5,12 @@ import {
   POST_CREATE_CLARIFY,
   POST_SUBMIT_CLARIFY,
 } from '@/backend/api/clarify';
+import { POST_FEEDBACK, resetFeedbackRingBuffer } from '@/backend/api/feedback';
+import {
+  computeScopeReceiptHash,
+  computeScopeReceiptHashSync,
+  createEditableBriefState,
+} from '@/frontend/lib/export/brief-export';
 import { resetInMemoryClarifyStore } from '@/backend/clarify/store';
 import {
   KEY_DECISION_LABELS,
@@ -254,8 +260,8 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
     expect(readyTasks.some((t) => t.sourceProvenance?.includes('Bob'))).toBe(true);
 
     const md = formatMilestonesAsGitHubMarkdown('Client Site', tasks);
-    expect(md).toContain('## M1: Scope & Architecture');
-    expect(md).toContain('Blocked: To be confirmed');
+    expect(md).toContain('## 1. Setup & Architecture');
+    expect(md).toContain('[Blocked: To be confirmed]');
     expect(md).toContain('5 pages');
 
     const csv = formatMilestonesAsCsv(tasks);
@@ -396,5 +402,147 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
     const updated = ClarifySessionPublicSchema.parse(await submitRes.json());
     expect(updated.outOfScope).toContain('No mobile app in v1');
     expect(updated.outOfScope).toContain('Excluding print brochures in v1');
+  });
+
+  it('serializes concurrent clarify submissions without dropping answers or regressing version and rejects no-op duplicates', async () => {
+    const baseRun = runDeterministicPipeline('Build a 5 page marketing website.');
+    expect(baseRun.ok).toBe(true);
+    if (!baseRun.ok) return;
+
+    const createRes = await POST_CREATE_CLARIFY(
+      new Request('http://localhost/api/clarify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          originalText: 'Build a 5 page marketing website.',
+          briefTitle: baseRun.response.brief.title,
+          confirmedContext: baseRun.response.brief.fields,
+          outOfScope: ['No mobile app in v1'],
+          openQuestions: baseRun.response.questions,
+          clarity: baseRun.response.clarity,
+          latestAnalysis: baseRun.response,
+          rulesOnly: true,
+        }),
+      }),
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { token: string };
+
+    const req1 = new Request(`http://localhost/api/clarify/${created.token}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientName: 'Alex Kim',
+        answers: [
+          {
+            questionId: 'q-budget',
+            label: 'Budget',
+            question: 'What is the budget?',
+            answer: 'Budget is $4000 fixed',
+          },
+        ],
+      }),
+    });
+    const req2 = new Request(`http://localhost/api/clarify/${created.token}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientName: 'Alex Kim',
+        signOff: true,
+        answers: [
+          {
+            questionId: 'q-rev',
+            label: 'Revision Rounds',
+            question: 'How many revisions?',
+            answer: '2 revision rounds included',
+          },
+        ],
+      }),
+    });
+
+    const [res1, res2] = await Promise.all([
+      POST_SUBMIT_CLARIFY(created.token, req1),
+      POST_SUBMIT_CLARIFY(created.token, req2),
+    ]);
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+
+    const latestRes = await GET_CLARIFY(created.token);
+    const latest = ClarifySessionPublicSchema.parse(await latestRes.json());
+    expect(latest.version).toBe(3);
+    expect(latest.submissions).toHaveLength(2);
+    expect(latest.outOfScope).toContain('No mobile app in v1');
+    expect(latest.signOff?.signedBy).toBe('Alex Kim');
+
+    const dupRes = await POST_SUBMIT_CLARIFY(
+      created.token,
+      new Request(`http://localhost/api/clarify/${created.token}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientName: 'Alex Kim',
+          signOff: true,
+          answers: [
+            {
+              questionId: 'q-rev',
+              label: 'Revision Rounds',
+              question: 'How many revisions?',
+              answer: '2 revision rounds included',
+            },
+          ],
+        }),
+      }),
+    );
+    expect(dupRes.status).toBe(409);
+  });
+
+  it('orders milestone tasks in 4 engineering stages, produces canonical SHA-256 hashes, and strips CR/LF in feedback', async () => {
+    const run = runDeterministicPipeline(
+      'Build a 5 page website with Stripe checkout on Next.js for $4000 fixed, launch 2026-07-01.',
+    );
+    expect(run.ok).toBe(true);
+    if (!run.ok) return;
+
+    const tasks = buildQuoteGroundedTasks(run.response);
+    const md = formatMilestonesAsGitHubMarkdown('Portal', tasks);
+    const idx1 = md.indexOf('## 1. Setup & Architecture');
+    const idx2 = md.indexOf('## 2. Core Features');
+    const idx3 = md.indexOf('## 3. Constraints & Integrations');
+    const idx4 = md.indexOf('## 4. QA & Acceptance');
+    expect(idx1).toBeGreaterThan(-1);
+    expect(idx2).toBeGreaterThan(idx1);
+    expect(idx3).toBeGreaterThan(idx2);
+    expect(idx4).toBeGreaterThan(idx3);
+
+    const stateA = createEditableBriefState(run.response);
+    stateA.outOfScope = ['No mobile app', 'No SEO copywriting'];
+    const stateB = {
+      ...stateA,
+      sections: [...stateA.sections].reverse(),
+      outOfScope: ['No SEO copywriting', 'No mobile app', 'No SEO copywriting'],
+    };
+    const syncA = computeScopeReceiptHashSync(stateA, null);
+    const syncB = computeScopeReceiptHashSync(stateB, null);
+    const asyncA = await computeScopeReceiptHash(stateA, null);
+    expect(syncA.fullHash).toBe(syncB.fullHash);
+    expect(asyncA.fullHash).toBe(syncA.fullHash);
+
+    resetFeedbackRingBuffer();
+    const res = await POST_FEEDBACK(
+      new Request('http://localhost/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'bug',
+          message: 'Test message with enough characters for validation.',
+          replyEmail: 'tester@example.com',
+          pageContext: 'workspace\r\nInjected-Header: evil',
+        }),
+      }),
+    );
+    expect(res.status).toBe(201);
+    const payload = (await res.json()) as { mailtoUrl?: string };
+    expect(payload.mailtoUrl).toBeTruthy();
+    expect(decodeURIComponent(payload.mailtoUrl ?? '')).not.toContain('workspace\r\n');
   });
 });

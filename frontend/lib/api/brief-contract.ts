@@ -80,6 +80,7 @@ export interface FeasibilityWarning {
   detail: string;
   involvedKeys: KeyDecisionId[];
   quotes: string[];
+  itemIds?: string[] | undefined;
 }
 
 export interface VagueTermHit {

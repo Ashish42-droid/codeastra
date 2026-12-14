@@ -25,28 +25,71 @@ export interface ExpectationAuditResult {
 const VAGUE_ILLUSION_MAP: Array<{
   pattern: RegExp;
   clientAssumes: (quote: string) => string;
-  engineeringProof: string;
+  engineeringProof: (ctx: {
+    confirmedKeys: ReadonlySet<KeyDecisionId>;
+    sealedSlotsCount: number;
+  }) => string;
 }> = [
   {
     pattern:
       /\b(?:modern|clean|sleek|minimal|minimalist|aesthetic|beautiful|stunning|fresh|cool)\b/i,
     clientAssumes: (q) => `Client imagines bespoke typography, motion & design system ("${q}").`,
-    engineeringProof: '0 verified Figma links, 0 brand guidelines, 0 UI component specs confirmed.',
+    engineeringProof: () =>
+      '0 verified Figma links, 0 brand guidelines, 0 UI component specs confirmed.',
   },
   {
     pattern: /\b(?:quickly|asap|fast|soon|urgent|urgently|immediately|rush)\b/i,
     clientAssumes: (q) => `Client expects rapid multi-day turnaround ("${q}").`,
-    engineeringProof: '0 calendar target dates locked and asset handoff owner still Missing.',
+    engineeringProof: ({ confirmedKeys }) =>
+      confirmedKeys.has('content_provider')
+        ? '0 calendar target dates locked; urgency phrasing is unverifiable for scheduling.'
+        : '0 calendar target dates locked and content handoff owner still Missing.',
   },
   {
     pattern: /\b(?:simple|easy|basic|standard|regular)\b/i,
     clientAssumes: (q) => `Client thinks "${q}" needs minimal effort despite hidden edge cases.`,
-    engineeringProof: 'No explicit screen count or out-of-scope boundaries quoted yet.',
+    engineeringProof: ({ confirmedKeys }) =>
+      confirmedKeys.has('scope_pages')
+        ? 'No acceptance criteria or out-of-scope exclusions confirmed to bound edge cases.'
+        : 'No explicit screen count or out-of-scope boundaries quoted yet.',
   },
   {
-    pattern: /\b(?:everything|complete|all features|full|custom)\b/i,
-    clientAssumes: (q) => `Client expects end-to-end delivery covering "${q}".`,
-    engineeringProof: 'Unbounded feature scope with missing acceptance tests.',
+    pattern: /\b(?:flexible|scalable|modular|future-?proof|enterprise|robust)\b/i,
+    clientAssumes: (q) =>
+      `Client imagines multi-tenant extensibility & plugin hooks implied by "${q}".`,
+    engineeringProof: ({ confirmedKeys }) =>
+      confirmedKeys.has('platform_tech')
+        ? 'Platform noted, but traffic SLA, integrations & extension boundaries remain unquoted.'
+        : '0 architecture specs, traffic SLAs, or hosting boundaries locked.',
+  },
+  {
+    pattern:
+      /\b(?:user-?friendly|intuitive|seamless|polished|professional|nice|good|high-?quality)\b/i,
+    clientAssumes: (q) =>
+      `Client expects finished UX copy, empty states & mobile ergonomics under "${q}".`,
+    engineeringProof: () =>
+      '0 wireframe states, 0 error-handling rules, and 0 subjective sign-off checks locked.',
+  },
+  {
+    pattern: /\b(?:affordable|reasonable|fair|budget-?friendly|cheap)\b/i,
+    clientAssumes: (q) =>
+      `Client assumes a low nominal fee covers full wish-list expectations ("${q}").`,
+    engineeringProof: ({ confirmedKeys }) =>
+      confirmedKeys.has('budget')
+        ? 'Cost cap stated separately, yet feature tradeoffs against budget remain unconfirmed.'
+        : '0 numeric currency ceilings or milestone payment caps confirmed.',
+  },
+  {
+    pattern: /\b(?:responsive|mobile-?friendly|all devices)\b/i,
+    clientAssumes: (q) => `Client expects tuned desktop, tablet & mobile app-like parity ("${q}").`,
+    engineeringProof: () =>
+      '0 target breakpoints, browser support tiers, or native app exclusions confirmed.',
+  },
+  {
+    pattern: /\b(?:everything|complete|all features|full|custom|etc\.?|and more)\b/i,
+    clientAssumes: (q) => `Client expects unbounded end-to-end delivery covering "${q}".`,
+    engineeringProof: ({ sealedSlotsCount }) =>
+      `Unbounded wish-list phrasing alongside ${sealedSlotsCount} unresolved scoping decisions.`,
   },
 ];
 
@@ -117,6 +160,13 @@ export function buildExpectationAudit(analysis: AnalyzeResponse): ExpectationAud
     ]),
   );
 
+  const sealedSlotsCount = analysis.clarity.decisions.filter(
+    (d) => d.status !== 'confirmed',
+  ).length;
+  const confirmedKeys = new Set<KeyDecisionId>(
+    analysis.clarity.decisions.filter((d) => d.status === 'confirmed').map((d) => d.key),
+  );
+
   const divergencePairs: ExpectationDivergencePair[] = [];
 
   for (const quote of vagueSignals.slice(0, 3)) {
@@ -128,7 +178,7 @@ export function buildExpectationAudit(analysis: AnalyzeResponse): ExpectationAud
         ? matched.clientAssumes(quote)
         : `Client expects a specific outcome implied by "${quote}".`,
       engineeringProof: matched
-        ? matched.engineeringProof
+        ? matched.engineeringProof({ confirmedKeys, sealedSlotsCount })
         : 'Flagged Unclear by verifyQuotes() — requires concrete client wording.',
       severity: 'high',
     });
@@ -157,9 +207,6 @@ export function buildExpectationAudit(analysis: AnalyzeResponse): ExpectationAud
     Math.min(15, analysis.feasibilityWarnings.length * 6 + analysis.downgradeCount * 5);
 
   const exposurePct = Math.min(100, missingExposure + penaltyExposure);
-  const sealedSlotsCount = analysis.clarity.decisions.filter(
-    (d) => d.status !== 'confirmed',
-  ).length;
 
   const decoyTelemetry = analysis.decoySummary ?? {
     maskedCount: 0,

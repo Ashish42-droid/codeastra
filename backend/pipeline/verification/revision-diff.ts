@@ -43,28 +43,61 @@ export function computeScopeRevisionDiff(input: RevisionDiffInput): ScopeRevisio
       const matchingItems = input.items.filter(
         (i) => i.decisionKey === nextDecision.key && !i.supersededBy,
       );
+      const supersededItems = input.items.filter(
+        (i) => i.decisionKey === nextDecision.key && Boolean(i.supersededBy),
+      );
       const confirmedItem = matchingItems.find((i) => i.label === 'Confirmed');
       const unclearItem = matchingItems.find((i) => i.label === 'Unclear');
 
+      const describeConfirmationSource = (item: VerifiedItem | undefined): string => {
+        if (!item) {
+          return `Confirmed ${nextDecision.label.toLowerCase()}.`;
+        }
+        if (
+          item.sourceName === 'Client Clarification' ||
+          item.pageOrSection === 'Share Portal Reply'
+        ) {
+          return `Confirmed via Client Clarification: ${item.summary}`;
+        }
+        if (
+          item.sourceName === 'Follow-up Answers' ||
+          item.pageOrSection === 'Client Clarification'
+        ) {
+          return `Confirmed via Guided Assistant: ${item.summary}`;
+        }
+        if (item.supersedes && item.supersedes.length > 0) {
+          const speakerSuffix = item.speaker ? ` (${item.speaker})` : '';
+          return `Confirmed via newer turn${speakerSuffix}: ${item.summary}`;
+        }
+        return item.summary;
+      };
+
       let reason = nextDecision.summary;
       if (prevDecision.status !== 'confirmed' && nextDecision.status === 'confirmed') {
-        reason = confirmedItem?.summary ?? `Confirmed ${nextDecision.label.toLowerCase()}.`;
+        reason = describeConfirmationSource(confirmedItem);
       } else if (prevDecision.status === 'confirmed' && nextDecision.status === 'unclear') {
         reason =
-          unclearItem?.why_vague ??
           unclearItem?.verifier_note ??
-          'Downgraded to Unclear due to conflicting statements.';
+          unclearItem?.why_vague ??
+          `Downgraded due to conflicting ${nextDecision.label.toLowerCase()} statements.`;
         contradictionNotes.push(`${nextDecision.label}: ${reason}`);
       } else if (prevDecision.status === 'missing' && nextDecision.status === 'unclear') {
         reason =
+          unclearItem?.verifier_note ??
           unclearItem?.why_vague ??
           'New wording was ambiguous and requires concrete client confirmation.';
+      } else if (prevDecision.status === 'confirmed' && nextDecision.status === 'missing') {
+        reason = `Downgraded to Missing: ${nextDecision.label.toLowerCase()} was removed or invalidated.`;
+        contradictionNotes.push(`${nextDecision.label}: ${reason}`);
       } else if (prevDecision.status === nextDecision.status) {
         // Only record same-status change if the confirmed evidence actually updated
         if (nextDecision.status !== 'confirmed') {
           continue;
         }
-        reason = `Updated confirmed scope: ${confirmedItem?.summary ?? nextDecision.summary}`;
+        reason =
+          supersededItems.length > 0
+            ? `Updated via newer turn (${supersededItems.length} prior claim superseded): ${confirmedItem?.summary ?? nextDecision.summary}`
+            : describeConfirmationSource(confirmedItem);
       }
 
       const evidenceQuote = confirmedItem?.quote ?? unclearItem?.quote ?? undefined;

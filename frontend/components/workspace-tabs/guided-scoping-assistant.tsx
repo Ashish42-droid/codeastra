@@ -88,15 +88,22 @@ export function GuidedScopingAssistant({
     }
   }
 
+  const confirmedKeySet = new Set<KeyDecisionId>(alreadyConfirmedKeys);
   const safeIndex = Math.min(stepIndex, Math.max(0, questions.length - 1));
   const currentQuestion = questions[safeIndex];
   const answeredCount = questions.filter((q) => (drafts[q.id] ?? '').trim().length > 0).length;
   const answeredDecisionCount = new Set(
     questions
-      .filter((q) => q.decisionKey && (drafts[q.id] ?? '').trim().length > 0)
+      .filter(
+        (q) =>
+          q.decisionKey &&
+          !confirmedKeySet.has(q.decisionKey) &&
+          (drafts[q.id] ?? '').trim().length > 0,
+      )
       .map((q) => q.decisionKey!),
   ).size;
   const projectedConfirmed = Math.min(totalDecisions, confirmedSoFarCount + answeredDecisionCount);
+  const predictedDelta = projectedConfirmed - confirmedSoFarCount;
   const conflicts = evaluateChatbotConflicts(questions, drafts);
   const dependencyAdjustments = computeDependencyAdjustments(questions, drafts, confirmedContext);
   const activeStepAdjustments = currentQuestion?.decisionKey
@@ -106,7 +113,6 @@ export function GuidedScopingAssistant({
     activeStepAdjustments.length > 0
       ? activeStepAdjustments
       : dependencyAdjustments.filter((adj) => adj.severity === 'high');
-  const confirmedKeySet = new Set<KeyDecisionId>(alreadyConfirmedKeys);
 
   const previewLines = questions
     .map((q) => {
@@ -189,6 +195,9 @@ export function GuidedScopingAssistant({
             </span>
             <span className="rounded-full border border-[#B7DFCE] bg-[#E7F5EF] px-2.5 py-0.5 text-xs font-semibold text-[#0E5E41] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
               Projected clarity: {projectedConfirmed}/{totalDecisions}
+              {predictedDelta > 0
+                ? ` (${confirmedSoFarCount}/${totalDecisions} → ${projectedConfirmed}/${totalDecisions}, +${predictedDelta})`
+                : ''}
             </span>
           </div>
           <p className="mt-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">

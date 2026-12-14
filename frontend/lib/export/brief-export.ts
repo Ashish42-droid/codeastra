@@ -456,6 +456,23 @@ function sha256HexSync(input: string): string {
     .join('');
 }
 
+function canonicalizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => canonicalizeValue(item));
+  }
+  if (value !== null && typeof value === 'object') {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) {
+        sorted[key] = canonicalizeValue(entry);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
 function buildCanonicalScopeReceiptPayload(
   state: EditableBriefState,
   signOff?: ClarifySignOff | null,
@@ -467,10 +484,11 @@ function buildCanonicalScopeReceiptPayload(
       key: s.key,
       label: s.label,
       value: s.value.trim(),
-      quotes: verifiedQuotesBySection?.[s.key] ?? s.quotes,
-    }));
+      quotes: [...(verifiedQuotesBySection?.[s.key] ?? s.quotes)].map((q) => q.trim()),
+    }))
+    .sort((a, b) => a.key.localeCompare(b.key));
 
-  return JSON.stringify({
+  const canonicalObject = canonicalizeValue({
     title: state.title.trim() || 'Draft Project Brief',
     clarity: {
       confirmed: state.clarity.confirmed,
@@ -478,15 +496,19 @@ function buildCanonicalScopeReceiptPayload(
       label: state.clarity.label,
     },
     confirmedSections,
-    outOfScope: [...(state.outOfScope ?? [])],
+    outOfScope: Array.from(
+      new Set((state.outOfScope ?? []).map((item) => item.trim()).filter(Boolean)),
+    ).sort(),
     signOff: signOff
       ? {
-          signedBy: signOff.signedBy,
-          signedAt: signOff.signedAt,
-          ...(signOff.note ? { note: signOff.note } : {}),
+          signedBy: signOff.signedBy.trim(),
+          signedAt: signOff.signedAt.trim(),
+          ...(signOff.note ? { note: signOff.note.trim() } : {}),
         }
       : null,
   });
+
+  return JSON.stringify(canonicalObject);
 }
 
 /**

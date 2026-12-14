@@ -20,6 +20,7 @@ import {
   computeDependencyAdjustments,
   EXCLUSIONS_DRAFT_KEY,
   evaluateChatbotConflicts,
+  mergeDeduplicatedExclusions,
   STARTER_BLUEPRINTS,
 } from '@/frontend/lib/scoping/scoping-templates';
 
@@ -270,6 +271,39 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
       expect(audit.divergencePairs.some((p) => p.slotLabel.includes('Ambiguous Phrase'))).toBe(
         true,
       );
+    }
+  });
+
+  it('keeps multi-currency chatbot conflict math aligned with Iron Triangle and merges deduplicated exclusions cleanly', () => {
+    const inrConflicts = evaluateChatbotConflicts(SAMPLE_QUESTIONS, {
+      'q-scope': 'SaaS dashboard with auth and Stripe checkout',
+      'q-deadline': 'Within 14 days',
+      'q-budget': '₹80,000 fixed',
+    });
+    expect(inrConflicts.map((c) => c.id)).toEqual(
+      expect.arrayContaining(['conflict-scope-timeline', 'conflict-scope-budget']),
+    );
+
+    const mergedExclusions = mergeDeduplicatedExclusions('No mobile app in v1; No ERP sync.', [
+      'no mobile app in v1',
+      'No custom CRM billing',
+    ]);
+    expect(mergedExclusions).toEqual([
+      'No mobile app in v1',
+      'No ERP sync.',
+      'No custom CRM billing',
+    ]);
+
+    const expandedVague = runDeterministicPipeline(
+      'Build a scalable user-friendly website quickly at a flexible budget.',
+    );
+    expect(expandedVague.ok).toBe(true);
+    if (expandedVague.ok) {
+      const audit = buildExpectationAudit(expandedVague.response);
+      expect(audit.divergencePairs.some((p) => p.slotLabel.includes('Ambiguous Phrase'))).toBe(
+        true,
+      );
+      expect(audit.exposurePct).toBeGreaterThanOrEqual(60);
     }
   });
 });

@@ -309,6 +309,82 @@ function clamp(num: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, num));
 }
 
+function classifyAxisLoad(load: number, isScope = false): TriangleAxisState {
+  if (load >= (isScope ? 70 : 72)) {
+    return 'overloaded';
+  }
+  if (load >= (isScope ? 45 : 48)) {
+    return 'stretched';
+  }
+  return 'stable';
+}
+
+function classifyHealthAndTilt(params: {
+  scopeLoad: number;
+  timePressure: number;
+  budgetPressure: number;
+  feasibilityWarningsCount: number;
+  hasUnlimitedRevisions?: boolean;
+  hasBuilderCopyShortWindow?: boolean;
+  defaultNonZeroTilt?: number;
+}): {
+  health: TriangleHealth;
+  tiltDeg: number;
+  axes: IronTriangleAssessment['axes'];
+} {
+  const {
+    scopeLoad,
+    timePressure,
+    budgetPressure,
+    feasibilityWarningsCount,
+    hasUnlimitedRevisions = false,
+    hasBuilderCopyShortWindow = false,
+    defaultNonZeroTilt = 6,
+  } = params;
+
+  const overloadedAxes =
+    (scopeLoad >= 70 ? 1 : 0) + (timePressure >= 72 ? 1 : 0) + (budgetPressure >= 72 ? 1 : 0);
+
+  const health: TriangleHealth =
+    budgetPressure >= 78 ||
+    timePressure >= 82 ||
+    overloadedAxes >= 2 ||
+    (feasibilityWarningsCount > 0 && (budgetPressure >= 68 || timePressure >= 68))
+      ? 'impossible'
+      : scopeLoad >= 52 ||
+          timePressure >= 50 ||
+          budgetPressure >= 50 ||
+          feasibilityWarningsCount > 0 ||
+          hasUnlimitedRevisions ||
+          hasBuilderCopyShortWindow
+        ? 'tight'
+        : 'balanced';
+
+  const pressureDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
+  const tiltDeg =
+    health === 'balanced'
+      ? 0
+      : clamp(
+          pressureDelta === 0
+            ? budgetPressure >= timePressure
+              ? -defaultNonZeroTilt
+              : defaultNonZeroTilt
+            : -pressureDelta,
+          -12,
+          12,
+        );
+
+  return {
+    health,
+    tiltDeg,
+    axes: {
+      scope: classifyAxisLoad(scopeLoad, true),
+      timeline: classifyAxisLoad(timePressure),
+      budget: classifyAxisLoad(budgetPressure),
+    },
+  };
+}
+
 function buildQuantitativeAssessment(params: {
   scopePoints: number;
   scopeLoad: number;
@@ -366,40 +442,14 @@ function buildQuantitativeAssessment(params: {
     budgetPressure = Math.min(100, budgetPressure + 28);
   }
 
-  const overloadedAxes =
-    (scopeLoad >= 70 ? 1 : 0) + (timePressure >= 72 ? 1 : 0) + (budgetPressure >= 72 ? 1 : 0);
-
-  const health: TriangleHealth =
-    budgetPressure >= 78 ||
-    timePressure >= 82 ||
-    overloadedAxes >= 2 ||
-    (feasibilityWarningsCount > 0 && (budgetPressure >= 68 || timePressure >= 68))
-      ? 'impossible'
-      : scopeLoad >= 52 ||
-          timePressure >= 50 ||
-          budgetPressure >= 50 ||
-          feasibilityWarningsCount > 0 ||
-          hasUnlimitedRevisions ||
-          hasBuilderCopyShortWindow
-        ? 'tight'
-        : 'balanced';
-
-  const pressureDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
-  const tiltDeg =
-    health === 'balanced'
-      ? 0
-      : clamp(
-          pressureDelta === 0 ? (budgetPressure >= timePressure ? -6 : 6) : -pressureDelta,
-          -12,
-          12,
-        );
-
-  const scopeAxis: TriangleAxisState =
-    scopeLoad >= 70 ? 'overloaded' : scopeLoad >= 45 ? 'stretched' : 'stable';
-  const timeAxis: TriangleAxisState =
-    timePressure >= 72 ? 'overloaded' : timePressure >= 48 ? 'stretched' : 'stable';
-  const budgetAxis: TriangleAxisState =
-    budgetPressure >= 72 ? 'overloaded' : budgetPressure >= 48 ? 'stretched' : 'stable';
+  const { health, tiltDeg, axes } = classifyHealthAndTilt({
+    scopeLoad,
+    timePressure,
+    budgetPressure,
+    feasibilityWarningsCount,
+    hasUnlimitedRevisions,
+    hasBuilderCopyShortWindow,
+  });
 
   const levers: RecommendedLever[] = [];
 
@@ -489,11 +539,7 @@ function buildQuantitativeAssessment(params: {
           ? `Scope load ${scopeLoad}/100 with moderate schedule/cost pressure — lock exclusions & revision caps.`
           : 'Scope, schedule, and budget signals stay balanced.',
     tiltDeg,
-    axes: {
-      scope: scopeAxis,
-      timeline: timeAxis,
-      budget: budgetAxis,
-    },
+    axes,
     metrics: {
       scopePoints,
       scopeLoad,
@@ -509,6 +555,57 @@ function buildQuantitativeAssessment(params: {
   };
 }
 
+interface NormalizedTriangleSource {
+  scopeText: string;
+  platformText: string;
+  budgetText: string;
+  deadlineText: string;
+  contentText: string;
+  revisionText: string;
+  hasTimelineConflict: boolean;
+  feasibilityWarningsCount: number;
+  unboundedAcceptanceRisk: boolean;
+  isDraftMode: boolean;
+  confirmedCount: number;
+  extraTradeoffs: string[];
+  copyMissingRegex: RegExp;
+}
+
+function evaluateNormalizedIronTriangleInput(
+  input: NormalizedTriangleSource,
+  referenceDate: Date,
+): IronTriangleAssessment {
+  const { scopePoints, scopeLoad, multiPlatform } = computeScopeComplexity(
+    input.scopeText,
+    input.platformText,
+  );
+  const { minUsd, maxUsd } = parseNormalizedBudgetsUsd(input.budgetText);
+  const estimatedWeeks = parseEstimatedWeeks(input.deadlineText, referenceDate);
+
+  const hasUnlimitedRevisions = /\bunlimited\b/i.test(input.revisionText);
+  const hasBuilderCopyShortWindow =
+    estimatedWeeks !== null &&
+    estimatedWeeks <= 4 &&
+    input.copyMissingRegex.test(input.contentText);
+
+  return buildQuantitativeAssessment({
+    scopePoints,
+    scopeLoad,
+    multiPlatform,
+    estimatedWeeks,
+    budgetUsdMin: minUsd,
+    budgetUsdMax: maxUsd,
+    hasTimelineConflict: input.hasTimelineConflict,
+    hasUnlimitedRevisions,
+    hasBuilderCopyShortWindow,
+    feasibilityWarningsCount: input.feasibilityWarningsCount,
+    unboundedAcceptanceRisk: input.unboundedAcceptanceRisk,
+    isDraftMode: input.isDraftMode,
+    confirmedCount: input.confirmedCount,
+    extraTradeoffs: input.extraTradeoffs,
+  });
+}
+
 /**
  * Evaluates quantitative Scope x Time x Budget physics from verified backend findings.
  */
@@ -519,71 +616,42 @@ export function evaluateAnalysisIronTriangle(
   const warnings: readonly FeasibilityWarning[] = analysis.feasibilityWarnings;
   const activeItems = analysis.items.filter((i: VerifiedItem) => !i.supersededBy);
 
-  const scopeText = activeItems
-    .filter(
-      (i) =>
-        i.decisionKey === 'scope_pages' ||
-        i.decisionKey === 'core_features' ||
-        i.category === 'deliverable' ||
-        i.category === 'feature',
-    )
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
-  const platformText = activeItems
-    .filter((i) => i.decisionKey === 'platform_tech')
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
-  const budgetText = activeItems
-    .filter((i) => i.decisionKey === 'budget')
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
-  const deadlineText = activeItems
-    .filter((i) => i.decisionKey === 'deadline')
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
-  const contentText = activeItems
-    .filter((i) => i.decisionKey === 'content_provider')
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
-  const revisionText = activeItems
-    .filter((i) => i.decisionKey === 'revision_rounds')
-    .map((i) => i.quote ?? i.summary)
-    .join(' ');
+  const textForCategory = (
+    keys: readonly KeyDecisionId[],
+    categories: readonly VerifiedItem['category'][] = [],
+  ) =>
+    activeItems
+      .filter(
+        (i) =>
+          (i.decisionKey !== undefined && keys.includes(i.decisionKey)) ||
+          categories.includes(i.category),
+      )
+      .map((i) => i.quote ?? i.summary)
+      .join(' ');
 
-  const { scopePoints, scopeLoad, multiPlatform } = computeScopeComplexity(scopeText, platformText);
-  const { minUsd, maxUsd } = parseNormalizedBudgetsUsd(budgetText);
-  const estimatedWeeks = parseEstimatedWeeks(deadlineText, referenceDate);
-
-  const hasTimelineConflict = activeItems.some(
-    (i) =>
-      i.label === 'Unclear' &&
-      (i.decisionKey === 'deadline' ||
-        /conflict|contradict|asap|rush/i.test(`${i.summary} ${i.quote ?? ''}`)),
+  return evaluateNormalizedIronTriangleInput(
+    {
+      scopeText: textForCategory(['scope_pages', 'core_features'], ['deliverable', 'feature']),
+      platformText: textForCategory(['platform_tech']),
+      budgetText: textForCategory(['budget']),
+      deadlineText: textForCategory(['deadline']),
+      contentText: textForCategory(['content_provider']),
+      revisionText: textForCategory(['revision_rounds']),
+      hasTimelineConflict: activeItems.some(
+        (i) =>
+          i.label === 'Unclear' &&
+          (i.decisionKey === 'deadline' ||
+            /conflict|contradict|asap|rush/i.test(`${i.summary} ${i.quote ?? ''}`)),
+      ),
+      feasibilityWarningsCount: warnings.length,
+      unboundedAcceptanceRisk: warnings.some((w) => w.ruleId === 'unbounded-acceptance-risk'),
+      isDraftMode: false,
+      confirmedCount: analysis.clarity.confirmed,
+      extraTradeoffs: warnings.map((w) => w.detail),
+      copyMissingRegex: /\b(builder will write|agency|copywriter)\b/i,
+    },
+    referenceDate,
   );
-  const hasUnlimitedRevisions = /\bunlimited\b/i.test(revisionText);
-  const hasBuilderCopyShortWindow =
-    estimatedWeeks !== null &&
-    estimatedWeeks <= 4 &&
-    /\b(builder will write|agency|copywriter)\b/i.test(contentText);
-
-  const extraTradeoffs = warnings.map((w) => w.detail);
-
-  return buildQuantitativeAssessment({
-    scopePoints,
-    scopeLoad,
-    multiPlatform,
-    estimatedWeeks,
-    budgetUsdMin: minUsd,
-    budgetUsdMax: maxUsd,
-    hasTimelineConflict,
-    hasUnlimitedRevisions,
-    hasBuilderCopyShortWindow,
-    feasibilityWarningsCount: warnings.length,
-    unboundedAcceptanceRisk: warnings.some((w) => w.ruleId === 'unbounded-acceptance-risk'),
-    isDraftMode: false,
-    confirmedCount: analysis.clarity.confirmed,
-    extraTradeoffs,
-  });
 }
 
 /**
@@ -610,48 +678,24 @@ export function evaluateDraftIronTriangle(
     return `${drafted} ${contextByKey.get(key) ?? ''}`.trim();
   };
 
-  const scopeText = `${textFor('scope_pages')} ${textFor('core_features')} ${contextByKey.get('deliverable') ?? ''}`;
-  const platformText = textFor('platform_tech');
-  const budgetText = textFor('budget');
-  const deadlineText = textFor('deadline');
-  const contentText = textFor('content_provider');
-  const revisionText = textFor('revision_rounds');
-
-  const { scopePoints, scopeLoad, multiPlatform } = computeScopeComplexity(scopeText, platformText);
-  const { minUsd, maxUsd } = parseNormalizedBudgetsUsd(budgetText);
-  const estimatedWeeks = parseEstimatedWeeks(deadlineText, referenceDate);
-
-  const hasUnlimitedRevisions = /\bunlimited\b/i.test(revisionText);
-  const hasBuilderCopyShortWindow =
-    estimatedWeeks !== null &&
-    estimatedWeeks <= 4 &&
-    /\b(builder will write|agency|tbd|not ready)\b/i.test(contentText);
-
-  return buildQuantitativeAssessment({
-    scopePoints,
-    scopeLoad,
-    multiPlatform,
-    estimatedWeeks,
-    budgetUsdMin: minUsd,
-    budgetUsdMax: maxUsd,
-    hasTimelineConflict: conflicts.some((c) => c.id === 'conflict-scope-timeline'),
-    hasUnlimitedRevisions,
-    hasBuilderCopyShortWindow,
-    feasibilityWarningsCount: conflicts.length,
-    unboundedAcceptanceRisk: false,
-    isDraftMode: true,
-    extraTradeoffs: conflicts.map((c) => `${c.title}: ${c.detail}`),
-  });
-}
-
-function classifySimulatedAxis(load: number, isScope = false): TriangleAxisState {
-  if (load >= (isScope ? 70 : 72)) {
-    return 'overloaded';
-  }
-  if (load >= 50) {
-    return 'stretched';
-  }
-  return 'stable';
+  return evaluateNormalizedIronTriangleInput(
+    {
+      scopeText: `${textFor('scope_pages')} ${textFor('core_features')} ${contextByKey.get('deliverable') ?? ''}`,
+      platformText: textFor('platform_tech'),
+      budgetText: textFor('budget'),
+      deadlineText: textFor('deadline'),
+      contentText: textFor('content_provider'),
+      revisionText: textFor('revision_rounds'),
+      hasTimelineConflict: conflicts.some((c) => c.id === 'conflict-scope-timeline'),
+      feasibilityWarningsCount: conflicts.length,
+      unboundedAcceptanceRisk: false,
+      isDraftMode: true,
+      confirmedCount: confirmedContext.filter((f) => f.status === 'confirmed').length,
+      extraTradeoffs: conflicts.map((c) => `${c.title}: ${c.detail}`),
+      copyMissingRegex: /\b(builder will write|agency|tbd|not ready)\b/i,
+    },
+    referenceDate,
+  );
 }
 
 /**
@@ -680,25 +724,13 @@ export function simulateIronTriangleMode(
     const timePressure = clamp(base.metrics.timePressure - 25, 10, 100);
     const budgetPressure = clamp(base.metrics.budgetPressure - 30, 10, 100);
     const scopePoints = Math.max(10, Math.round(base.metrics.scopePoints * 0.6));
-
-    const axes = {
-      scope: classifySimulatedAxis(scopeLoad, true),
-      timeline: classifySimulatedAxis(timePressure),
-      budget: classifySimulatedAxis(budgetPressure),
-    };
-    const health: TriangleHealth =
-      budgetPressure >= 78 || timePressure >= 82
-        ? 'impossible'
-        : scopeLoad >= 52 || timePressure >= 50 || budgetPressure >= 50
-          ? 'tight'
-          : 'balanced';
-
-    const rawDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
-    const tiltDeg =
-      health === 'balanced'
-        ? 0
-        : clamp(rawDelta === 0 ? (health === 'impossible' ? 8 : 4) : rawDelta, -12, 12);
-
+    const { health, tiltDeg, axes } = classifyHealthAndTilt({
+      scopeLoad,
+      timePressure,
+      budgetPressure,
+      feasibilityWarningsCount: 0,
+      defaultNonZeroTilt: 4,
+    });
     const existingExclusions = context?.outOfScopeCount ?? 0;
 
     return {
@@ -747,24 +779,13 @@ export function simulateIronTriangleMode(
     base.metrics.estimatedWeeks !== null
       ? Math.max(6, Math.round(base.metrics.estimatedWeeks + 4))
       : 8;
-
-  const axes = {
-    scope: classifySimulatedAxis(scopeLoad, true),
-    timeline: classifySimulatedAxis(timePressure),
-    budget: classifySimulatedAxis(budgetPressure),
-  };
-  const health: TriangleHealth =
-    budgetPressure >= 78 || timePressure >= 82
-      ? 'impossible'
-      : scopeLoad >= 52 || timePressure >= 50 || budgetPressure >= 50
-        ? 'tight'
-        : 'balanced';
-
-  const rawDelta = Math.round(((budgetPressure - timePressure) / 100) * 12);
-  const tiltDeg =
-    health === 'balanced'
-      ? 0
-      : clamp(rawDelta === 0 ? (health === 'impossible' ? 8 : 4) : rawDelta, -12, 12);
+  const { health, tiltDeg, axes } = classifyHealthAndTilt({
+    scopeLoad,
+    timePressure,
+    budgetPressure,
+    feasibilityWarningsCount: 0,
+    defaultNonZeroTilt: 4,
+  });
 
   return {
     ...base,

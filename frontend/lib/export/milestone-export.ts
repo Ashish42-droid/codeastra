@@ -7,7 +7,17 @@ import {
 } from '../api/brief-contract';
 
 export type MilestoneName =
-  'M1: Scope & Architecture' | 'M2: Core Build & Features' | 'M3: Content, QA & Launch';
+  | '1. Setup & Architecture'
+  | '2. Core Features'
+  | '3. Constraints & Integrations'
+  | '4. QA & Acceptance';
+
+export const MILESTONE_ORDER: readonly MilestoneName[] = [
+  '1. Setup & Architecture',
+  '2. Core Features',
+  '3. Constraints & Integrations',
+  '4. QA & Acceptance',
+];
 
 export interface EngineeringTask {
   id: string;
@@ -39,16 +49,26 @@ function resolveMilestoneForItem(item: VerifiedItem): MilestoneName {
   if (
     item.decisionKey === 'platform_tech' ||
     item.decisionKey === 'scope_pages' ||
-    item.decisionKey === 'budget' ||
-    item.decisionKey === 'payment_ownership' ||
+    item.decisionKey === 'audience' ||
     item.category === 'deliverable'
   ) {
-    return 'M1: Scope & Architecture';
+    return '1. Setup & Architecture';
   }
   if (item.decisionKey === 'core_features' || item.category === 'feature') {
-    return 'M2: Core Build & Features';
+    return '2. Core Features';
   }
-  return 'M3: Content, QA & Launch';
+  if (
+    item.decisionKey === 'budget' ||
+    item.decisionKey === 'deadline' ||
+    item.decisionKey === 'payment_ownership' ||
+    item.decisionKey === 'content_provider' ||
+    item.category === 'constraint' ||
+    item.category === 'date' ||
+    item.category === 'responsibility'
+  ) {
+    return '3. Constraints & Integrations';
+  }
+  return '4. QA & Acceptance';
 }
 
 function buildTaskTitle(item: VerifiedItem): string {
@@ -75,21 +95,30 @@ function buildTaskTitle(item: VerifiedItem): string {
 }
 
 const DECISION_BLOCKER_MILESTONE: Record<KeyDecisionId, MilestoneName> = {
-  scope_pages: 'M1: Scope & Architecture',
-  platform_tech: 'M1: Scope & Architecture',
-  budget: 'M1: Scope & Architecture',
-  payment_ownership: 'M1: Scope & Architecture',
-  audience: 'M1: Scope & Architecture',
-  core_features: 'M2: Core Build & Features',
-  revision_rounds: 'M2: Core Build & Features',
-  content_provider: 'M3: Content, QA & Launch',
-  deadline: 'M3: Content, QA & Launch',
-  definition_of_done: 'M3: Content, QA & Launch',
+  scope_pages: '1. Setup & Architecture',
+  platform_tech: '1. Setup & Architecture',
+  audience: '1. Setup & Architecture',
+  core_features: '2. Core Features',
+  content_provider: '3. Constraints & Integrations',
+  budget: '3. Constraints & Integrations',
+  payment_ownership: '3. Constraints & Integrations',
+  deadline: '3. Constraints & Integrations',
+  revision_rounds: '4. QA & Acceptance',
+  definition_of_done: '4. QA & Acceptance',
 };
 
+function normalizeDedupQuote(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[\s]+/g, ' ')
+    .replace(/[.,;:!?'"“”‘’]+$/g, '')
+    .trim();
+}
+
 /**
- * Generates quote-grounded engineering tasks strictly from verified Confirmed findings,
- * plus explicit Blocked tasks for unconfirmed key decisions (never silently inventing work).
+ * Generates quote-grounded engineering tasks strictly from verified Confirmed findings
+ * ordered across Setup -> Core Features -> Constraints -> QA, plus explicit
+ * [Blocked: To be confirmed] tasks for unconfirmed key decisions.
  */
 export function buildQuoteGroundedTasks(
   analysis: Pick<AnalyzeResponse, 'items' | 'clarity'>,
@@ -103,8 +132,12 @@ export function buildQuoteGroundedTasks(
 
   let idx = 1;
   for (const item of activeConfirmed) {
-    const quote = item.quote ?? '';
-    const dedupKey = `${item.decisionKey ?? item.category}:${quote.toLowerCase().trim()}`;
+    const quote = (item.quote ?? '').trim();
+    const normQuote = normalizeDedupQuote(quote);
+    if (!normQuote) {
+      continue;
+    }
+    const dedupKey = `${item.decisionKey ?? item.category}:${normQuote}`;
     if (seenKeys.has(dedupKey)) {
       continue;
     }
@@ -154,7 +187,7 @@ export function buildQuoteGroundedTasks(
     tasks.push({
       id: `task-blocked-${decision.key}`,
       milestone,
-      title: `[Blocked] Confirm ${decision.label}`,
+      title: `[Blocked: ${TBC_TEXT}] Confirm ${decision.label}`,
       priority: 'High',
       status: 'blocked',
       labels: ['briefready', 'blocked', 'needs-client-input'],
@@ -169,7 +202,17 @@ export function buildQuoteGroundedTasks(
     });
   }
 
-  return tasks;
+  const rank = new Map<MilestoneName, number>(MILESTONE_ORDER.map((m, i) => [m, i]));
+  return tasks.sort((a, b) => {
+    const mDiff = (rank.get(a.milestone) ?? 99) - (rank.get(b.milestone) ?? 99);
+    if (mDiff !== 0) {
+      return mDiff;
+    }
+    if (a.status !== b.status) {
+      return a.status === 'ready' ? -1 : 1;
+    }
+    return 0;
+  });
 }
 
 export function formatMilestonesAsGitHubMarkdown(
@@ -177,11 +220,7 @@ export function formatMilestonesAsGitHubMarkdown(
   tasks: readonly EngineeringTask[],
   outOfScope: readonly string[] = [],
 ): string {
-  const milestones: MilestoneName[] = [
-    'M1: Scope & Architecture',
-    'M2: Core Build & Features',
-    'M3: Content, QA & Launch',
-  ];
+  const milestones: readonly MilestoneName[] = MILESTONE_ORDER;
 
   const lines: string[] = [
     `# Engineering Milestones: ${title.trim() || 'Draft Project Brief'}`,

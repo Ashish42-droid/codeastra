@@ -141,8 +141,8 @@ frontend/
     export/         brief-export.ts, milestone-export.ts
     utils/          cn.ts
 scripts/            Cross-platform workspace runners (`dev.mjs`, `start.mjs`, `generate-round3-pdf.mjs`)
-tests/unit/         12 Vitest files (59 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
-tests/e2e/          8 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
+tests/unit/         12 Vitest files (83 tests covering backend, frontend helpers, phase 1–3, blueprints, fixtures)
+tests/e2e/          10 Playwright E2E specs + @axe-core/playwright WCAG 2.2 AA desktop/mobile/dark scans
 docs/
   submissions/      BriefReady_Round3_Submission.pdf (+ Round 1–2 archives & Problem Statement.txt)
   architecture.md, decisions.md, test-log.md

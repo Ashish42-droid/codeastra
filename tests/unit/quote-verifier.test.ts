@@ -167,4 +167,58 @@ describe('quote-verifier', () => {
     expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/ignore|disregard/i);
     expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/active\/current project/i);
   });
+
+  it('pins duplicate quotes in multi-turn threads to the chronologically latest active chunk', () => {
+    const text =
+      'Alice (2026-05-01 09:00): We probably want 5 pages.\nBob (2026-05-03 16:45): Confirmed final scope is 5 pages with Stripe.';
+    const chunks = [
+      {
+        id: 'chunk-1',
+        sourceName: 'Pasted Thread',
+        sourceType: 'thread' as const,
+        pageOrSection: 'Turn 1',
+        speaker: 'Alice',
+        timestamp: '2026-05-01 09:00',
+        order: 0,
+        globalStart: 0,
+        globalEnd: text.indexOf('\n'),
+        text: text.slice(0, text.indexOf('\n')),
+      },
+      {
+        id: 'chunk-2',
+        sourceName: 'Pasted Thread',
+        sourceType: 'thread' as const,
+        pageOrSection: 'Turn 2',
+        speaker: 'Bob',
+        timestamp: '2026-05-03 16:45',
+        order: 1,
+        globalStart: text.indexOf('\n') + 1,
+        globalEnd: text.length,
+        text: text.slice(text.indexOf('\n') + 1),
+      },
+    ];
+
+    const res = verifyQuotes(
+      text,
+      [
+        {
+          id: 'dup-1',
+          category: 'deliverable',
+          label: 'Confirmed',
+          summary: 'Scope confirmed as 5 pages',
+          quote: '5 pages',
+          decisionKey: 'scope_pages',
+        },
+      ],
+      chunks,
+    );
+
+    expect(res.downgradeCount).toBe(0);
+    expect(res.items[0]?.sourceId).toBe('chunk-2');
+    expect(res.items[0]?.speaker).toBe('Bob');
+    expect(res.items[0]?.timestamp).toBe('2026-05-03 16:45');
+    expect(res.items[0]?.occurrenceCount).toBe(2);
+    expect(res.items[0]!.start!).toBeGreaterThanOrEqual(chunks[1]!.globalStart);
+    expect(text.slice(res.items[0]!.start!, res.items[0]!.end!)).toBe('5 pages');
+  });
 });

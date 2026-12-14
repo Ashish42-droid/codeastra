@@ -38,6 +38,32 @@ export interface StoredClarifySession {
 }
 
 const memorySessions = new Map<string, StoredClarifySession>();
+const tokenLocks = new Map<string, Promise<void>>();
+
+/**
+ * Serializes mutations (submit / revoke) per clarify token in-process so rapid
+ * double submissions cannot overwrite versions or drop answers.
+ */
+export async function withClarifyTokenLock<T>(token: string, fn: () => Promise<T>): Promise<T> {
+  const cleanToken = token.trim();
+  const prev = tokenLocks.get(cleanToken) ?? Promise.resolve();
+  let releaseCurrent!: () => void;
+  const currentGate = new Promise<void>((resolve) => {
+    releaseCurrent = resolve;
+  });
+  const chained = prev.then(() => currentGate);
+  tokenLocks.set(cleanToken, chained);
+
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    releaseCurrent();
+    if (tokenLocks.get(cleanToken) === chained) {
+      tokenLocks.delete(cleanToken);
+    }
+  }
+}
 let cachedRedis: Redis | null = null;
 
 export function getClarifyTtlSeconds(): number {

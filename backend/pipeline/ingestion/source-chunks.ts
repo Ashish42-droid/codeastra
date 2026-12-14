@@ -32,13 +32,60 @@ const NON_SPEAKER_LABELS = new Set([
   'https',
   'mailto',
   'from',
+  'sender',
   'to',
   'cc',
+  'bcc',
   'subject',
   'date',
+  'sent',
+  'received',
+  'reply-to',
   're',
   'fwd',
+  'total',
+  'cost',
+  'price',
+  'pricing',
+  'milestone',
+  'milestones',
+  'status',
+  'priority',
+  'platform',
+  'tech',
+  'stack',
+  'hosting',
+  'audience',
+  'users',
+  'revisions',
+  'revision',
+  'payment',
+  'ownership',
+  'content',
+  'assets',
+  'acceptance',
+  'criteria',
+  'pages',
+  'screens',
+  'warning',
+  'error',
+  'update',
+  'updates',
+  'correction',
+  'revision',
+  'addendum',
 ]);
+
+const FIELD_LABEL_PREFIX_RE =
+  /^(?:budget|timeline|deadline|scope|feature|features|deliverable|deliverables|cost|price|pricing|payment|revision|revisions|content|platform|tech|hosting|audience|definition|acceptance|phase|step|option|question|answer|milestone|risk|status|note|item|total|summary|project|overview|requirements?|update|updates|correction|addendum)\b/i;
+
+function isLikelyFieldLabel(candidate: string): boolean {
+  const lower = candidate.trim().toLowerCase();
+  if (!lower) {
+    return true;
+  }
+  return NON_SPEAKER_LABELS.has(lower) || FIELD_LABEL_PREFIX_RE.test(lower);
+}
 
 interface ParsedTurnMatch {
   lineStart: number;
@@ -47,14 +94,34 @@ interface ParsedTurnMatch {
   timestamp?: string;
   body: string;
   hasExplicitTimestamp: boolean;
+  inEmailHeaderBlock?: boolean;
 }
 
 const WHATSAPP_TURN_RE =
-  /^\[?(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?,?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]?\s*[-–]\s*([^:\n]{1,40}):\s*(.+)$/;
+  /^\[?(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?,?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]?(?:\s*[-–]\s*|\s+)([^:\n]{1,40}):\s*(.+)$/;
 const ISO_OR_SLACK_TURN_RE =
   /^\[?(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]?\s+([A-Za-z][^:\n]{1,40}):\s*(.+)$/;
+const SLACK_COPY_TURN_RE =
+  /^([A-Z][A-Za-z0-9 ._()-]{1,32}?)\s{2,}(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)(?:\s+(.+))?$/;
+const SLACK_HEADER_ONLY_RE =
+  /^([A-Z][A-Za-z0-9._-]+(?:\s+[A-Z][A-Za-z0-9._-]+){0,2})\s+(\d{1,2}:\d{2}(?::\d{2})?\s*[APap][Mm])$/;
 const NAMED_TURN_RE =
   /^([A-Z][A-Za-z0-9 ._()-]{1,32}?)(?:\s*(?:\(([^)\n]{3,32})\)|\[([^\]\n]{3,32})]))?\s*:\s+(.+)$/;
+const EMAIL_FROM_RE = /^(?:From|Sender)\s*:\s*(.+)$/i;
+const EMAIL_DATE_RE = /^(?:Date|Sent)\s*:\s*(.+)$/i;
+const EMAIL_META_HEADER_RE = /^(?:To|Cc|Bcc|Subject|Reply-To)\s*:\s*.*$/i;
+
+function normalizeEmailSender(raw: string): string {
+  const withoutBrackets = raw
+    .replace(/<[^>]+>/g, '')
+    .replace(/^["'\s]+|["'\s]+$/g, '')
+    .trim();
+  if (withoutBrackets.length > 0) {
+    return withoutBrackets.slice(0, 48);
+  }
+  const emailMatch = /<([^>\s]+)>/.exec(raw);
+  return (emailMatch?.[1] ?? raw.trim()).slice(0, 48);
+}
 
 function matchThreadHeaderLine(line: string): {
   speaker: string;
@@ -67,7 +134,7 @@ function matchThreadHeaderLine(line: string): {
     const speaker = wa[2]?.trim() ?? '';
     const timestamp = wa[1]?.trim();
     const body = wa[3]?.trim() ?? '';
-    if (speaker && body && !NON_SPEAKER_LABELS.has(speaker.toLowerCase())) {
+    if (speaker && body && !isLikelyFieldLabel(speaker)) {
       return {
         speaker,
         ...(timestamp ? { timestamp } : {}),
@@ -82,11 +149,40 @@ function matchThreadHeaderLine(line: string): {
     const timestamp = iso[1]?.trim();
     const speaker = iso[2]?.trim() ?? '';
     const body = iso[3]?.trim() ?? '';
-    if (speaker && body && !NON_SPEAKER_LABELS.has(speaker.toLowerCase())) {
+    if (speaker && body && !isLikelyFieldLabel(speaker)) {
       return {
         speaker,
         ...(timestamp ? { timestamp } : {}),
         body,
+        hasExplicitTimestamp: true,
+      };
+    }
+  }
+
+  const slackCopy = SLACK_COPY_TURN_RE.exec(line);
+  if (slackCopy) {
+    const speaker = slackCopy[1]?.trim() ?? '';
+    const timestamp = slackCopy[2]?.trim();
+    const body = (slackCopy[3] ?? '').trim();
+    if (speaker && !isLikelyFieldLabel(speaker)) {
+      return {
+        speaker,
+        ...(timestamp ? { timestamp } : {}),
+        body,
+        hasExplicitTimestamp: true,
+      };
+    }
+  }
+
+  const slackHeaderOnly = SLACK_HEADER_ONLY_RE.exec(line);
+  if (slackHeaderOnly) {
+    const speaker = slackHeaderOnly[1]?.trim() ?? '';
+    const timestamp = slackHeaderOnly[2]?.trim();
+    if (speaker && !isLikelyFieldLabel(speaker)) {
+      return {
+        speaker,
+        ...(timestamp ? { timestamp } : {}),
+        body: '',
         hasExplicitTimestamp: true,
       };
     }
@@ -97,7 +193,7 @@ function matchThreadHeaderLine(line: string): {
     const speaker = named[1]?.trim() ?? '';
     const rawTs = (named[2] ?? named[3])?.trim();
     const body = named[4]?.trim() ?? '';
-    if (speaker && body && !NON_SPEAKER_LABELS.has(speaker.toLowerCase())) {
+    if (speaker && body && !isLikelyFieldLabel(speaker) && !/^\d/.test(speaker)) {
       const hasTs = Boolean(
         rawTs &&
         /\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(
@@ -144,6 +240,38 @@ function parseThreadTurnsInSlice(
       continue;
     }
 
+    const emailFrom = EMAIL_FROM_RE.exec(trimmed);
+    if (emailFrom && emailFrom[1]!.trim()) {
+      const speaker = normalizeEmailSender(emailFrom[1]!);
+      if (speaker && !isLikelyFieldLabel(speaker)) {
+        rawTurns.push({
+          lineStart,
+          lineEnd,
+          speaker,
+          body: '',
+          hasExplicitTimestamp: false,
+          inEmailHeaderBlock: true,
+        });
+        continue;
+      }
+    }
+
+    const activeTurn = rawTurns[rawTurns.length - 1];
+    if (activeTurn?.inEmailHeaderBlock && activeTurn.body === '') {
+      const emailDate = EMAIL_DATE_RE.exec(trimmed);
+      if (emailDate && emailDate[1]!.trim()) {
+        activeTurn.timestamp = emailDate[1]!.trim();
+        activeTurn.hasExplicitTimestamp = true;
+        activeTurn.lineEnd = lineEnd;
+        continue;
+      }
+      if (EMAIL_META_HEADER_RE.test(trimmed)) {
+        activeTurn.lineEnd = lineEnd;
+        continue;
+      }
+      activeTurn.inEmailHeaderBlock = false;
+    }
+
     const header = matchThreadHeaderLine(trimmed);
     if (header) {
       rawTurns.push({
@@ -157,16 +285,17 @@ function parseThreadTurnsInSlice(
     } else if (rawTurns.length > 0) {
       const prev = rawTurns[rawTurns.length - 1]!;
       prev.lineEnd = lineEnd;
-      prev.body = `${prev.body}\n${trimmed}`;
+      prev.body = prev.body ? `${prev.body}\n${trimmed}` : trimmed;
     }
   }
 
-  // Require >= 2 turns (and either explicit timestamps or >= 2 speaker turns without brief-field ambiguity)
-  if (rawTurns.length < 2) {
+  const nonEmptyTurns = rawTurns.filter((turn) => turn.body.trim().length > 0);
+  // Require >= 2 turns (and non-empty bodies)
+  if (nonEmptyTurns.length < 2) {
     return null;
   }
 
-  return rawTurns.map((turn, idx) => ({
+  return nonEmptyTurns.map((turn, idx) => ({
     id: `chunk-thread-${startOrder + idx + 1}`,
     sourceName,
     sourceType: fallbackType === 'paste' ? 'thread' : fallbackType,

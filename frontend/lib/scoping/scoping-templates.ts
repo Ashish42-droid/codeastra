@@ -148,6 +148,41 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
 ];
 
 /**
+ * Merges multiple exclusion lists or semicolon/newline strings into a clean deduplicated list
+ * while preserving original phrasing and casing of the first occurrence.
+ */
+export function mergeDeduplicatedExclusions(
+  ...sources: Array<string | readonly string[] | undefined>
+): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  for (const source of sources) {
+    if (!source) {
+      continue;
+    }
+    const items =
+      typeof source === 'string'
+        ? source
+            .split(/[;\n]/)
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+        : source.map((entry) => entry.trim()).filter(Boolean);
+
+    for (const item of items) {
+      const norm = item.toLowerCase().replace(/[.;,\s]+$/g, '');
+      if (!norm || seen.has(norm)) {
+        continue;
+      }
+      seen.add(norm);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+}
+
+/**
  * Maps a StarterBlueprint onto open ClientQuestions without overwriting already-confirmed
  * original decisions or (unless `overwriteExisting`) existing non-empty user drafts.
  */
@@ -174,38 +209,14 @@ export function applyBlueprintToQuestions(
       next[question.id] = blueprint.styleClarification;
     }
   }
-  if (overwriteExisting || (next[EXCLUSIONS_DRAFT_KEY] ?? '').trim().length === 0) {
-    next[EXCLUSIONS_DRAFT_KEY] = blueprint.restrictions.join('; ');
+  const mergedExclusions = mergeDeduplicatedExclusions(
+    next[EXCLUSIONS_DRAFT_KEY],
+    blueprint.restrictions,
+  );
+  if (mergedExclusions.length > 0) {
+    next[EXCLUSIONS_DRAFT_KEY] = mergedExclusions.join('; ');
   }
   return next;
-}
-
-function parseMaxDollarAmount(text: string): number | null {
-  const matches = Array.from(text.matchAll(/\$\s*([\d,]+(?:\.\d+)?)\s*(k)?/gi));
-  let maxVal: number | null = null;
-  for (const m of matches) {
-    const numeric = Number.parseFloat((m[1] ?? '').replace(/,/g, ''));
-    if (!Number.isFinite(numeric)) {
-      continue;
-    }
-    const scaled = m[2] ? numeric * 1000 : numeric;
-    if (maxVal === null || scaled > maxVal) {
-      maxVal = scaled;
-    }
-  }
-  return maxVal;
-}
-
-function parseMaxWeeks(text: string): number | null {
-  const weekMatch = /\b(\d{1,2})\s*weeks?\b/i.exec(text);
-  if (weekMatch?.[1]) {
-    return Number.parseInt(weekMatch[1], 10);
-  }
-  const dayMatch = /\b(\d{1,3})\s*days?\b/i.exec(text);
-  if (dayMatch?.[1]) {
-    return Math.ceil(Number.parseInt(dayMatch[1], 10) / 7);
-  }
-  return null;
 }
 
 function getCombinedDecisionDraft(
@@ -222,7 +233,7 @@ function getCombinedDecisionDraft(
 
 /**
  * Computes live restriction & feasibility warnings from selections already made
- * during the step-by-step guided scoping chatbot.
+ * during the step-by-step guided scoping chatbot using unified Iron Triangle parsers.
  */
 export function evaluateChatbotConflicts(
   questions: readonly ClientQuestion[],
@@ -242,8 +253,8 @@ export function evaluateChatbotConflicts(
       combinedScope,
     );
 
-  const maxWeeks = parseMaxWeeks(deadlineText);
-  if (isComplexScope && maxWeeks !== null && maxWeeks <= 2) {
+  const estimatedWeeks = parseEstimatedWeeks(deadlineText);
+  if (isComplexScope && estimatedWeeks !== null && estimatedWeeks <= 2) {
     tips.push({
       id: 'conflict-scope-timeline',
       severity: 'high',
@@ -253,19 +264,20 @@ export function evaluateChatbotConflicts(
     });
   }
 
-  const maxBudget = parseMaxDollarAmount(budgetText);
-  if (isComplexScope && maxBudget !== null && maxBudget <= 2500) {
+  const parsedBudget = parseNormalizedBudgetsUsd(budgetText);
+  const ceilingUsd = parsedBudget.maxUsd ?? parsedBudget.minUsd;
+  if (isComplexScope && ceilingUsd !== null && ceilingUsd <= 2500) {
     tips.push({
       id: 'conflict-scope-budget',
       severity: 'high',
       title: 'Budget vs. Scope Mismatch',
-      detail: `Selected complex features paired with $${maxBudget.toLocaleString()} ceiling require cutting custom workflows or increasing budget.`,
+      detail: `Selected complex features paired with ~$${ceilingUsd.toLocaleString('en-US')} USD ceiling require cutting custom workflows or increasing budget.`,
     });
   }
 
   if (
-    maxWeeks !== null &&
-    maxWeeks <= 4 &&
+    estimatedWeeks !== null &&
+    estimatedWeeks <= 4 &&
     /\b(builder will write|agency|tbd|not ready)\b/i.test(contentText)
   ) {
     tips.push({

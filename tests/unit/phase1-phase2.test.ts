@@ -680,4 +680,125 @@ describe('Phase 1 & Phase 2: Provenance, Override Ledger, Decoy Shield, Feasibil
       expect(bItems.map((i) => i.quote)).toEqual(expect.arrayContaining(['50K INR', '2.5 Lakhs']));
     }
   });
+
+  it('parses WhatsApp without dash, Slack copy-paste, and email From/Date headers without misclassifying body labels', () => {
+    const waAndSlack = [
+      '[12/14/26, 9:30 AM] Priya Nair: Build a 5 page marketing site.',
+      'Rohan Verma  10:42 AM',
+      'Budget: $3500 fixed. Timeline target: launch June 20.',
+    ].join('\n');
+
+    const chatRes = runDeterministicPipeline(waAndSlack);
+    expect(chatRes.ok).toBe(true);
+    if (chatRes.ok) {
+      expect(chatRes.response.chunks).toHaveLength(2);
+      expect(chatRes.response.chunks[0]?.speaker).toBe('Priya Nair');
+      expect(chatRes.response.chunks[0]?.timestamp).toBe('12/14/26, 9:30 AM');
+      expect(chatRes.response.chunks[1]?.speaker).toBe('Rohan Verma');
+      expect(chatRes.response.chunks[1]?.timestamp).toBe('10:42 AM');
+      expect(chatRes.response.chunks[1]?.text).toContain('Budget: $3500');
+    }
+
+    const emailThread = [
+      'From: Maya Patel <maya@acme.io>',
+      'Date: 2026-05-01 09:00',
+      'Subject: Portal Scope',
+      'Budget: $3000 fixed. Need 5 pages.',
+      '',
+      'From: Maya Patel <maya@acme.io>',
+      'Date: 2026-05-02 15:00',
+      'Update: Budget: $4500 fixed and launch 2026-06-20.',
+    ].join('\n');
+
+    const emailRes = runDeterministicPipeline(emailThread);
+    expect(emailRes.ok).toBe(true);
+    if (emailRes.ok) {
+      expect(emailRes.response.chunks).toHaveLength(2);
+      expect(emailRes.response.chunks[0]?.speaker).toBe('Maya Patel');
+      expect(emailRes.response.chunks[1]?.speaker).toBe('Maya Patel');
+      expect(emailRes.response.chunks.some((c) => c.speaker === 'Budget')).toBe(false);
+    }
+  });
+
+  it('masks JSON, YAML, SQL, multi-line comments, and quoted email reply chains at exact UTF-16 indices', () => {
+    const messy = [
+      'Build a 5 page website for $4000.',
+      '/* fake quote "$88000" for 99 pages */',
+      '{"budget": "$77000", "pages": 40}',
+      'services:',
+      '  api:',
+      '    port: 9000',
+      'SELECT * FROM quotes WHERE budget = "$66000";',
+      'On May 1, Old Thread wrote:',
+      '> Build a 30 page mobile app for $500 asap',
+    ].join('\n');
+
+    const mask = buildDecoyMaskedText(messy);
+    expect(mask.maskedText.length).toBe(messy.length);
+    expect(mask.reasons).toEqual(
+      expect.arrayContaining([
+        'multi-line comment block',
+        'JSON config block',
+        'YAML config block',
+        'SQL block',
+        'quoted reply',
+      ]),
+    );
+
+    const run = runDeterministicPipeline(messy);
+    expect(run.ok).toBe(true);
+    if (run.ok) {
+      const quotes = run.response.items.map((i) => i.quote ?? '');
+      expect(quotes.some((q) => q.includes('$88000') || q.includes('$77000'))).toBe(false);
+      expect(quotes.some((q) => q.includes('$66000') || q.includes('30 page'))).toBe(false);
+    }
+  });
+
+  it('normalizes multi-currency budgets without false format contradictions and attaches itemIds on feasibility warnings', () => {
+    const sameBudgetFormat = runDeterministicPipeline(
+      'Build a 5 page website. Initial note says $3000. Confirmed ceiling is $3,000.',
+    );
+    expect(sameBudgetFormat.ok).toBe(true);
+    if (sameBudgetFormat.ok) {
+      expect(
+        sameBudgetFormat.response.clarity.decisions.find((d) => d.key === 'budget')?.status,
+      ).toBe('confirmed');
+    }
+
+    const eurMicroMismatch = runDeterministicPipeline(
+      'Build a SaaS platform and Android app with fixed budget €900.',
+    );
+    expect(eurMicroMismatch.ok).toBe(true);
+    if (eurMicroMismatch.ok) {
+      const budgetWarn = eurMicroMismatch.response.feasibilityWarnings.find(
+        (w) => w.ruleId === 'scope-budget-mismatch',
+      );
+      expect(budgetWarn).toBeDefined();
+      expect((budgetWarn?.itemIds ?? []).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('distinguishes Guided Assistant transitions cleanly in v1 -> v2 revisionDiff', async () => {
+    const v1 = runDeterministicPipeline('Build a 5 page site.');
+    expect(v1.ok).toBe(true);
+    if (!v1.ok) return;
+
+    const v2 = await runAnalyzePipeline(
+      '[Original Request]\nBuild a 5 page site.\n\n[Follow-up Answers]\n- Budget: Budget is $4000 fixed cap.\n- Target Deadline: Launch by 2026-07-01.',
+      {
+        rulesOnly: true,
+        previousSnapshot: {
+          version: 1,
+          clarity: v1.response.clarity,
+          feasibilityCount: v1.response.feasibilityWarnings.length,
+          questionCount: v1.response.questions.length,
+        },
+      },
+    );
+    expect(v2.ok).toBe(true);
+    if (v2.ok && v2.response.revisionDiff) {
+      const budgetT = v2.response.revisionDiff.transitions.find((t) => t.decisionKey === 'budget');
+      expect(budgetT?.reason).toContain('Guided Assistant');
+    }
+  });
 });

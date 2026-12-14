@@ -26,9 +26,9 @@ export function PrintBriefSheet({
   return (
     <article
       aria-label="Printable mutual kickoff scope receipt"
-      className="hidden space-y-4 text-slate-900 print:block"
+      className="hidden space-y-3 text-slate-900 print:block"
     >
-      <header className="border-b-2 border-slate-900 pb-3">
+      <header className="border-b-2 border-slate-900 pb-2.5 break-inside-avoid">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BriefReadyLogo size={24} variant="print" />
@@ -50,7 +50,7 @@ export function PrintBriefSheet({
         </div>
       </header>
 
-      <section className="space-y-2">
+      <section className="space-y-2 break-inside-avoid">
         <h2 className="text-sm font-bold uppercase tracking-wide">
           Confirmed Scope &amp; Verbatim Client Quotes
         </h2>
@@ -143,7 +143,7 @@ export function PrintBriefSheet({
         )}
       </section>
 
-      <footer className="border-t border-slate-300 pt-2 text-[11px] text-slate-600">
+      <footer className="border-t border-slate-300 pt-2 text-[11px] text-slate-600 break-inside-avoid">
         {state.footerNote}
       </footer>
     </article>

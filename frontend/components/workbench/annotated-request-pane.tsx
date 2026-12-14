@@ -52,6 +52,7 @@ export function AnnotatedRequestPane({
   onJumpToQuestions,
 }: AnnotatedRequestPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const pendingJumpTargetRef = useRef<string | null>(null);
 
   const segments = useMemo(
     () => buildHighlightedSegments(sourceText, items, vagueTerms, decoySpans),
@@ -67,9 +68,15 @@ export function AnnotatedRequestPane({
   );
 
   useEffect(() => {
-    if (!selectedItemId || selectionSource !== 'finding' || !containerRef.current) {
+    const isSupersededJump = pendingJumpTargetRef.current === selectedItemId;
+    if (
+      !selectedItemId ||
+      (selectionSource !== 'finding' && !isSupersededJump) ||
+      !containerRef.current
+    ) {
       return;
     }
+    pendingJumpTargetRef.current = null;
 
     const targets = containerRef.current.querySelectorAll<HTMLElement>('[data-item-ids]');
     for (const element of targets) {
@@ -92,9 +99,15 @@ export function AnnotatedRequestPane({
     if (!overriding) {
       return 'a newer turn';
     }
-    const prov = formatItemProvenance(overriding);
-    return prov
-      ? `${prov} (“${overriding.quote ?? overriding.summary}”)`
+    const speakerStamp = overriding.speaker
+      ? overriding.timestamp
+        ? `${overriding.speaker} at ${overriding.timestamp}`
+        : overriding.speaker
+      : overriding.timestamp
+        ? overriding.timestamp
+        : formatItemProvenance(overriding);
+    return speakerStamp
+      ? `${speakerStamp} (“${overriding.quote ?? overriding.summary}”)`
       : `“${overriding.quote ?? overriding.summary}”`;
   };
 
@@ -117,7 +130,21 @@ export function AnnotatedRequestPane({
     return (
       <button
         type="button"
-        onClick={() => jumpTargetId && onSelectHighlight(jumpTargetId)}
+        onClick={() => {
+          if (!jumpTargetId) {
+            return;
+          }
+          pendingJumpTargetRef.current =
+            segment.kind === 'superseded' && segment.primaryItem?.supersededBy
+              ? segment.primaryItem.supersededBy
+              : null;
+          onSelectHighlight(jumpTargetId);
+        }}
+        data-superseded-target={
+          segment.kind === 'superseded' && segment.primaryItem?.supersededBy
+            ? segment.primaryItem.supersededBy
+            : undefined
+        }
         aria-label={ariaLabel}
         title={
           segment.kind === 'superseded'

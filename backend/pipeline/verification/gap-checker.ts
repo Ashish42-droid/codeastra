@@ -196,14 +196,27 @@ function downgradeConflictingSlotItems(items: VerifiedItem[]): void {
   const budgetConfirmed = items.filter(
     (item) => item.decisionKey === 'budget' && item.label === 'Confirmed' && !item.supersededBy,
   );
-  const distinctBudgets = new Set(
-    budgetConfirmed.map((i) => (i.quote ?? i.summary).toLowerCase().trim()),
-  );
+  const normalizedBudgetTokens = budgetConfirmed.map((i) => {
+    const raw = (i.quote ?? i.summary).trim();
+    const parsed = normalizeBudgetAmountUsd(raw);
+    return parsed ? `usd:${parsed.usd}` : `raw:${raw.toLowerCase()}`;
+  });
+  const distinctBudgets = new Set(normalizedBudgetTokens);
   const hasMilestoneCue = budgetConfirmed.some((i) =>
     /(?:deposit|milestone|phase|upfront)/i.test(`${i.summary} ${i.quote ?? ''}`),
   );
   if (distinctBudgets.size >= 2 && !hasMilestoneCue) {
-    const listedBudgets = Array.from(distinctBudgets).slice(0, 4).join(', ');
+    const listedBudgets = Array.from(
+      new Set(
+        budgetConfirmed.map((i) => {
+          const raw = (i.quote ?? i.summary).trim();
+          const parsed = normalizeBudgetAmountUsd(raw);
+          return parsed ? `${raw} (~$${parsed.usd} USD)` : raw;
+        }),
+      ),
+    )
+      .slice(0, 4)
+      .join(', ');
     for (const item of budgetConfirmed) {
       item.label = 'Unclear';
       item.why_vague = `Conflicting budget figures (${listedBudgets}) appear in the same request without milestone context.`;
@@ -253,47 +266,89 @@ export function collectScopeWarnings(items: readonly VerifiedItem[]): string[] {
   return [];
 }
 
-function parseBudgetMicroThreshold(quote: string): { isMicro: boolean; quote: string } {
-  const raw = quote.trim();
+const CURRENCY_USD_RATES: Record<string, number> = {
+  USD: 1,
+  $: 1,
+  DOLLAR: 1,
+  DOLLARS: 1,
+  BUCK: 1,
+  BUCKS: 1,
+  EUR: 1.08,
+  '€': 1.08,
+  GBP: 1.27,
+  '£': 1.27,
+  INR: 0.012,
+  RS: 0.012,
+  '₹': 0.012,
+  RUPEE: 0.012,
+  RUPEES: 0.012,
+};
+
+function suffixScaleFactor(rawSuffix: string | undefined): number {
+  if (!rawSuffix) {
+    return 1;
+  }
+  const s = rawSuffix.toLowerCase();
+  if (s === 'k') return 1_000;
+  if (s === 'm') return 1_000_000;
+  if (s === 'l' || s.startsWith('lakh')) return 100_000;
+  if (s === 'cr' || s.startsWith('crore')) return 10_000_000;
+  return 1;
+}
+
+export function normalizeBudgetAmountUsd(
+  raw: string,
+): { usd: number; quote: string; isInr: boolean; rawAmount: number } | null {
+  const cleaned = raw.trim();
   const match =
     /(?:(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(lakhs?|lacs?|crores?|cr|million|[kmL])?|(\d[\d,]*(?:\.\d{1,2})?)\s*(lakhs?|lacs?|crores?|cr|million|[kmL])?\s*(USD|EUR|GBP|INR|Rs\.?|dollars?|rupees?|bucks)?)/i.exec(
-      raw,
+      cleaned,
     );
   if (!match) {
-    return { isMicro: false, quote: raw };
+    return null;
   }
   const suffixRaw = (match[3] ?? match[5] ?? '').toLowerCase();
-  const currency = (match[1] ?? match[6] ?? '').toUpperCase();
-  if (!currency && !suffixRaw) {
-    return { isMicro: false, quote: raw };
+  const rawCurrency = (match[1] ?? match[6] ?? '').replace(/\./g, '').toUpperCase();
+  if (!rawCurrency && !suffixRaw) {
+    return null;
   }
   const numStr = (match[2] ?? match[4] ?? '0').replace(/,/g, '');
-  let amount = Number.parseFloat(numStr);
-  if (!Number.isFinite(amount)) {
-    return { isMicro: false, quote: raw };
+  const qty = Number.parseFloat(numStr);
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return null;
   }
-  if (suffixRaw === 'k') {
-    amount *= 1_000;
-  } else if (suffixRaw === 'm' || suffixRaw === 'million') {
-    amount *= 1_000_000;
-  } else if (suffixRaw === 'l' || suffixRaw.startsWith('lakh') || suffixRaw.startsWith('lac')) {
-    amount *= 100_000;
-  } else if (suffixRaw === 'cr' || suffixRaw.startsWith('crore')) {
-    amount *= 10_000_000;
-  }
+  let scale = suffixScaleFactor(suffixRaw);
+  if (suffixRaw === 'million') scale = 1_000_000;
+  else if (suffixRaw.startsWith('lac')) scale = 100_000;
+  const rawAmount = qty * scale;
 
   const isInr =
-    currency.startsWith('INR') ||
-    currency.startsWith('RS') ||
-    currency === '₹' ||
-    currency.startsWith('RUPEE') ||
+    rawCurrency.startsWith('INR') ||
+    rawCurrency.startsWith('RS') ||
+    rawCurrency === '₹' ||
+    rawCurrency.startsWith('RUPEE') ||
     suffixRaw === 'l' ||
     suffixRaw.startsWith('lakh') ||
     suffixRaw.startsWith('lac') ||
     suffixRaw === 'cr' ||
     suffixRaw.startsWith('crore');
-  const isMicro = isInr ? amount < 50_000 : amount < 1_500;
-  return { isMicro, quote: raw };
+  const effectiveCurrency = rawCurrency || (isInr ? 'INR' : 'USD');
+  const rate = CURRENCY_USD_RATES[effectiveCurrency] ?? 1;
+  return {
+    usd: Math.round(rawAmount * rate),
+    quote: cleaned,
+    isInr,
+    rawAmount,
+  };
+}
+
+function parseBudgetMicroThreshold(quote: string): { isMicro: boolean; quote: string } {
+  const parsed = normalizeBudgetAmountUsd(quote);
+  if (!parsed) {
+    return { isMicro: false, quote: quote.trim() };
+  }
+  const isMicro = parsed.isInr ? parsed.rawAmount < 50_000 : parsed.usd < 1_500;
+  return { isMicro, quote: parsed.quote };
 }
 
 function parseScopePageCount(quote: string): number {
@@ -359,19 +414,21 @@ export function checkFeasibilityMatrix(
   );
 
   const budgetItems = activeConfirmed.filter((i) => i.decisionKey === 'budget');
-  const microBudgets = budgetItems
-    .map((b) => parseBudgetMicroThreshold(b.quote ?? b.summary))
-    .filter((b) => b.isMicro);
+  const microBudgetEntries = budgetItems
+    .map((item) => ({ item, threshold: parseBudgetMicroThreshold(item.quote ?? item.summary) }))
+    .filter((entry) => entry.threshold.isMicro);
 
   // 1. Complex / multi-deliverable / large scope vs micro-budget
   if (
-    microBudgets.length > 0 &&
+    microBudgetEntries.length > 0 &&
     (deliverableFamilies.size >= 2 || maxPages >= 12 || hasComplexDeliverable)
   ) {
-    const scopeQuotes = [...deliverableItems, ...scopeItems]
-      .map((i) => i.quote)
-      .filter((q): q is string => Boolean(q));
-    const budgetQuotes = microBudgets.map((b) => b.quote);
+    const scopeItemsMerged = [...deliverableItems, ...scopeItems];
+    const scopeQuotes = scopeItemsMerged.map((i) => i.quote).filter((q): q is string => Boolean(q));
+    const budgetQuotes = microBudgetEntries.map((b) => b.threshold.quote);
+    const involvedIds = Array.from(
+      new Set([...scopeItemsMerged.map((i) => i.id), ...microBudgetEntries.map((b) => b.item.id)]),
+    );
     warnings.push({
       id: 'feas-scope-budget-mismatch',
       ruleId: 'scope-budget-mismatch',
@@ -380,6 +437,7 @@ export function checkFeasibilityMatrix(
       detail: `Complex or multi-part scope (${scopeQuotes.slice(0, 3).join(', ') || `${maxPages} pages`}) is paired with a constrained budget (${budgetQuotes.join(', ')}). Confirm phased MVP priorities or budget ceiling.`,
       involvedKeys: ['scope_pages', 'budget'],
       quotes: [...scopeQuotes.slice(0, 2), ...budgetQuotes.slice(0, 1)],
+      itemIds: involvedIds,
     });
   }
 
@@ -392,6 +450,9 @@ export function checkFeasibilityMatrix(
   const contentStatus = decisionMap.get('content_provider')?.status;
   if (tightDaysList.length > 0 && (contentStatus === 'missing' || contentStatus === 'unclear')) {
     const dQuote = tightDaysList[0]!.item.quote ?? tightDaysList[0]!.item.summary;
+    const contentIds = activeConfirmed
+      .filter((i) => i.decisionKey === 'content_provider')
+      .map((i) => i.id);
     warnings.push({
       id: 'feas-timeline-content',
       ruleId: 'timeline-without-content-owner',
@@ -400,6 +461,7 @@ export function checkFeasibilityMatrix(
       detail: `Target timeframe "${dQuote}" leaves <= 3 weeks, while Content & Asset Provider is ${contentStatus}. Confirm who supplies copy and media immediately.`,
       involvedKeys: ['deadline', 'content_provider'],
       quotes: [dQuote],
+      itemIds: Array.from(new Set([tightDaysList[0]!.item.id, ...contentIds])),
     });
   }
 
@@ -409,6 +471,7 @@ export function checkFeasibilityMatrix(
     (maxPages >= 8 || deliverableFamilies.size >= 2 || hasComplexDeliverable)
   ) {
     const dQuote = veryTight[0]!.item.quote ?? veryTight[0]!.item.summary;
+    const scopeIds = [...deliverableItems, ...scopeItems].map((i) => i.id);
     warnings.push({
       id: 'feas-timeline-scope',
       ruleId: 'timeline-scope-pressure',
@@ -417,6 +480,7 @@ export function checkFeasibilityMatrix(
       detail: `Requested timeframe "${dQuote}" (<= 2 weeks) competes with multi-screen or application scope. Confirm launch MVP cutoffs.`,
       involvedKeys: ['deadline', 'scope_pages'],
       quotes: [dQuote],
+      itemIds: Array.from(new Set([veryTight[0]!.item.id, ...scopeIds])),
     });
   }
 
@@ -439,6 +503,7 @@ export function checkFeasibilityMatrix(
       detail: `Platform "${pQuote}" does not natively build "${dQuote}". Confirm separate stacks or revise platform choice.`,
       involvedKeys: ['platform_tech', 'scope_pages'],
       quotes: [pQuote, dQuote],
+      itemIds: [staticSitePlatform.id, customBackendOrMobile.id],
     });
   }
 
@@ -462,6 +527,7 @@ export function checkFeasibilityMatrix(
         .map((s) => s.quote)
         .filter((q): q is string => Boolean(q))
         .slice(0, 2),
+      itemIds: scopeItems.map((s) => s.id),
     });
   }
 

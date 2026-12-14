@@ -64,6 +64,10 @@ function errorJson(message: string, status: number, extra: Record<string, string
   );
 }
 
+function stripHeaderControlChars(value: string): string {
+  return value.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+}
+
 function buildMailtoUrl(params: {
   recipient: string;
   ticketId: string;
@@ -72,17 +76,22 @@ function buildMailtoUrl(params: {
   replyEmail?: string | undefined;
   pageContext?: string | undefined;
 }): string {
-  const subject = `[BriefReady ${params.category.toUpperCase()}] Issue ${params.ticketId}`;
+  const safeRecipient = stripHeaderControlChars(params.recipient);
+  const safeCategory = stripHeaderControlChars(params.category).toUpperCase();
+  const safeTicketId = stripHeaderControlChars(params.ticketId);
+  const safeReply = params.replyEmail ? stripHeaderControlChars(params.replyEmail) : undefined;
+  const safeContext = params.pageContext ? stripHeaderControlChars(params.pageContext) : undefined;
+  const subject = `[BriefReady ${safeCategory}] Issue ${safeTicketId}`;
   const bodyLines = [
-    `Ticket ID: ${params.ticketId}`,
-    `Category: ${params.category}`,
-    params.pageContext ? `Page: ${params.pageContext}` : null,
-    params.replyEmail ? `Reply Email: ${params.replyEmail}` : null,
+    `Ticket ID: ${safeTicketId}`,
+    `Category: ${safeCategory.toLowerCase()}`,
+    safeContext ? `Page: ${safeContext}` : null,
+    safeReply ? `Reply Email: ${safeReply}` : null,
     '',
     params.message,
   ].filter((line): line is string => line !== null);
 
-  return `mailto:${params.recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  return `mailto:${safeRecipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }
 
 export async function POST_FEEDBACK(request: Request): Promise<Response> {
@@ -140,31 +149,39 @@ export async function POST_FEEDBACK(request: Request): Promise<Response> {
   }
 
   const { category, message, replyEmail, pageContext } = validated.data;
-  const recipient = resolveRecipientEmail();
-  const ticketId = `fb_${crypto.randomBytes(4).toString('hex')}`;
+  const safeRecipient = stripHeaderControlChars(resolveRecipientEmail());
+  const safeCategory = stripHeaderControlChars(category) as FeedbackCategory;
+  const safeReplyEmail = replyEmail ? stripHeaderControlChars(replyEmail) : undefined;
+  const safePageContext = pageContext ? stripHeaderControlChars(pageContext) : undefined;
+  const ticketId = stripHeaderControlChars(`fb_${crypto.randomBytes(4).toString('hex')}`);
+  const safeSubject = stripHeaderControlChars(
+    `[BriefReady ${safeCategory.toUpperCase()}] Issue ${ticketId}`,
+  );
   const resendKey = (process.env.RESEND_API_KEY ?? '').trim();
 
   let deliveredByEmail = false;
   if (resendKey) {
     try {
-      const fromAddress =
-        (process.env.RESEND_FROM_EMAIL ?? '').trim() || 'BriefReady Issues <onboarding@resend.dev>';
+      const fromAddress = stripHeaderControlChars(
+        (process.env.RESEND_FROM_EMAIL ?? '').trim() || 'BriefReady Issues <onboarding@resend.dev>',
+      );
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           Authorization: `Bearer ${resendKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           from: fromAddress,
-          to: [recipient],
-          ...(replyEmail ? { reply_to: replyEmail } : {}),
-          subject: `[BriefReady ${category.toUpperCase()}] Issue ${ticketId}`,
+          to: [safeRecipient],
+          ...(safeReplyEmail ? { reply_to: safeReplyEmail } : {}),
+          subject: safeSubject,
           text: [
             `Ticket ID: ${ticketId}`,
-            `Category: ${category}`,
-            pageContext ? `Context: ${pageContext}` : '',
-            replyEmail ? `Reply-To: ${replyEmail}` : '',
+            `Category: ${safeCategory}`,
+            safePageContext ? `Context: ${safePageContext}` : '',
+            safeReplyEmail ? `Reply-To: ${safeReplyEmail}` : '',
             '',
             message,
           ]
@@ -182,14 +199,14 @@ export async function POST_FEEDBACK(request: Request): Promise<Response> {
 
   recordFeedbackTicket({
     ticketId,
-    category,
+    category: safeCategory,
     messageLength: message.length,
     createdAt: new Date().toISOString(),
     mode,
   });
 
   // Sanitized server telemetry (never log message body or replyEmail PII)
-  console.info('[briefready] feedback_recorded', { ticketId, category, mode });
+  console.info('[briefready] feedback_recorded', { ticketId, category: safeCategory, mode });
 
   const responseBody: FeedbackResponse =
     mode === 'email'
@@ -197,20 +214,20 @@ export async function POST_FEEDBACK(request: Request): Promise<Response> {
           ok: true,
           ticketId,
           mode,
-          recipient,
+          recipient: safeRecipient,
         }
       : {
           ok: true,
           ticketId,
           mode,
-          recipient,
+          recipient: safeRecipient,
           mailtoUrl: buildMailtoUrl({
-            recipient,
+            recipient: safeRecipient,
             ticketId,
-            category,
+            category: safeCategory,
             message,
-            replyEmail,
-            pageContext,
+            replyEmail: safeReplyEmail,
+            pageContext: safePageContext,
           }),
         };
 

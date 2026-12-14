@@ -120,6 +120,7 @@ export const FeasibilityWarningSchema = z.object({
   detail: z.string().min(1),
   involvedKeys: z.array(KeyDecisionIdSchema),
   quotes: z.array(z.string()),
+  itemIds: z.array(z.string()).optional(),
 });
 export type FeasibilityWarning = z.infer<typeof FeasibilityWarningSchema>;
 
