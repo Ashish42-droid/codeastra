@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runDeterministicPipeline } from '@/backend/pipeline';
+import { runAnalyzePipeline, runDeterministicPipeline } from '@/backend/pipeline';
 import { KEY_DECISION_LABELS, type ClientQuestion } from '@/frontend/lib/api/brief-contract';
 import {
   buildEditedMarkdown,
@@ -304,6 +304,87 @@ describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
         true,
       );
       expect(audit.exposurePct).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it('preserves INR currency in Iron Triangle and avoids false Impossible/HIGH mismatch on realistic ₹40,000 MVP dashboard', async () => {
+    const finTrackText = [
+      '[10:02 AM] Rahul (Client): Hi team, I want to get a SaaS dashboard built for my company "FinTrack". My budget is around ₹40,000, and I need the launch by Jan 15, 2027.',
+      '[10:15 AM] Priya (PM): Sure Rahul! Do you also need a payment gateway (Razorpay) and user authentication?',
+      '[10:22 AM] Rahul (Client): Yes, authentication is necessary.',
+    ].join('\n\n');
+
+    const analyzed = runDeterministicPipeline(finTrackText);
+    expect(analyzed.ok).toBe(true);
+    if (!analyzed.ok) {
+      return;
+    }
+
+    expect(analyzed.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+      'confirmed',
+    );
+    expect(analyzed.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+      'confirmed',
+    );
+    // Realistic ₹40,000 dashboard with 4.5-week timeline must NOT trigger HIGH scope-budget-mismatch
+    expect(
+      analyzed.response.feasibilityWarnings.some((w) => w.ruleId === 'scope-budget-mismatch'),
+    ).toBe(false);
+
+    const refDate = new Date('2026-12-14T12:00:00Z');
+    const triangle = evaluateAnalysisIronTriangle(analyzed.response, refDate);
+    expect(triangle.health).not.toBe('impossible');
+    expect(triangle.axes.budget).toBe('stable');
+    expect(triangle.metrics.currency).toBe('INR');
+    expect(triangle.metrics.budgetLocalMin).toBe(40_000);
+    expect(triangle.summary).not.toContain('USD');
+    expect(triangle.summary).not.toContain('$480');
+
+    // When Core Features, Budget, and Deadline are all Confirmed with no HIGH risks,
+    // unbounded-acceptance-risk is suppressed and Iron Triangle stays Balanced.
+    const confirmedFinTrack = await runAnalyzePipeline(finTrackText, {
+      extractor: async () => ({
+        ok: true,
+        provider: 'google',
+        modelId: 'gemini-3.5-flash',
+        items: [
+          {
+            id: 'llm-ft-feat',
+            category: 'feature',
+            label: 'Confirmed',
+            summary: 'User authentication required',
+            quote: 'authentication is necessary',
+            decisionKey: 'core_features',
+          },
+        ],
+      }),
+    });
+    expect(confirmedFinTrack.ok).toBe(true);
+    if (confirmedFinTrack.ok) {
+      expect(confirmedFinTrack.response.feasibilityWarnings).toHaveLength(0);
+      const balancedTriangle = evaluateAnalysisIronTriangle(confirmedFinTrack.response, refDate);
+      expect(balancedTriangle.health).toBe('balanced');
+    }
+
+    // When INR budget IS genuinely unrealistic (e.g. ₹10,000 for multi-app bundle), Iron Triangle flags Impossible in INR (never $)
+    const lowInr = runDeterministicPipeline(
+      'Need a web app + Android app + admin dashboard for ₹10,000 within 2 weeks.',
+    );
+    expect(lowInr.ok).toBe(true);
+    if (lowInr.ok) {
+      expect(lowInr.response.feasibilityWarnings.map((w) => w.ruleId)).toContain(
+        'scope-budget-mismatch',
+      );
+      const lowTriangle = evaluateAnalysisIronTriangle(lowInr.response, refDate);
+      expect(lowTriangle.health).toBe('impossible');
+      expect(lowTriangle.metrics.currency).toBe('INR');
+      expect(lowTriangle.metrics.budgetLocalMin).toBe(10_000);
+      expect(lowTriangle.summary).toContain('₹10,000 INR');
+      expect(lowTriangle.summary).not.toContain('$');
+      const raiseLever = lowTriangle.levers.find((l) => l.id === 'lever-raise-budget');
+      expect(raiseLever?.label).toContain('₹');
+      expect(raiseLever?.label).not.toContain('$');
+      expect(raiseLever?.templateText).toContain('₹');
     }
   });
 });

@@ -367,31 +367,53 @@ export function AnalysisBanners({
         </aside>
       )}
 
-      {feasibilityWarnings.length > 0 && (
-        <aside
-          aria-label="Cross-slot feasibility checks"
-          className="rounded-xl border border-[#F1C4C7] bg-[#FDF0F1] px-4 py-3 text-xs text-[#9B232B] dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-100"
-        >
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div className="space-y-1.5">
-              <p className="font-semibold">
-                Scope × Budget × Timeline Feasibility Checks ({feasibilityWarnings.length})
-              </p>
-              <ul className="space-y-1">
-                {feasibilityWarnings.map((fw) => (
-                  <li key={fw.id}>
-                    <span className="mr-1.5 rounded border border-current/25 px-1.5 py-0.5 text-[10px] font-bold uppercase">
-                      {fw.severity}
-                    </span>
-                    <strong>{fw.title}:</strong> {fw.detail}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </aside>
-      )}
+      {feasibilityWarnings.length > 0 &&
+        (() => {
+          const hasHighRisk = feasibilityWarnings.some((fw) => fw.severity === 'high');
+          return (
+            <aside
+              aria-label="Cross-slot feasibility checks"
+              data-feasibility-severity={hasHighRisk ? 'high' : 'medium'}
+              className={
+                hasHighRisk
+                  ? 'rounded-xl border border-[#F1C4C7] bg-[#FDF0F1] px-4 py-3 text-xs text-[#9B232B] dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-100'
+                  : 'rounded-xl border border-[#F2D59B] bg-[#FEF7E7] px-4 py-3 text-xs text-[#85580A] dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100'
+              }
+            >
+              <div className="flex items-start gap-2.5">
+                {hasHighRisk ? (
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#C58A25] dark:text-amber-300"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="space-y-1.5">
+                  <p className="font-semibold">
+                    Scope × Budget × Timeline Feasibility Checks ({feasibilityWarnings.length})
+                  </p>
+                  <ul className="space-y-1">
+                    {feasibilityWarnings.map((fw) => (
+                      <li key={fw.id}>
+                        <span
+                          className={
+                            fw.severity === 'high'
+                              ? 'mr-1.5 rounded border border-[#F1C4C7] bg-white/60 px-1.5 py-0.5 text-[10px] font-bold text-[#9B232B] uppercase dark:border-rose-700 dark:bg-rose-900/50 dark:text-rose-100'
+                              : 'mr-1.5 rounded border border-[#F2D59B] bg-white/60 px-1.5 py-0.5 text-[10px] font-bold text-[#85580A] uppercase dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100'
+                          }
+                        >
+                          {fw.severity}
+                        </span>
+                        <strong>{fw.title}:</strong> {fw.detail}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </aside>
+          );
+        })()}
 
       {(warnings.length > 0 || downgradeCount > 0) && (
         <aside

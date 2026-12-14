@@ -11,6 +11,7 @@ import { evaluateChatbotConflicts, type ChatbotConflictTip } from './scoping-tem
 export type TriangleHealth = 'balanced' | 'tight' | 'impossible';
 export type TriangleAxisState = 'stable' | 'stretched' | 'overloaded';
 export type ScopeWhatIfMode = 'lean' | 'balanced' | 'phased';
+export type SupportedCurrencyCode = 'USD' | 'EUR' | 'GBP' | 'INR';
 
 export interface ScopeModePresetPatch {
   decisionKey: KeyDecisionId;
@@ -42,6 +43,9 @@ export interface IronTriangleMetrics {
   estimatedWeeks: number | null;
   budgetUsdMin: number | null;
   budgetUsdMax: number | null;
+  currency?: SupportedCurrencyCode;
+  budgetLocalMin?: number | null;
+  budgetLocalMax?: number | null;
 }
 
 export interface IronTriangleAssessment {
@@ -92,23 +96,64 @@ function suffixScale(rawSuffix: string | undefined): number {
   return 1;
 }
 
-/**
- * Parses single amounts and ranges across USD, EUR, GBP, and INR (with k/L/lakh/cr/m suffixes)
- * into normalized USD lower/upper bounds while ignoring percentage milestone splits like `50%`.
- */
-export function parseNormalizedBudgetsUsd(text: string): {
+function currencyCodeFromToken(rawToken: string): SupportedCurrencyCode {
+  const clean = rawToken.replace(/\./g, '').trim().toUpperCase();
+  if (
+    clean === 'INR' ||
+    clean === 'RS' ||
+    clean === '₹' ||
+    clean === 'RUPEE' ||
+    clean === 'RUPEES'
+  ) {
+    return 'INR';
+  }
+  if (clean === 'EUR' || clean === '€') {
+    return 'EUR';
+  }
+  if (clean === 'GBP' || clean === '£') {
+    return 'GBP';
+  }
+  return 'USD';
+}
+
+export function formatBudgetAmount(amount: number, currency: SupportedCurrencyCode): string {
+  const rounded = Math.round(amount);
+  switch (currency) {
+    case 'INR':
+      return `₹${rounded.toLocaleString('en-IN')}`;
+    case 'EUR':
+      return `€${rounded.toLocaleString('en-US')}`;
+    case 'GBP':
+      return `£${rounded.toLocaleString('en-US')}`;
+    default:
+      return `$${rounded.toLocaleString('en-US')}`;
+  }
+}
+
+export interface ParsedBudgetBounds {
+  currency: SupportedCurrencyCode;
+  minLocal: number | null;
+  maxLocal: number | null;
   minUsd: number | null;
   maxUsd: number | null;
-} {
+}
+
+/**
+ * Parses single amounts and ranges across USD, EUR, GBP, and INR (with k/L/lakh/cr/m suffixes)
+ * into both native currency bounds and normalized USD bounds while ignoring percentages like `50%`.
+ */
+export function parseNormalizedBudgets(text: string): ParsedBudgetBounds {
   if (!text.trim()) {
-    return { minUsd: null, maxUsd: null };
+    return { currency: 'USD', minLocal: null, maxLocal: null, minUsd: null, maxUsd: null };
   }
 
   let minUsd: number | null = null;
   let maxUsd: number | null = null;
+  const entries: Array<{ currency: SupportedCurrencyCode; local: number; usd: number }> = [];
 
-  const pushAmount = (usd: number) => {
-    if (!Number.isFinite(usd) || usd <= 0) return;
+  const pushEntry = (currency: SupportedCurrencyCode, local: number, usd: number) => {
+    if (!Number.isFinite(usd) || usd <= 0 || !Number.isFinite(local) || local <= 0) return;
+    entries.push({ currency, local, usd });
     minUsd = minUsd === null ? usd : Math.min(minUsd, usd);
     maxUsd = maxUsd === null ? usd : Math.max(maxUsd, usd);
   };
@@ -122,7 +167,9 @@ export function parseNormalizedBudgetsUsd(text: string): {
   for (const match of text.matchAll(rangePattern)) {
     const start = match.index ?? 0;
     const end = start + match[0].length;
-    const rate = currencyRate(match[1] ?? '$');
+    const token = match[1] ?? '$';
+    const curr = currencyCodeFromToken(token);
+    const rate = currencyRate(token);
     const firstNum = Number.parseFloat((match[2] ?? '').replace(/,/g, ''));
     const secondNum = Number.parseFloat((match[4] ?? '').replace(/,/g, ''));
     const scale1 = suffixScale(match[3]);
@@ -130,8 +177,10 @@ export function parseNormalizedBudgetsUsd(text: string): {
 
     // If first part omitted suffix while second specified "2-4k"
     const effectiveScale1 = !match[3] && match[5] ? scale2 : scale1;
-    pushAmount(Math.round(firstNum * effectiveScale1 * rate));
-    pushAmount(Math.round(secondNum * scale2 * rate));
+    const local1 = Math.round(firstNum * effectiveScale1);
+    const local2 = Math.round(secondNum * scale2);
+    pushEntry(curr, local1, Math.round(local1 * rate));
+    pushEntry(curr, local2, Math.round(local2 * rate));
     occupiedSpans.push({ start, end });
   }
 
@@ -141,9 +190,11 @@ export function parseNormalizedBudgetsUsd(text: string): {
     const start = match.index ?? 0;
     const end = start + match[0].length;
     if (occupiedSpans.some((s) => start < s.end && s.start < end)) continue;
+    const token = match[1] ?? '$';
+    const curr = currencyCodeFromToken(token);
     const num = Number.parseFloat((match[2] ?? '').replace(/,/g, ''));
-    const usd = Math.round(num * suffixScale(match[3]) * currencyRate(match[1] ?? '$'));
-    pushAmount(usd);
+    const local = Math.round(num * suffixScale(match[3]));
+    pushEntry(curr, local, Math.round(local * currencyRate(token)));
     occupiedSpans.push({ start, end });
   }
 
@@ -155,9 +206,11 @@ export function parseNormalizedBudgetsUsd(text: string): {
     if (occupiedSpans.some((s) => start < s.end && s.start < end)) continue;
     // Ensure not attached directly to "%" (e.g. 50% deposit)
     if (text[start + (match[1]?.length ?? 0)] === '%') continue;
+    const token = match[3] ?? 'USD';
+    const curr = currencyCodeFromToken(token);
     const num = Number.parseFloat((match[1] ?? '').replace(/,/g, ''));
-    const usd = Math.round(num * suffixScale(match[2]) * currencyRate(match[3] ?? 'USD'));
-    pushAmount(usd);
+    const local = Math.round(num * suffixScale(match[2]));
+    pushEntry(curr, local, Math.round(local * currencyRate(token)));
     occupiedSpans.push({ start, end });
   }
 
@@ -171,11 +224,28 @@ export function parseNormalizedBudgetsUsd(text: string): {
     const after = text.slice(end, Math.min(text.length, end + 24));
     if (/^\s*(?:users?|visitors?|customers?|views?|requests?|followers?)\b/i.test(after)) continue;
     const num = Number.parseFloat((match[1] ?? '').replace(/,/g, ''));
-    const usd = Math.round(num * suffixScale(match[2]) * currencyRate('INR'));
-    pushAmount(usd);
+    const local = Math.round(num * suffixScale(match[2]));
+    pushEntry('INR', local, Math.round(local * currencyRate('INR')));
     occupiedSpans.push({ start, end });
   }
 
+  const currency: SupportedCurrencyCode = entries[0]?.currency ?? 'USD';
+  const sameCurrency = entries.filter((e) => e.currency === currency);
+  const minLocal = sameCurrency.length > 0 ? Math.min(...sameCurrency.map((e) => e.local)) : minUsd;
+  const maxLocal = sameCurrency.length > 0 ? Math.max(...sameCurrency.map((e) => e.local)) : maxUsd;
+
+  return { currency, minLocal, maxLocal, minUsd, maxUsd };
+}
+
+/**
+ * Parses single amounts and ranges across USD, EUR, GBP, and INR (with k/L/lakh/cr/m suffixes)
+ * into normalized USD lower/upper bounds while ignoring percentage milestone splits like `50%`.
+ */
+export function parseNormalizedBudgetsUsd(text: string): {
+  minUsd: number | null;
+  maxUsd: number | null;
+} {
+  const { minUsd, maxUsd } = parseNormalizedBudgets(text);
   return { minUsd, maxUsd };
 }
 
@@ -390,6 +460,9 @@ function buildQuantitativeAssessment(params: {
   scopeLoad: number;
   multiPlatform: boolean;
   estimatedWeeks: number | null;
+  currency: SupportedCurrencyCode;
+  budgetLocalMin: number | null;
+  budgetLocalMax: number | null;
   budgetUsdMin: number | null;
   budgetUsdMax: number | null;
   hasTimelineConflict: boolean;
@@ -406,6 +479,9 @@ function buildQuantitativeAssessment(params: {
     scopeLoad,
     multiPlatform,
     estimatedWeeks,
+    currency,
+    budgetLocalMin,
+    budgetLocalMax,
     budgetUsdMin,
     budgetUsdMax,
     hasTimelineConflict,
@@ -420,6 +496,10 @@ function buildQuantitativeAssessment(params: {
 
   const requiredWeeks = Math.max(1.5, scopePoints / 12);
   const recommendedBudgetUsd = Math.max(800, scopePoints * 55);
+  const recommendedBudgetLocal =
+    currency === 'INR'
+      ? Math.max(20_000, scopePoints * 1_100)
+      : Math.round(recommendedBudgetUsd / currencyRate(currency));
 
   let timePressure = 18;
   if (estimatedWeeks !== null) {
@@ -434,7 +514,10 @@ function buildQuantitativeAssessment(params: {
   }
 
   let budgetPressure = 18;
-  if (budgetUsdMin !== null) {
+  if (currency === 'INR' && budgetLocalMin !== null) {
+    const ratio = recommendedBudgetLocal / Math.max(5_000, budgetLocalMin);
+    budgetPressure = clamp(Math.round(ratio * 42), 10, 100);
+  } else if (budgetUsdMin !== null) {
     const ratio = recommendedBudgetUsd / Math.max(250, budgetUsdMin);
     budgetPressure = clamp(Math.round(ratio * 42), 10, 100);
   }
@@ -475,14 +558,19 @@ function buildQuantitativeAssessment(params: {
     });
   }
 
-  if (budgetPressure >= 55 && budgetUsdMin !== null) {
-    const targetFloor = Math.ceil(recommendedBudgetUsd / 500) * 500;
+  if (budgetPressure >= 55 && budgetLocalMin !== null) {
+    const step = currency === 'INR' ? 5000 : 500;
+    const targetFloor = Math.ceil(recommendedBudgetLocal / step) * step;
+    const minCap = currency === 'INR' ? 30_000 : 3500;
+    const targetText = formatBudgetAmount(targetFloor, currency);
+    const currentText = formatBudgetAmount(budgetLocalMin, currency);
+    const templateTextAmount = formatBudgetAmount(Math.max(minCap, targetFloor), currency);
     levers.push({
       id: 'lever-raise-budget',
-      label: `Raise Cap to >= $${targetFloor.toLocaleString('en-US')} USD`,
-      detail: `Matches ~${scopePoints} complexity points cleanly (current floor ~$${budgetUsdMin.toLocaleString('en-US')}).`,
+      label: `Raise Cap to >= ${targetText} ${currency}`,
+      detail: `Matches ~${scopePoints} complexity points cleanly (current floor ~${currentText}).`,
       decisionKey: 'budget',
-      templateText: `Budget is $${Math.max(3500, targetFloor).toLocaleString('en-US')} fixed cap`,
+      templateText: `Budget is ${templateTextAmount} fixed cap`,
     });
   }
 
@@ -534,7 +622,7 @@ function buildQuantitativeAssessment(params: {
               : 'Awaiting Core Pillars',
     summary:
       health === 'impossible'
-        ? `Scope load (${scopeLoad}/100) conflicts with ${budgetUsdMin ? `$${budgetUsdMin.toLocaleString('en-US')} USD budget` : 'timeline'} and ${estimatedWeeks ? `${estimatedWeeks}w schedule` : 'capacity'} — apply a lever.`
+        ? `Scope load (${scopeLoad}/100) conflicts with ${budgetLocalMin ? `${formatBudgetAmount(budgetLocalMin, currency)} ${currency} budget` : 'timeline'} and ${estimatedWeeks ? `${estimatedWeeks}w schedule` : 'capacity'} — apply a lever.`
         : health === 'tight'
           ? `Scope load ${scopeLoad}/100 with moderate schedule/cost pressure — lock exclusions & revision caps.`
           : 'Scope, schedule, and budget signals stay balanced.',
@@ -548,6 +636,9 @@ function buildQuantitativeAssessment(params: {
       estimatedWeeks,
       budgetUsdMin,
       budgetUsdMax,
+      currency,
+      budgetLocalMin,
+      budgetLocalMax,
     },
     levers: levers.slice(0, 3),
     tradeoffs,
@@ -579,7 +670,7 @@ function evaluateNormalizedIronTriangleInput(
     input.scopeText,
     input.platformText,
   );
-  const { minUsd, maxUsd } = parseNormalizedBudgetsUsd(input.budgetText);
+  const { currency, minLocal, maxLocal, minUsd, maxUsd } = parseNormalizedBudgets(input.budgetText);
   const estimatedWeeks = parseEstimatedWeeks(input.deadlineText, referenceDate);
 
   const hasUnlimitedRevisions = /\bunlimited\b/i.test(input.revisionText);
@@ -593,6 +684,9 @@ function evaluateNormalizedIronTriangleInput(
     scopeLoad,
     multiPlatform,
     estimatedWeeks,
+    currency,
+    budgetLocalMin: minLocal,
+    budgetLocalMax: maxLocal,
     budgetUsdMin: minUsd,
     budgetUsdMax: maxUsd,
     hasTimelineConflict: input.hasTimelineConflict,

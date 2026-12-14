@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Flame, Scale, Sparkles } from 'lucide-reac
 import { useState } from 'react';
 import type { KeyDecisionId } from '@/lib/api/brief-contract';
 import {
+  formatBudgetAmount,
   simulateIronTriangleMode,
   type IronTriangleAssessment,
   type ScopeModePresetPatch,
@@ -152,9 +153,13 @@ export function IronTriangleMeter({
               {simulated.metrics.estimatedWeeks !== null
                 ? ` · ${simulated.metrics.estimatedWeeks}w`
                 : ''}
-              {simulated.metrics.budgetUsdMin !== null
-                ? ` · $${simulated.metrics.budgetUsdMin.toLocaleString('en-US')}`
-                : ''}
+              {simulated.metrics.budgetLocalMin !== undefined &&
+              simulated.metrics.budgetLocalMin !== null &&
+              simulated.metrics.currency
+                ? ` · ${formatBudgetAmount(simulated.metrics.budgetLocalMin, simulated.metrics.currency)}`
+                : simulated.metrics.budgetUsdMin !== null
+                  ? ` · $${simulated.metrics.budgetUsdMin.toLocaleString('en-US')}`
+                  : ''}
             </span>
           </div>
 

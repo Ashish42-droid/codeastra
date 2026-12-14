@@ -290,8 +290,8 @@ function suffixScaleFactor(rawSuffix: string | undefined): number {
   }
   const s = rawSuffix.toLowerCase();
   if (s === 'k') return 1_000;
-  if (s === 'm') return 1_000_000;
-  if (s === 'l' || s.startsWith('lakh')) return 100_000;
+  if (s === 'm' || s === 'million') return 1_000_000;
+  if (s === 'l' || s.startsWith('lakh') || s.startsWith('lac')) return 100_000;
   if (s === 'cr' || s.startsWith('crore')) return 10_000_000;
   return 1;
 }
@@ -317,10 +317,7 @@ export function normalizeBudgetAmountUsd(
   if (!Number.isFinite(qty) || qty <= 0) {
     return null;
   }
-  let scale = suffixScaleFactor(suffixRaw);
-  if (suffixRaw === 'million') scale = 1_000_000;
-  else if (suffixRaw.startsWith('lac')) scale = 100_000;
-  const rawAmount = qty * scale;
+  const rawAmount = qty * suffixScaleFactor(suffixRaw);
 
   const isInr =
     rawCurrency.startsWith('INR') ||
@@ -342,12 +339,19 @@ export function normalizeBudgetAmountUsd(
   };
 }
 
-function parseBudgetMicroThreshold(quote: string): { isMicro: boolean; quote: string } {
+function parseBudgetMicroThreshold(
+  quote: string,
+  isMultiPartOrLarge = false,
+): { isMicro: boolean; quote: string } {
   const parsed = normalizeBudgetAmountUsd(quote);
   if (!parsed) {
     return { isMicro: false, quote: quote.trim() };
   }
-  const isMicro = parsed.isInr ? parsed.rawAmount < 50_000 : parsed.usd < 1_500;
+  // Single-deliverable MVPs use a strict micro-budget floor (< ₹15,000 INR / < $250 USD);
+  // multi-part or large-screen builds flag higher floors (< ₹25,000 INR / < $1,500 USD).
+  const isMicro = parsed.isInr
+    ? parsed.rawAmount < (isMultiPartOrLarge ? 25_000 : 15_000)
+    : parsed.usd < (isMultiPartOrLarge ? 1_500 : 250);
   return { isMicro, quote: parsed.quote };
 }
 
@@ -413,16 +417,17 @@ export function checkFeasibilityMatrix(
     0,
   );
 
+  const isMultiPartOrLarge = deliverableFamilies.size >= 2 || maxPages >= 12;
   const budgetItems = activeConfirmed.filter((i) => i.decisionKey === 'budget');
   const microBudgetEntries = budgetItems
-    .map((item) => ({ item, threshold: parseBudgetMicroThreshold(item.quote ?? item.summary) }))
+    .map((item) => ({
+      item,
+      threshold: parseBudgetMicroThreshold(item.quote ?? item.summary, isMultiPartOrLarge),
+    }))
     .filter((entry) => entry.threshold.isMicro);
 
   // 1. Complex / multi-deliverable / large scope vs micro-budget
-  if (
-    microBudgetEntries.length > 0 &&
-    (deliverableFamilies.size >= 2 || maxPages >= 12 || hasComplexDeliverable)
-  ) {
+  if (microBudgetEntries.length > 0 && (isMultiPartOrLarge || hasComplexDeliverable)) {
     const scopeItemsMerged = [...deliverableItems, ...scopeItems];
     const scopeQuotes = scopeItemsMerged.map((i) => i.quote).filter((q): q is string => Boolean(q));
     const budgetQuotes = microBudgetEntries.map((b) => b.threshold.quote);
@@ -472,12 +477,13 @@ export function checkFeasibilityMatrix(
   ) {
     const dQuote = veryTight[0]!.item.quote ?? veryTight[0]!.item.summary;
     const scopeIds = [...deliverableItems, ...scopeItems].map((i) => i.id);
+    const isSubWeek = veryTight.some((x) => x.days < 7);
     warnings.push({
       id: 'feas-timeline-scope',
       ruleId: 'timeline-scope-pressure',
-      severity: 'medium',
+      severity: isSubWeek ? 'high' : 'medium',
       title: 'Aggressive timeline for requested scope',
-      detail: `Requested timeframe "${dQuote}" (<= 2 weeks) competes with multi-screen or application scope. Confirm launch MVP cutoffs.`,
+      detail: `Requested timeframe "${dQuote}" (${isSubWeek ? '< 1 week' : '<= 2 weeks'}) competes with multi-screen or application scope. Confirm launch MVP cutoffs.`,
       involvedKeys: ['deadline', 'scope_pages'],
       quotes: [dQuote],
       itemIds: Array.from(new Set([veryTight[0]!.item.id, ...scopeIds])),
@@ -508,9 +514,16 @@ export function checkFeasibilityMatrix(
   }
 
   // 5. Large or complex scope missing BOTH revision rounds and definition of done
+  // Skip when Budget, Target Deadline, and Core Features are all Confirmed without HIGH risks.
   const revisionStatus = decisionMap.get('revision_rounds')?.status;
   const doneStatus = decisionMap.get('definition_of_done')?.status;
+  const hasConfirmedCorePillars =
+    decisionMap.get('budget')?.status === 'confirmed' &&
+    decisionMap.get('deadline')?.status === 'confirmed' &&
+    decisionMap.get('core_features')?.status === 'confirmed' &&
+    !warnings.some((w) => w.severity === 'high');
   if (
+    !hasConfirmedCorePillars &&
     (maxPages >= 5 || deliverableFamilies.size >= 2 || hasComplexDeliverable) &&
     revisionStatus === 'missing' &&
     doneStatus === 'missing'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXTRACTION_SYSTEM_PROMPT } from '@/backend/llm';
 import {
   buildDecoyMaskedText,
+  checkFeasibilityMatrix,
   runAnalyzePipeline,
   runDeterministicPipeline,
 } from '@/backend/pipeline';
@@ -173,6 +174,94 @@ describe('Phase 1 & Phase 2: Provenance, Override Ledger, Decoy Shield, Feasibil
     expect(ruleIds).toContain('timeline-scope-pressure');
     expect(ruleIds).toContain('platform-scope-mismatch');
     expect(ruleIds).toContain('unbounded-acceptance-risk');
+
+    // Realistic INR MVP budget (₹40,000) for a single dashboard with >4w timeline does not emit HIGH mismatch,
+    // while sub-micro budgets (< ₹15,000 INR / < $250 USD) or < 1 week timelines still emit HIGH alerts.
+    const realisticInr = runDeterministicPipeline('Build a dashboard for ₹40,000 by Jan 15, 2027.');
+    expect(realisticInr.ok).toBe(true);
+    if (realisticInr.ok) {
+      expect(realisticInr.response.feasibilityWarnings.map((w) => w.ruleId)).not.toContain(
+        'scope-budget-mismatch',
+      );
+    }
+
+    const tinyInr = runDeterministicPipeline('Build a dashboard for ₹10,000 within 5 days.');
+    expect(tinyInr.ok).toBe(true);
+    if (tinyInr.ok) {
+      const budgetWarn = tinyInr.response.feasibilityWarnings.find(
+        (w) => w.ruleId === 'scope-budget-mismatch',
+      );
+      const timeWarn = tinyInr.response.feasibilityWarnings.find(
+        (w) => w.ruleId === 'timeline-scope-pressure',
+      );
+      expect(budgetWarn?.severity).toBe('high');
+      expect(timeWarn?.severity).toBe('high');
+    }
+
+    // Multi-page scope WITHOUT all core pillars confirmed still emits MEDIUM unbounded-acceptance-risk advisory
+    const partialScope = runDeterministicPipeline('Build an 8 pages dashboard for ₹40,000.');
+    expect(partialScope.ok).toBe(true);
+    if (partialScope.ok) {
+      const accWarn = partialScope.response.feasibilityWarnings.find(
+        (w) => w.ruleId === 'unbounded-acceptance-risk',
+      );
+      expect(accWarn?.severity).toBe('medium');
+    }
+
+    // When Budget, Deadline, and Core Features are all Confirmed without HIGH risks,
+    // unbounded-acceptance-risk is suppressed
+    const confirmedNoHigh = checkFeasibilityMatrix(
+      [
+        {
+          id: 'i-del',
+          category: 'deliverable',
+          label: 'Confirmed',
+          summary: 'Dashboard',
+          quote: 'dashboard',
+          source: 'rule',
+        },
+        {
+          id: 'i-feat',
+          category: 'feature',
+          label: 'Confirmed',
+          summary: 'Auth login',
+          quote: 'login',
+          source: 'rule',
+          decisionKey: 'core_features',
+        },
+        {
+          id: 'i-bud',
+          category: 'constraint',
+          label: 'Confirmed',
+          summary: 'Budget ₹40,000',
+          quote: '₹40,000',
+          source: 'rule',
+          decisionKey: 'budget',
+        },
+        {
+          id: 'i-dl',
+          category: 'date',
+          label: 'Confirmed',
+          summary: 'Launch Jan 15, 2027',
+          quote: 'Jan 15, 2027',
+          source: 'rule',
+          decisionKey: 'deadline',
+        },
+      ],
+      [
+        { key: 'core_features', label: 'Core Features', status: 'confirmed', summary: 'login' },
+        { key: 'budget', label: 'Budget', status: 'confirmed', summary: '₹40,000' },
+        { key: 'deadline', label: 'Deadline', status: 'confirmed', summary: 'Jan 15, 2027' },
+        { key: 'revision_rounds', label: 'Revision Rounds', status: 'missing', summary: 'Missing' },
+        {
+          key: 'definition_of_done',
+          label: 'Definition of Done',
+          status: 'missing',
+          summary: 'Missing',
+        },
+      ],
+    );
+    expect(confirmedNoHigh.some((w) => w.ruleId === 'unbounded-acceptance-risk')).toBe(false);
   });
 
   it('computes structured v1 -> v2 Scope Revision Diff transitions across runs', async () => {
