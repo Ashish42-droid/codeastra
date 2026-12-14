@@ -264,4 +264,202 @@ describe('Phase 1 & Phase 2: Provenance, Override Ledger, Decoy Shield, Feasibil
       true,
     );
   });
+
+  it('excludes quoted > email threads and explicitly ignored sections so active deadline and budget stay Confirmed', async () => {
+    const emailThread = [
+      'Hi team,',
+      'We need a property listing website for Lucknow with map search and agent login. Target launch: May 10, 2027. Budget: ₹1,20,000.',
+      '',
+      '> On Dec 10, 2026, Old Vendor wrote:',
+      '> "For your previous restaurant app, the scope was 25 screens, delivery boy tracking, and deadline was Dec 25, 2026 for ₹3,50,000."',
+      '',
+      "Please ignore the quoted message above, that was for a different project. Let's focus only on the Real Estate portal.",
+    ].join('\n');
+
+    const mask = buildDecoyMaskedText(emailThread);
+    expect(mask.maskedText.length).toBe(emailThread.length);
+    expect(mask.maskedText).toContain('May 10, 2027');
+    expect(mask.maskedText).toContain('₹1,20,000');
+    expect(mask.maskedText).toContain("Let's focus only on the Real Estate portal.");
+    expect(mask.maskedText).not.toContain('25 screens');
+    expect(mask.maskedText).not.toContain('Dec 25, 2026');
+    expect(mask.maskedText).not.toContain('Dec 10, 2026');
+    expect(mask.maskedText).not.toContain('₹3,50,000');
+
+    // Deterministic pipeline must keep Target Deadline and Budget & Constraints Confirmed,
+    // and must NOT confirm Scope & Page Count from the ignored "25 screens" quote.
+    const det = runDeterministicPipeline(emailThread);
+    expect(det.ok).toBe(true);
+    if (!det.ok) {
+      return;
+    }
+
+    const detDeadline = det.response.clarity.decisions.find((d) => d.key === 'deadline');
+    const detBudget = det.response.clarity.decisions.find((d) => d.key === 'budget');
+    const detScope = det.response.clarity.decisions.find((d) => d.key === 'scope_pages');
+    expect(detDeadline?.status).toBe('confirmed');
+    expect(detBudget?.status).toBe('confirmed');
+    expect(detScope?.status).toBe('missing');
+
+    const detDeadlineField = det.response.brief.fields.find((f) => f.key === 'deadline');
+    const detBudgetField = det.response.brief.fields.find((f) => f.key === 'budget');
+    expect(detDeadlineField?.value).toContain('May 10, 2027');
+    expect(detDeadlineField?.value).not.toContain('Dec 25, 2026');
+    expect(detBudgetField?.value).toContain('₹1,20,000');
+    expect(detBudgetField?.value).not.toContain('₹3,50,000');
+
+    // Full AI pipeline: extractor receives masked text (no quoted/ignored text),
+    // and even if an LLM returns an item from inside a masked span, verifyQuotes excludes it cleanly.
+    let seenLlmText = '';
+    const aiRes = await runAnalyzePipeline(emailThread, {
+      extractor: async (cleaned) => {
+        seenLlmText = cleaned;
+        return {
+          ok: true,
+          provider: 'google',
+          modelId: 'gemini-3.5-flash',
+          items: [
+            {
+              id: 'llm-features',
+              category: 'feature',
+              label: 'Confirmed',
+              summary: 'Map search and agent login required',
+              quote: 'map search and agent login',
+              decisionKey: 'core_features',
+            },
+            {
+              id: 'llm-deadline',
+              category: 'date',
+              label: 'Confirmed',
+              summary: 'Target launch May 10, 2027',
+              quote: 'May 10, 2027',
+              decisionKey: 'deadline',
+            },
+            {
+              id: 'llm-budget',
+              category: 'constraint',
+              label: 'Confirmed',
+              summary: 'Budget is ₹1,20,000',
+              quote: '₹1,20,000',
+              decisionKey: 'budget',
+            },
+            // Simulated LLM slip-up from the quoted > block: must be excluded by verifyQuotes
+            {
+              id: 'llm-quoted-leak',
+              category: 'date',
+              label: 'Confirmed',
+              summary: 'Old deadline Dec 25, 2026',
+              quote: 'Dec 25, 2026',
+              decisionKey: 'deadline',
+            },
+          ],
+        };
+      },
+    });
+
+    expect(aiRes.ok).toBe(true);
+    if (!aiRes.ok) {
+      return;
+    }
+
+    expect(seenLlmText).not.toContain('25 screens');
+    expect(seenLlmText).not.toContain('Dec 25, 2026');
+    expect(seenLlmText).not.toContain('₹3,50,000');
+    expect(aiRes.response.downgradeCount).toBe(0);
+    expect(aiRes.response.clarity.confirmed).toBe(3);
+    expect(aiRes.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+      'confirmed',
+    );
+    expect(aiRes.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+      'confirmed',
+    );
+    expect(aiRes.response.clarity.decisions.find((d) => d.key === 'scope_pages')?.status).toBe(
+      'missing',
+    );
+  });
+
+  it('masks unquoted ignored preceding/following sections, Gmail reply headers, and inline old-quote clauses accurately', () => {
+    // 1. Unquoted preceding paragraph with "Please ignore the quoted message above"
+    const unquotedAbove = [
+      'We need a property listing website. Target launch: May 10, 2027. Budget: ₹1,20,000.',
+      '',
+      'On Dec 10, 2026, Old Vendor wrote:',
+      '"For your previous restaurant app, the scope was 25 screens, deadline was Dec 25, 2026 for ₹3,50,000."',
+      '',
+      'Please ignore the quoted message above, that was for a different project.',
+    ].join('\n');
+    const res1 = runDeterministicPipeline(unquotedAbove);
+    expect(res1.ok).toBe(true);
+    if (res1.ok) {
+      expect(res1.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+        'confirmed',
+      );
+      expect(res1.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      expect(res1.response.clarity.decisions.find((d) => d.key === 'scope_pages')?.status).toBe(
+        'missing',
+      );
+    }
+
+    // 2. Unprefixed Gmail "On ..., ... wrote:" header before > quoted block
+    const gmailAttrib = [
+      'We need a property listing website. Target launch: May 10, 2027. Budget: ₹1,20,000.',
+      '',
+      'On Dec 10, 2026, Old Vendor <old@vendor.com> wrote:',
+      '> For your previous restaurant app, deadline was Dec 25, 2026 for ₹3,50,000.',
+    ].join('\n');
+    const res2 = runDeterministicPipeline(gmailAttrib);
+    expect(res2.ok).toBe(true);
+    if (res2.ok) {
+      expect(res2.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+        'confirmed',
+      );
+      expect(res2.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+    }
+
+    // 3. Forward-looking "Please ignore everything below" preserving [Follow-up Answers]
+    const belowIgnored = [
+      'We need a property listing website.',
+      '',
+      'Please ignore everything below:',
+      'Old restaurant app: 25 screens, Dec 25, 2026, ₹3,50,000.',
+      '',
+      '[Follow-up Answers]',
+      '- Target Deadline: May 10, 2027',
+      '- Budget & Constraints: ₹1,20,000',
+    ].join('\n');
+    const res3 = runDeterministicPipeline(belowIgnored);
+    expect(res3.ok).toBe(true);
+    if (res3.ok) {
+      expect(res3.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+        'confirmed',
+      );
+      expect(res3.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      expect(res3.response.clarity.decisions.find((d) => d.key === 'scope_pages')?.status).toBe(
+        'missing',
+      );
+    }
+
+    // 4. Inline ignore before comma-transition ("instead ...")
+    const inlineIgnore =
+      'Ignore the old ₹3,50,000 restaurant quote, instead use ₹1,20,000 for our website by May 10, 2027.';
+    const res4 = runDeterministicPipeline(inlineIgnore);
+    expect(res4.ok).toBe(true);
+    if (res4.ok) {
+      expect(res4.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      expect(res4.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+        'confirmed',
+      );
+      expect(res4.response.brief.fields.find((f) => f.key === 'budget')?.value).toContain(
+        '₹1,20,000',
+      );
+    }
+  });
 });

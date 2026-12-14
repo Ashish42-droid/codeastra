@@ -24,6 +24,7 @@ export interface RuleEngineResult {
   decoyMaskCount: number;
   decoyReasons: string[];
   decoySpans: DecoyMaskSpan[];
+  maskedText: string;
 }
 
 function escapeRegex(value: string): string {
@@ -452,5 +453,5 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
   vagueTerms.sort((a, b) => a.start - b.start);
   ruleItems.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 
-  return { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans };
+  return { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans, maskedText: scanText };
 }

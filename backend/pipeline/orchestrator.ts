@@ -113,10 +113,8 @@ export async function runAnalyzePipeline(
   }
 
   const warnings = [...guarded.warnings];
-  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans } = runRuleEngine(
-    canonicalText,
-    chunks,
-  );
+  const { vagueTerms, ruleItems, decoyMaskCount, decoyReasons, decoySpans, maskedText } =
+    runRuleEngine(canonicalText, chunks);
 
   if (decoyMaskCount > 0) {
     warnings.push(
@@ -141,8 +139,9 @@ export async function runAnalyzePipeline(
   } else {
     emit?.({ type: 'stage', stage: 'llm', message: 'Extracting requirements...' });
     const extractor = options.extractor ?? extractWithLlm;
+    const llmInputText = maskedText.replace(/^[ \t]+$/gm, '');
     const llmOutcome = await extractor(
-      canonicalText,
+      llmInputText,
       options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {},
     );
 
@@ -150,7 +149,7 @@ export async function runAnalyzePipeline(
 
     if (llmOutcome.ok) {
       mode = 'ai';
-      const verification = verifyQuotes(canonicalText, llmOutcome.items, chunks);
+      const verification = verifyQuotes(canonicalText, llmOutcome.items, chunks, decoySpans);
       verifiedLlmItems = verification.items;
       downgradeCount = verification.downgradeCount;
       if (downgradeCount > 0) {

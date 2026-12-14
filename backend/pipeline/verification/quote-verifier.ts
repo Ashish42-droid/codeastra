@@ -1,4 +1,5 @@
 import type { LlmExtractionItem, SourceChunk, VerifiedItem } from '../../schemas/brief';
+import type { DecoyMaskSpan } from '../ingestion/decoy-mask';
 import { attachChunkProvenance } from '../ingestion/source-chunks';
 
 interface NormalizedMap {
@@ -86,6 +87,7 @@ export function verifyQuotes(
   originalText: string,
   candidates: readonly LlmExtractionItem[],
   chunks: readonly SourceChunk[] = [],
+  decoySpans: readonly DecoyMaskSpan[] = [],
 ): QuoteVerificationResult {
   const { normalized: haystack, indexMap } = buildNormalizedMap(originalText);
   let downgradeCount = 0;
@@ -139,8 +141,47 @@ export function verifyQuotes(
       continue;
     }
 
-    const matchIndex = haystack.indexOf(needle);
-    if (matchIndex === -1) {
+    let searchFrom = 0;
+    let origStart: number | undefined;
+    let origEnd: number | undefined;
+    let matchedOnlyInDecoy = false;
+
+    while (searchFrom <= haystack.length - needle.length) {
+      const matchIndex = haystack.indexOf(needle, searchFrom);
+      if (matchIndex === -1) {
+        break;
+      }
+
+      const candStart = indexMap[matchIndex];
+      const lastNormIdx = matchIndex + needle.length - 1;
+      const origEndBase = indexMap[lastNormIdx];
+
+      if (candStart === undefined || origEndBase === undefined) {
+        searchFrom = matchIndex + 1;
+        continue;
+      }
+
+      const lastCodePoint = originalText.codePointAt(origEndBase);
+      const lastStep = lastCodePoint !== undefined ? String.fromCodePoint(lastCodePoint).length : 1;
+      const candEnd = origEndBase + lastStep;
+
+      const overlapsDecoy = decoySpans.some((span) => candStart < span.end && span.start < candEnd);
+      if (overlapsDecoy) {
+        matchedOnlyInDecoy = true;
+        searchFrom = matchIndex + 1;
+        continue;
+      }
+
+      origStart = candStart;
+      origEnd = candEnd;
+      break;
+    }
+
+    if (origStart === undefined || origEnd === undefined) {
+      if (matchedOnlyInDecoy) {
+        // Ignore items whose only occurrence is inside a masked decoy/quoted/ignored span
+        continue;
+      }
       downgradeCount += 1;
       verified.push({
         id: item.id,
@@ -155,28 +196,6 @@ export function verifyQuotes(
       continue;
     }
 
-    const origStart = indexMap[matchIndex];
-    const lastNormIdx = matchIndex + needle.length - 1;
-    const origEndBase = indexMap[lastNormIdx];
-
-    if (origStart === undefined || origEndBase === undefined) {
-      downgradeCount += 1;
-      verified.push({
-        id: item.id,
-        category: item.category,
-        label: 'Missing',
-        summary: item.summary,
-        quote: null,
-        source: 'llm',
-        verifier_note: 'Downgraded: failed to map normalized quote back to original offsets.',
-        ...decisionPart,
-      });
-      continue;
-    }
-
-    const lastCodePoint = originalText.codePointAt(origEndBase);
-    const lastStep = lastCodePoint !== undefined ? String.fromCodePoint(lastCodePoint).length : 1;
-    const origEnd = origEndBase + lastStep;
     const exactSlice = originalText.slice(origStart, origEnd);
 
     const verifiedItem: VerifiedItem = {

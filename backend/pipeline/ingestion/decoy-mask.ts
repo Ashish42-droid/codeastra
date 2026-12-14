@@ -50,6 +50,18 @@ function maskRange(chars: string[], start: number, end: number): boolean {
   return changed;
 }
 
+function hasUnmaskedContent(chars: readonly string[], start: number, end: number): boolean {
+  const clampedStart = Math.max(0, start);
+  const clampedEnd = Math.min(chars.length, end);
+  for (let i = clampedStart; i < clampedEnd; i++) {
+    const ch = chars[i];
+    if (ch !== undefined && ch !== '\n' && ch !== '\r' && ch !== ' ' && ch !== '\t') {
+      return true;
+    }
+  }
+  return false;
+}
+
 function maskRegexMatches(
   text: string,
   chars: string[],
@@ -148,6 +160,293 @@ function maskThreadHeaderTimestamps(text: string, chars: string[]): void {
     const start = match.index + (match[1]?.length ?? 0);
     maskRange(chars, start, start + match[2].length);
   }
+
+  // Email quote attribution headers immediately preceding a `>` quoted block (e.g. "On Dec 10, 2026, Old Vendor wrote:")
+  const emailQuoteAttribRe =
+    /^[ \t]*On\s+[^\n]{4,180}(?:\r?\n[ \t]*<[^>\n]+>\s*)?\bwrote\s*:[ \t]*(?=\r?\n(?:[ \t]*\r?\n)*[ \t]*>)/gm;
+  for (const match of text.matchAll(emailQuoteAttribRe)) {
+    if (match.index === undefined) {
+      continue;
+    }
+    maskRange(chars, match.index, match.index + match[0].length);
+  }
+
+  // Email metadata header blocks (2+ consecutive From/To/Cc/Sent/Date/Subject lines): mask Date/Sent values
+  const emailHeaderBlockRe =
+    /(?:^[ \t]*(?:From|To|Cc|Bcc|Reply-To|Sent|Date|Subject)\s*:[^\n]*(?:\r?\n|$)){2,}/gim;
+  for (const blockMatch of text.matchAll(emailHeaderBlockRe)) {
+    if (blockMatch.index === undefined) {
+      continue;
+    }
+    const blockStart = blockMatch.index;
+    const blockText = blockMatch[0];
+    const dateLineRe = /^([ \t]*(?:Date|Sent)\s*:\s*)([^\n]+)$/gim;
+    for (const dateMatch of blockText.matchAll(dateLineRe)) {
+      if (dateMatch.index === undefined || !dateMatch[2]) {
+        continue;
+      }
+      const valStart = blockStart + dateMatch.index + (dateMatch[1]?.length ?? 0);
+      maskRange(chars, valStart, valStart + dateMatch[2].length);
+    }
+  }
+}
+
+const ACTIVE_TRANSITION_AFTER_COMMA_RE =
+  /^\s*(?:instead\b|however\b|but\b|actually\b|now\b|let['’]?s\b|we\s+(?:need|want|would|are|have)\b|our\s+(?:new|actual|current)\b|this\s+(?:project|request|time)\b|focus\s+(?:only\s+)?on\b|and\s+(?:focus|let['’]?s|we)\b|target\b|budget\b|deadline\b)/i;
+
+function findIgnoreClauseEnd(text: string, fromIdx: number): number {
+  const lineEndRaw = text.indexOf('\n', fromIdx);
+  const lineEnd = lineEndRaw === -1 ? text.length : lineEndRaw;
+  for (let i = fromIdx; i < lineEnd; i++) {
+    const ch = text[i];
+    if (ch === ';') {
+      return i + 1;
+    }
+    if (ch === '.' && (i + 1 >= lineEnd || /\s/.test(text[i + 1]!))) {
+      return i + 1;
+    }
+    if (ch === ',' && ACTIVE_TRANSITION_AFTER_COMMA_RE.test(text.slice(i + 1, lineEnd))) {
+      return i;
+    }
+  }
+  return lineEnd;
+}
+
+interface TextParagraph {
+  start: number;
+  end: number;
+}
+
+function splitParagraphSpans(
+  text: string,
+  startOffset: number,
+  endOffset: number,
+): TextParagraph[] {
+  const slice = text.slice(startOffset, endOffset);
+  const paras: TextParagraph[] = [];
+  const sepRe = /\r?\n[ \t]*\r?\n/g;
+  let cursor = 0;
+
+  const pushTrimmed = (rawStart: number, rawEnd: number) => {
+    let s = rawStart;
+    let e = rawEnd;
+    while (s < e && /\s/.test(slice[s]!)) {
+      s += 1;
+    }
+    while (e > s && /\s/.test(slice[e - 1]!)) {
+      e -= 1;
+    }
+    if (e > s) {
+      paras.push({ start: startOffset + s, end: startOffset + e });
+    }
+  };
+
+  for (const sep of slice.matchAll(sepRe)) {
+    if (sep.index === undefined) {
+      continue;
+    }
+    pushTrimmed(cursor, sep.index);
+    cursor = sep.index + sep[0].length;
+  }
+  pushTrimmed(cursor, slice.length);
+  return paras;
+}
+
+function findClarificationTailBound(text: string, fromIdx: number): number {
+  const markers = ['[Follow-up Answers]', '[Client Clarification]'];
+  let bound = text.length;
+  for (const marker of markers) {
+    const idx = text.indexOf(marker, fromIdx);
+    if (idx !== -1 && idx < bound) {
+      bound = idx;
+    }
+  }
+  return bound;
+}
+
+const FORWARD_OR_QUOTE_HEADER_RE =
+  /^(?:-{3,}\s*(?:Original Message|Forwarded message)\s*-{3,}|Begin forwarded message:|On\s+[^\n]{4,180}\bwrote\s*:|From\s*:\s*[^\n]+(?:\r?\n[ \t]*(?:Sent|Date|To|Subject)\s*:))/im;
+
+const LINE_SPEAKER_PREFIX_RE =
+  /^[ \t]*(?:(?:\[[^\]\n]+\]\s*[-–]?\s*)?(?!(?:budget|deadline|timeline|scope|target\s+launch|project|note|notes|summary|deliverables?|requirements?)\s*:)[A-Z][A-Za-z0-9 ._()\[\]-]{1,36}:\s*)?$/i;
+
+const BACKWARD_IGNORE_RE =
+  /(?:please\s+)?(?:ignore|disregard|skip|forget|omit)\s+(?:all\s+(?:of\s+)?)?(?:the\s+)?(?:(?:(?:above|quoted|previous|prior|earlier|old|preceding|past|forwarded|other)\s+)+(?:(?:[^\n.;,]|,\d){0,40}?\s+)?(?:message|messages|email|emails|thread|threads|reply|replies|quote|quotes|text|section|sections|paragraph|paragraphs|proposal|estimate|project|budget|deadline|timeline|scope|details?|info(?:rmation)?)|(?:message|messages|email|emails|thread|threads|reply|replies|quote|quotes|text|section|sections|paragraph|paragraphs)\s+(?:above|before\s+this)|everything\s+above|all\s+(?:of\s+)?(?:the\s+)?above)\b/gi;
+
+const FORWARD_IGNORE_RE =
+  /(?:please\s+)?(?:ignore|disregard|skip|forget|omit)\s+(?:all\s+(?:of\s+)?)?(?:the\s+)?(?:(?:(?:below|following|attached|next)\s+)+(?:message|messages|email|emails|thread|threads|reply|replies|quote|quotes|text|section|sections|paragraph|paragraphs|proposal|estimate|project|details?|info(?:rmation)?)|(?:message|messages|email|emails|thread|threads|reply|replies|quote|quotes|text|section|sections|paragraph|paragraphs)\s+(?:below|after\s+this|that\s+follows?)|everything\s+(?:below|after\s+this)|all\s+(?:of\s+)?(?:the\s+)?below)\b/gi;
+
+const INLINE_STATUS_IGNORE_RE =
+  /\b(?:the\s+)?(?:quoted|previous|prior|earlier|old|above)\s+(?:message|email|thread|reply|quote|section)\s+(?:above\s+)?(?:is|was)\s+(?:for\s+(?:a\s+)?(?:different|another|old|previous)\s+project|outdated|cancelled|canceled|irrelevant|not\s+applicable)\b/gi;
+
+function maskIgnoredSections(
+  text: string,
+  chars: string[],
+  reasonsSet: Set<string>,
+  spansOut: DecoyMaskSpan[],
+): number {
+  let count = 0;
+  const applySpan = (start: number, end: number) => {
+    if (maskRange(chars, start, end)) {
+      count += 1;
+      reasonsSet.add('ignored section');
+      spansOut.push({ start, end, reason: 'ignored section' });
+    }
+  };
+
+  const maskPrecedingBlock = (matchStart: number, isGlobalAbove: boolean) => {
+    const prevNewline = text.lastIndexOf('\n', matchStart - 1);
+    const lineStart = prevNewline === -1 ? 0 : prevNewline + 1;
+    const prefixOnLine = text.slice(lineStart, matchStart);
+    const isLineStartOrSpeaker = LINE_SPEAKER_PREFIX_RE.test(prefixOnLine);
+
+    if (isLineStartOrSpeaker && lineStart > 0) {
+      if (isGlobalAbove) {
+        applySpan(0, lineStart);
+        return;
+      }
+      const beforeLine = text.slice(0, lineStart);
+      const precededByBlankLine = /\r?\n[ \t]*\r?\n[ \t]*$/.test(beforeLine);
+      const paras = splitParagraphSpans(text, 0, lineStart);
+      const lastPara = paras[paras.length - 1];
+      if (lastPara && hasUnmaskedContent(chars, lastPara.start, lastPara.end)) {
+        if (precededByBlankLine) {
+          let blockStart = lastPara.start;
+          const searchFloor = Math.max(0, paras.length - 4);
+          for (let p = paras.length - 1; p >= searchFloor; p--) {
+            const cand = paras[p]!;
+            if (!hasUnmaskedContent(chars, cand.start, cand.end)) {
+              break;
+            }
+            const candText = text.slice(cand.start, cand.end);
+            if (candText.includes('[Original Request]')) {
+              break;
+            }
+            if (FORWARD_OR_QUOTE_HEADER_RE.test(candText)) {
+              blockStart = cand.start;
+              break;
+            }
+          }
+          applySpan(blockStart, lastPara.end);
+        } else {
+          // Single-newline separation: mask only back to the nearest quote/message boundary or previous line
+          const paraSlice = text.slice(lastPara.start, lineStart);
+          const lines = paraSlice.split('\n');
+          let markerRelStart: number | null = null;
+          let cursor = 0;
+          for (let i = 0; i < lines.length - 1; i++) {
+            const ln = lines[i]!;
+            if (
+              FORWARD_OR_QUOTE_HEADER_RE.test(ln) ||
+              /^[ \t]*(?:[A-Z][A-Za-z0-9 ._()\[\]-]{1,36}):\s*/.test(ln)
+            ) {
+              markerRelStart = cursor;
+            }
+            cursor += ln.length + 1;
+          }
+          if (markerRelStart !== null) {
+            applySpan(lastPara.start + markerRelStart, lineStart);
+          } else {
+            const prevLineBreak = beforeLine.lastIndexOf('\n', beforeLine.length - 2);
+            const prevLineStart = prevLineBreak === -1 ? 0 : prevLineBreak + 1;
+            if (hasUnmaskedContent(chars, prevLineStart, lineStart)) {
+              applySpan(prevLineStart, lineStart);
+            }
+          }
+        }
+      }
+    } else if (/^\s*(?:On\s+[^\n]+wrote:\s*)?["'“][^"'“”\n]{4,}["'”]\s*$/i.test(prefixOnLine)) {
+      applySpan(lineStart, matchStart);
+    }
+  };
+
+  // 1. Backward-looking ignore directives & referenced preceding blocks
+  for (const match of text.matchAll(
+    new RegExp(BACKWARD_IGNORE_RE.source, BACKWARD_IGNORE_RE.flags),
+  )) {
+    const matchStart = match.index;
+    if (
+      matchStart === undefined ||
+      !hasUnmaskedContent(chars, matchStart, matchStart + match[0].length)
+    ) {
+      continue;
+    }
+    const clauseEnd = findIgnoreClauseEnd(text, matchStart + match[0].length);
+    const refersBack = /\b(?:above|previous|prior|earlier|preceding|quoted|before\s+this)\b/i.test(
+      match[0],
+    );
+    const isGlobalAbove =
+      /\b(?:everything\s+above|all\s+(?:of\s+)?(?:the\s+)?above|all\s+(?:messages|emails|threads|quotes|sections)\s+above)\b/i.test(
+        match[0],
+      );
+
+    if (refersBack) {
+      maskPrecedingBlock(matchStart, isGlobalAbove);
+    }
+
+    applySpan(matchStart, clauseEnd);
+  }
+
+  // 2. Forward-looking ignore directives & referenced following blocks
+  for (const match of text.matchAll(
+    new RegExp(FORWARD_IGNORE_RE.source, FORWARD_IGNORE_RE.flags),
+  )) {
+    const matchStart = match.index;
+    if (
+      matchStart === undefined ||
+      !hasUnmaskedContent(chars, matchStart, matchStart + match[0].length)
+    ) {
+      continue;
+    }
+    const clauseEnd = findIgnoreClauseEnd(text, matchStart + match[0].length);
+    applySpan(matchStart, clauseEnd);
+
+    const upperBound = findClarificationTailBound(text, clauseEnd);
+    if (clauseEnd >= upperBound) {
+      continue;
+    }
+
+    const isGlobalBelow =
+      /\b(?:everything\s+(?:below|after\s+this)|all\s+(?:of\s+)?(?:the\s+)?below|all\s+(?:messages|emails|threads|quotes|sections)\s+below|(?:thread|email)\s+below)\b/i.test(
+        match[0],
+      );
+    const afterClause = text.slice(clauseEnd, upperBound);
+    const nextParas = splitParagraphSpans(text, clauseEnd, upperBound);
+    const firstNextPara = nextParas[0];
+
+    if (isGlobalBelow) {
+      if (hasUnmaskedContent(chars, clauseEnd, upperBound)) {
+        applySpan(clauseEnd, upperBound);
+      }
+    } else if (firstNextPara && hasUnmaskedContent(chars, firstNextPara.start, firstNextPara.end)) {
+      const nextText = text.slice(firstNextPara.start, firstNextPara.end);
+      if (
+        FORWARD_OR_QUOTE_HEADER_RE.test(nextText) ||
+        FORWARD_OR_QUOTE_HEADER_RE.test(afterClause)
+      ) {
+        applySpan(firstNextPara.start, upperBound);
+      } else {
+        applySpan(firstNextPara.start, firstNextPara.end);
+      }
+    }
+  }
+
+  // 3. Explicit "the quoted/previous message was for a different project" status clauses
+  for (const match of text.matchAll(
+    new RegExp(INLINE_STATUS_IGNORE_RE.source, INLINE_STATUS_IGNORE_RE.flags),
+  )) {
+    if (
+      match.index === undefined ||
+      !hasUnmaskedContent(chars, match.index, match.index + match[0].length)
+    ) {
+      continue;
+    }
+    maskPrecedingBlock(match.index, false);
+    const clauseEnd = findIgnoreClauseEnd(text, match.index + match[0].length);
+    applySpan(match.index, clauseEnd);
+  }
+
+  return count;
 }
 
 /**
@@ -199,6 +498,16 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
     chars,
     /<\/?[A-Za-z][A-Za-z0-9_-]*(?:\s[^>\n]{0,200})?>/g,
     'XML/HTML tag',
+    reasonsSet,
+    rawSpans,
+  );
+
+  // 3b. Quoted email/chat reply lines (lines starting with `>`)
+  maskedCount += maskRegexMatches(
+    text,
+    chars,
+    /^[ \t]*>.*(?:\r?\n[ \t]*>.*)*/gm,
+    'quoted reply',
     reasonsSet,
     rawSpans,
   );
@@ -255,6 +564,9 @@ export function buildDecoyMaskedText(text: string): DecoyMaskResult {
       rawSpans.push({ start: startIdx, end: stmtEnd, reason: 'pasted source code' });
     }
   }
+
+  // 6. Explicitly ignored past messages, quotes, or sections
+  maskedCount += maskIgnoredSections(text, chars, reasonsSet, rawSpans);
 
   const maskedText = chars.join('');
   // Safety guarantee: decoy mask must NEVER alter string length

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { verifyQuotes } from '@/backend/pipeline';
+import { EXTRACTION_SYSTEM_PROMPT } from '@/backend/llm';
+import { buildDecoyMaskedText, verifyQuotes } from '@/backend/pipeline';
 import type { LlmExtractionItem } from '@/backend/schemas/brief';
 
 describe('quote-verifier', () => {
@@ -123,5 +124,47 @@ describe('quote-verifier', () => {
     expect(res.items[0]?.quote).toBeNull();
     expect(res.items[1]?.label).toBe('Missing');
     expect(res.items[2]?.label).toBe('Missing');
+  });
+
+  it('skips matches inside decoy/quoted spans and pins quotes to active occurrences when duplicated', () => {
+    const text = [
+      '> Old quote: Budget ₹1,20,000 and deadline Dec 25, 2026.',
+      'Please ignore the quoted message above.',
+      'Active request: Target launch May 10, 2027 and budget ₹1,20,000.',
+    ].join('\n');
+
+    const { maskedSpans } = buildDecoyMaskedText(text);
+    const items: LlmExtractionItem[] = [
+      {
+        id: 'i-budget',
+        category: 'constraint',
+        label: 'Confirmed',
+        summary: 'Budget is ₹1,20,000',
+        quote: '₹1,20,000',
+        decisionKey: 'budget',
+      },
+      {
+        id: 'i-quoted-date',
+        category: 'date',
+        label: 'Confirmed',
+        summary: 'Old deadline Dec 25, 2026',
+        quote: 'Dec 25, 2026',
+        decisionKey: 'deadline',
+      },
+    ];
+
+    const res = verifyQuotes(text, items, [], maskedSpans);
+    expect(res.downgradeCount).toBe(0);
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0]?.id).toBe('i-budget');
+    // Must point to the active occurrence, NOT the quoted > line at the top
+    expect(res.items[0]?.start).toBeGreaterThan(text.indexOf('Active request:'));
+    expect(text.slice(res.items[0]!.start!, res.items[0]!.end!)).toBe('₹1,20,000');
+  });
+
+  it('instructs the LLM system prompt to exclude > quoted replies and ignored/other-project sections', () => {
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/starting with ">"/i);
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/ignore|disregard/i);
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/active\/current project/i);
   });
 });
