@@ -52,19 +52,31 @@ Executed after implementing `buildDecoyMaskedText()` (index-preserving shadow ma
 
 ---
 
-## Round 3 Final Verification Log (Phases 1–4 + Tier 1 Polish Complete)
+## Round 3 Final Verification Log (Phases 1–4 + Final Release Audit Complete)
 
-Executed across all Round 3 implementation, Phase 4 hardening, deep scoping engines, and Tier 1 UX/integrity polish (`pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm --filter briefready-backend build`, `pnpm --filter briefready-frontend exec next build --webpack`, `pnpm test:unit`, and `pnpm test:e2e`):
+Executed on **2026-12-14** across all Round 3 implementation, Phase 4 hardening, deep scoping engines, and final release audit checks (`pnpm audit --prod`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter briefready-backend build`, `pnpm --filter briefready-frontend build`, `pnpm test:unit`, `pnpm test:e2e`, and headless Lighthouse against `https://codeastra-zeta.vercel.app`):
 
-### 1. Vitest Unit, API, Security & Benchmark Suite (`12` files, `83` tests passed — `444ms`)
+### 1. Vitest Unit, API, Security & Benchmark Suite (`13` files, `95` tests passed)
 
 - `tests/unit/phase1-phase2.test.ts`: Verified multi-turn thread parsing (`speaker` + `timestamp`, WhatsApp without dash, Slack copy-paste, Email `From:`/`Date:` headers without body-label misclassification), exact `cleanedText` global/local offset parity, chronological override supersession, multi-doc PDF/DOCX provenance pinning, UTF-16 emoji + prompt-injection + JSON/YAML/SQL/comment/quoted-email Decoy Shield offset invariance, exact `maskedSpans`, verified `outOfScope` negative boundaries, multi-currency budget normalization (`$` / `€` / `₹`), `itemIds` on all 5 cross-slot feasibility rules, and `v1 → v2` `ScopeRevisionDiff` transitions.
 - `tests/unit/phase3.test.ts`: Verified all 10 `KeyDecisionId` Option Charts + lexicon cleanliness, Redis/in-memory clarification session create -> fetch -> concurrent multi-round submit serialization (`withClarifyTokenLock`) + duplicate no-op `409` guard -> live score increase -> `outOfScope` persistence/merging -> `DELETE` revocation (`404`), 24,000-char multi-doc `/api/clarify` snapshot round-trip within `384 KB`, 4-stage Milestone ordering (`1. Setup & Architecture` → `2. Core Features` → `3. Constraints & Integrations` → `4. QA & Acceptance`) with `[Blocked: To be confirmed]` exports, canonical `SHA-256` Scope Receipt hash parity, and CR/LF header sanitization in `POST /api/feedback`.
 - `tests/unit/scoping-templates.test.ts`: Verified all 4 Starter Blueprints with explicit `v1` scope restrictions, non-overwriting blueprint merges (`confirmedKeys`) & `mergeDeduplicatedExclusions()`, cross-slot `computeDependencyAdjustments()`, unified multi-currency (`₹`, `€`, `£`, `$k`, ranges) & multi-unit (`days`/`weeks`/`months`) Iron Triangle evaluation, 3-Mode What-If Simulator (`lean`/`balanced`/`phased`), live chatbot conflict warnings, and Expectation Audit divergence pairs.
 - `tests/unit/ten-fixtures.test.ts`: Confirmed `06-prompt-injection` drops from `2/10` to **`0/10`** via Decoy Shield masking, `10-code-pasted` masks pasted `fetch(...)` URLs cleanly, and `08-contradictory-deadlines` stays `0/10`.
+- `tests/unit/llm-classifier-tuning.test.ts`: Verified complexity-aware request classification (`complexityTier`, `domainProfile`, `preferTier`), adaptive prompt selection, and complexity-aware model tier routing.
 - `tests/unit/api-analyze.test.ts`, `tests/unit/input-guard.test.ts`, `tests/unit/client-helpers.test.ts`, `tests/unit/lexicon-rule-engine.test.ts`, `tests/unit/merge-gap-checker.test.ts`, `tests/unit/brief-question-clarity.test.ts`, `tests/unit/orchestrator-resilience.test.ts`, `tests/unit/quote-verifier.test.ts`: Verified `24,000`-char / `96 KB` boundary enforcement, HTTP `429` rate limit, standalone Railway CORS (`GET, POST, DELETE, OPTIONS`), SSE stage delivery, multi-provider LLM failover/rotation, duplicate-quote pinning to chronologically latest active chunks, Surgical X-Ray `'decoy'` & `'superseded'` `buildHighlightedSegments()` segmentation, `POST /api/feedback` Resend/mailto dual-mode routing, client-side PII masking, and backend/frontend contract parity.
 
-### 2. Playwright E2E + `@axe-core/playwright` WCAG 2.2 AA Suite (`10 / 10` specs passed — `27.1s`)
+### 2. Playwright E2E + `@axe-core/playwright` WCAG 2.2 AA Suite (`10 / 10` specs passed — `1.4m`)
 
 - **WCAG 2.2 AA Accessibility (0 serious/critical violations):** Audited across landing light mode, results workspace (`desktop` + `dark` mode + `390×844` mobile with zero horizontal overflow), `Chaos + Traps` workspace, history mode, and `/c/[token]` Client Clarification Portal (`desktop`, `390×844` mobile, and `dark` mode).
 - **End-to-End Workflows Verified:** Empty/PII-redacted submit, interactive 5-node 3D Flowchart Stage Inspector, post-analysis 2-Path Chooser + Sealed Slot deep link jump + Starter Blueprint `v1` Exclusions -> `Constraints` sync + Pre-Submit Quote Verification Preview + Step-by-Step Chatbot (`/` and `/c/[token]` inline Name & Sign-Off), `Chaos + Traps` preset triggering Surgical X-Ray `[MASKED DECOY]` pills + Expectation Mirror (`[data-decoy-telemetry="true"]`) + 3-Mode What-If Iron Triangle (`Lean v1 MVP` / `Balanced Build` / `Phased Roadmap`) + Scope Receipt (`.md` download & A4 print sheet with SHA-256 fingerprint), `[Follow-up Answers]` re-analysis + offline `Previous Requests` restoration, multi-file upload provenance + override ledger + decoy notice, `/c/[token]` Option Chart preset selection + Client Name + Scope Sign-Off + `outOfScope` display, page reload persistence & auto-sync `v1 → v2` Revision Diff, Milestone CSV download + pre-filled GitHub issue deep links, `DELETE /api/clarify/:token` revocation -> `Clarification Link Unavailable`, double-click single-request lock, and empty/corrupt/unsupported/over-limit error recovery.
+
+### 3. Dependency Audit, Lighthouse & Live Production Probes (`2026-12-14`)
+
+- **`pnpm audit --prod`:** `No known vulnerabilities found` (`0` vulnerabilities across production dependencies).
+- **Headless Lighthouse (`https://codeastra-zeta.vercel.app`):**
+  - **Desktop:** Performance `91`, Accessibility `100`, Best Practices `100`, SEO `100`.
+  - **Mobile:** Performance `86`, Accessibility `100`, Best Practices `100`, SEO `100`.
+- **Live Production Parity:**
+  - `GET https://codeastra-zeta.vercel.app` returned `HTTP 200` with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Strict-Transport-Security`.
+  - `GET https://codeastra-production.up.railway.app/api/health` returned `HTTP 200` (`mode: "ai-configured"`, `provider: "groq"`, `providers: ["groq", "google"]`, `ratelimit: "memory"`).
+  - `OPTIONS` preflight probes on `/api/analyze`, `/api/clarify/test`, and `/api/feedback` returned `HTTP 204` (`Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS`, `Access-Control-Allow-Origin: https://codeastra-zeta.vercel.app`), and `POST /api/analyze` (`rulesOnly: true`) returned `HTTP 200` with `decoySummary` & `decoySpans`.

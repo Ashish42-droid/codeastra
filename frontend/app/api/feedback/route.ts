@@ -5,12 +5,17 @@ import type { FeedbackCategory, FeedbackResponse } from '@/lib/api/brief-contrac
 export const runtime = 'nodejs';
 
 const DEFAULT_RECIPIENT = 'xyzmishra220@gmail.com';
+const MAX_FEEDBACK_BODY_BYTES = 16 * 1024;
 const VALID_CATEGORIES = new Set<FeedbackCategory>(['bug', 'ux', 'feature', 'other']);
+
+function stripHeaderControlChars(value: string): string {
+  return value.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+}
 
 function resolveRecipient(): string {
   const configured = (process.env.FEEDBACK_TO_EMAIL ?? '').trim();
   return configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured)
-    ? configured
+    ? stripHeaderControlChars(configured)
     : DEFAULT_RECIPIENT;
 }
 
@@ -22,20 +27,29 @@ function buildMailtoUrl(params: {
   replyEmail?: string | undefined;
   pageContext?: string | undefined;
 }): string {
-  const subject = `[BriefReady ${params.category.toUpperCase()}] Issue ${params.ticketId}`;
+  const safeRecipient = stripHeaderControlChars(params.recipient);
+  const safeCategory = stripHeaderControlChars(params.category).toUpperCase();
+  const safeTicketId = stripHeaderControlChars(params.ticketId);
+  const safeReply = params.replyEmail ? stripHeaderControlChars(params.replyEmail) : undefined;
+  const safeContext = params.pageContext ? stripHeaderControlChars(params.pageContext) : undefined;
+  const subject = `[BriefReady ${safeCategory}] Issue ${safeTicketId}`;
   const bodyLines = [
-    `Ticket ID: ${params.ticketId}`,
-    `Category: ${params.category}`,
-    params.pageContext ? `Page: ${params.pageContext}` : null,
-    params.replyEmail ? `Reply Email: ${params.replyEmail}` : null,
+    `Ticket ID: ${safeTicketId}`,
+    `Category: ${safeCategory.toLowerCase()}`,
+    safeContext ? `Page: ${safeContext}` : null,
+    safeReply ? `Reply Email: ${safeReply}` : null,
     '',
     params.message,
   ].filter((line): line is string => line !== null);
 
-  return `mailto:${params.recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  return `mailto:${safeRecipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }
 
 async function handleLocalFeedbackFallback(bodyText: string): Promise<Response> {
+  if (Buffer.byteLength(bodyText, 'utf8') > MAX_FEEDBACK_BODY_BYTES) {
+    return Response.json({ error: 'Feedback payload exceeds 16 KB limit.' }, { status: 400 });
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(bodyText);

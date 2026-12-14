@@ -352,7 +352,7 @@
         <div class="cover-body">
           <div class="grid-3">
             <div class="box" style="text-align: center">
-              <div class="kpi-num">83 / 83</div>
+              <div class="kpi-num">95 / 95</div>
               <div class="kpi-lbl">Vitest Unit, API &amp; Benchmark Tests Passed</div>
             </div>
             <div class="box" style="text-align: center">
@@ -397,7 +397,7 @@
               <table class="tbl" style="margin: 0">
                 <tr>
                   <td style="width: 34%"><strong>Version Date</strong></td>
-                  <td>2026-12-12 (Round 3 Product Complete)</td>
+                  <td>2026-12-14 (Round 3 Official Release)</td>
                 </tr>
                 <tr>
                   <td><strong>GitHub Repo</strong></td>
@@ -442,7 +442,7 @@
 
       <div class="cover-foot">
         <div>
-          <strong>*Production Status at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, <code>mode: &quot;ai-configured&quot;</code>, <code>/api/clarify</code> live) are serving Round 3 on <code>main</code> (with final Phase A&ndash;D polish pushed concurrently); <code>ratelimit: &quot;memory&quot;</code> remains active until optional <code>UPSTASH_REDIS_REST_URL</code>/<code>TOKEN</code> env vars are set on Railway.
+          <strong>*Production Status at Export:</strong> Live Vercel (<code>codeastra-zeta.vercel.app</code>, HTTP 200, CSP + HSTS verified) and Railway (<code>codeastra-production.up.railway.app/api/health</code>, <code>mode: &quot;ai-configured&quot;</code>, <code>provider: &quot;groq&quot;</code> + <code>&quot;google&quot;</code>, CORS preflight 204 verified) are serving Round 3 on <code>main</code>; <code>ratelimit: &quot;memory&quot;</code> remains active until optional <code>UPSTASH_REDIS_REST_URL</code>/<code>TOKEN</code> env vars are set on Railway.
         </div>
       </div>
     </div>
@@ -582,7 +582,7 @@
         <text x="648" y="40" text-anchor="middle" font-size="8" fill="#526077">100% Deterministic Zero-Key Ready</text>
         <rect x="556" y="50" width="184" height="34" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
         <text x="648" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#17243A">Rule Engine + Optional AI SDK v7</text>
-        <text x="648" y="77" text-anchor="middle" font-size="7.4" fill="#526077">71-word lexicon + Gemini/OpenAI/Claude</text>
+        <text x="648" y="77" text-anchor="middle" font-size="7.4" fill="#526077">71-word lexicon + Groq/OR/Gemini/OpenAI/Claude</text>
         <rect x="556" y="92" width="184" height="36" rx="4" fill="#E7F5EF" stroke="#16865D" />
         <text x="648" y="107" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0E5E41">verifyQuotes() + Override Ledger</text>
         <text x="648" y="119" text-anchor="middle" font-size="7.4" fill="#0E5E41">Source-pinned offsets &amp; supersededBy</text>
@@ -658,13 +658,18 @@
         </tr>
         <tr>
           <td><strong>Vitest Unit, API &amp; Benchmark Suite</strong></td>
-          <td><span class="st st-c">83 / 83 passed</span></td>
-          <td>12 files (<code>444ms</code>): WhatsApp/Slack/Email headers &amp; duplicate-quote chunk pinning, JSON/YAML/SQL/comment/quoted-email Decoy Shield, INR K/Lakh/Cr &amp; multi-currency feasibility normalization, canonical SHA-256 Scope Receipt, unified Iron Triangle math, concurrent clarify lock + duplicate guard, 4-stage Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>, CR/LF feedback guard.</td>
+          <td><span class="st st-c">95 / 95 passed</span></td>
+          <td>13 Vitest files: request complexity classifier &amp; adaptive routing (<code>llm-classifier-tuning.test.ts</code>), WhatsApp/Slack/Email headers &amp; duplicate-quote chunk pinning, JSON/YAML/SQL/comment/quoted-email Decoy Shield, INR K/Lakh/Cr &amp; multi-currency feasibility normalization, canonical SHA-256 Scope Receipt, unified Iron Triangle math, concurrent clarify lock + duplicate guard, 4-stage Milestone MD/CSV/URL/JSON, HTTP <code>429</code>, CORS <code>DELETE</code>, CR/LF feedback guard.</td>
         </tr>
         <tr>
           <td><strong>Playwright E2E + Axe WCAG 2.2 AA</strong></td>
           <td><span class="st st-c">10 / 10 passed</span></td>
-          <td><code>27.1s</code> full Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 Mutual Kickoff Scope Receipt print preview, 3D Flowchart inspector, Sealed Slot deep jump + Blueprints/Chatbot, <code>Chaos + Traps</code> X-Ray decoys &amp; 3-Mode Simulator + Receipt <code>.md</code> download, <code>/c/[token]</code> portal (Axe = 0 serious/critical), revoke <code>404</code>, Report Issue modal, double-submit lock.</td>
+          <td><code>1.4m</code> Chromium suite: desktop, <code>390&times;844</code> mobile (zero overflow), dark mode, A4 Mutual Kickoff Scope Receipt print preview, 3D Flowchart inspector, Sealed Slot deep jump + Blueprints/Chatbot, <code>Chaos + Traps</code> X-Ray decoys &amp; 3-Mode Simulator + Receipt <code>.md</code> download, <code>/c/[token]</code> portal (Axe = 0 serious/critical), revoke <code>404</code>, Report Issue modal, double-submit lock.</td>
+        </tr>
+        <tr>
+          <td><strong>Security, Audit &amp; Live Lighthouse</strong></td>
+          <td><span class="st st-c">0 vulns &middot; 100 A11y</span></td>
+          <td><code>pnpm audit --prod</code> (<code>0</code> known vulnerabilities); live Lighthouse on <code>codeastra-zeta.vercel.app</code>: Desktop <code>91 / 100 / 100 / 100</code>, Mobile <code>86 / 100 / 100 / 100</code> (Perf / A11y / Best Practices / SEO); Railway <code>OPTIONS</code> CORS <code>204</code> &amp; <code>/api/analyze</code> <code>200</code>.</td>
         </tr>
         <tr>
           <td><strong>Adversarial Fixture Shift (<code>ten-fixtures.test.ts</code>)</strong></td>
@@ -751,7 +756,7 @@
         <tr>
           <td><strong>Ayush Srivastava</strong></td>
           <td>QA Suites, Axe Audits &amp; Documentation</td>
-          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, <code>83/83</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>10/10</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
+          <td>Expanded Vitest coverage (<code>phase1-phase2.test.ts</code>, <code>phase3.test.ts</code>, <code>scoping-templates.test.ts</code>, <code>95/95</code> total), Playwright E2E + Axe WCAG 2.2 AA suites (<code>10/10</code> specs), <code>README.md</code>, <code>docs/*</code>, <code>DISCLOSURES.md</code>, and Final Round 3 Dossier.</td>
           <td><strong>15%</strong></td>
         </tr>
       </tbody>
@@ -770,7 +775,7 @@
         </tr>
         <tr>
           <td><strong>AI SDK &amp; QA Tooling</strong></td>
-          <td>Vercel AI SDK <code>7.1.1</code> (Google, OpenAI, Anthropic adapters), TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code> + Chromium, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier <code>3.10.2</code>.</td>
+          <td>Vercel AI SDK <code>7.1.1</code> (Groq, OpenRouter, Google, OpenAI, Anthropic adapters), TypeScript <code>6.0.3</code>, Vitest <code>5.1.2</code>, Playwright <code>1.65.2</code> + Chromium, <code>@axe-core/playwright@4.14.1</code>, ESLint <code>9.39.5</code>, Prettier <code>3.10.2</code>.</td>
         </tr>
         <tr>
           <td><strong>AI Coding Disclosure</strong></td>
@@ -782,7 +787,7 @@
     <div class="box-tint" style="margin-top: 6pt">
       <h4>Integrity Attestation</h4>
       <p style="margin: 0">
-        All test counts (<code>83/83</code> Vitest, <code>10/10</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
+        All test counts (<code>95/95</code> Vitest, <code>10/10</code> Playwright E2E), Axe accessibility scans (<code>0</code> serious/critical violations), fixture benchmark upgrades (<code>06-prompt-injection</code> &rarr; <code>0/10</code>), and live endpoint probe outputs reported in this submission reflect directly observed tool executions against the repository source code. No unmeasured impact percentages or unverified deployment claims are presented.
       </p>
     </div>
   </body>
