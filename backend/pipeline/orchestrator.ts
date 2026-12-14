@@ -1,4 +1,9 @@
-import { extractWithLlm, type ExtractOptions, type LlmExtractResult } from '../llm/extract';
+import {
+  extractWithLlm,
+  type ExtractOptions,
+  type LlmCandidateFailure,
+  type LlmExtractResult,
+} from '../llm/extract';
 import { checkGaps, collectScopeWarnings } from './verification/gap-checker';
 import { guardInput, MAX_INPUT_CHARS, MAX_SOURCE_CHUNKS } from './ingestion/input-guard';
 import { mergeFindings } from './verification/merge';
@@ -56,6 +61,77 @@ export type OrchestratorResult =
       code: 'INVALID_TYPE' | 'EMPTY_INPUT' | 'INPUT_TOO_LONG' | 'TOO_MANY_CHUNKS';
       error: string;
     };
+
+function classifyFailureCategory(
+  reason: Exclude<Extract<LlmExtractResult, { ok: false }>['reason'], 'not-configured'>,
+  message: string,
+): 'timeout' | 'invalid-json' | 'quota' | 'auth' | 'model-rejected' | 'unavailable' {
+  if (reason === 'timeout') {
+    return 'timeout';
+  }
+  if (reason === 'invalid-json') {
+    return 'invalid-json';
+  }
+  if (/credit|quota|billing|insufficient_quota|429|rate.?limit|too many requests/i.test(message)) {
+    return 'quota';
+  }
+  if (/401|unauthorized|invalid x-api-key|authentication|invalid api key/i.test(message)) {
+    return 'auth';
+  }
+  if (
+    /no longer available|does not exist|not found|404|decommissioned|not supported|do not have access|unknown model|invalid model/i.test(
+      message,
+    )
+  ) {
+    return 'model-rejected';
+  }
+  return 'unavailable';
+}
+
+function describeFailureShort(failure: LlmCandidateFailure): string {
+  const category = classifyFailureCategory(failure.reason, failure.message);
+  const labelMap: Record<typeof category, string> = {
+    timeout: 'timed out',
+    'invalid-json': 'invalid schema output',
+    quota: 'quota/rate limit',
+    auth: 'invalid API key',
+    'model-rejected': 'model rejected/unavailable',
+    unavailable: 'service error',
+  };
+  return `${failure.provider}/${failure.modelId}: ${labelMap[category]}`;
+}
+
+function buildLlmFallbackWarning(llmOutcome: Extract<LlmExtractResult, { ok: false }>): string {
+  if (llmOutcome.reason === 'not-configured') {
+    return 'Running in rules-only mode (no LLM API key configured). Set LLM_API_KEY or a provider key for full AI extraction.';
+  }
+
+  const failures = llmOutcome.failures ?? [];
+  const summarySuffix =
+    failures.length > 0 ? ` (${failures.map(describeFailureShort).join('; ')})` : '';
+
+  const categories =
+    failures.length > 0
+      ? failures.map((f) => classifyFailureCategory(f.reason, f.message))
+      : [classifyFailureCategory(llmOutcome.reason, llmOutcome.message)];
+
+  if (categories.every((c) => c === 'timeout')) {
+    return `AI extraction timed out${summarySuffix}; showing deterministic rules-only analysis instead.`;
+  }
+  if (categories.every((c) => c === 'invalid-json')) {
+    return `AI response did not match the strict schema${summarySuffix}; showing deterministic rules-only analysis instead.`;
+  }
+  if (categories.includes('model-rejected') && !categories.includes('timeout')) {
+    return `Configured AI model was rejected by the provider${summarySuffix}; showing deterministic rules-only analysis instead. Check GEMINI_MODEL, GROQ_MODEL, or LLM_MODEL.`;
+  }
+  if (categories.includes('auth') && categories.every((c) => c === 'auth' || c === 'quota')) {
+    return `AI provider rejected the configured API key${summarySuffix}; showing deterministic rules-only analysis instead.`;
+  }
+  if (categories.every((c) => c === 'quota')) {
+    return `AI provider credits or quota exhausted${summarySuffix}; showing deterministic rules-only analysis instead.`;
+  }
+  return `AI extraction could not complete across configured provider(s)${summarySuffix}; showing deterministic rules-only analysis instead.`;
+}
 
 /**
  * Full BriefReady pipeline orchestrator.
@@ -157,38 +233,7 @@ export async function runAnalyzePipeline(
       }
     } else {
       mode = 'rules-only';
-      if (llmOutcome.reason === 'not-configured') {
-        warnings.push(
-          'Running in rules-only mode (no LLM API key configured). Set LLM_API_KEY for full AI extraction.',
-        );
-      } else if (llmOutcome.reason === 'timeout') {
-        warnings.push(
-          'AI extraction timed out; showing deterministic rules-only analysis instead.',
-        );
-      } else if (llmOutcome.reason === 'invalid-json') {
-        warnings.push(
-          'AI response did not match the strict schema; showing deterministic rules-only analysis instead.',
-        );
-      } else {
-        const msg = llmOutcome.message;
-        if (/credit|quota|billing|insufficient_quota/i.test(msg)) {
-          warnings.push(
-            'AI provider credits or quota exhausted; showing deterministic rules-only analysis instead. Switch LLM_PROVIDER/LLM_API_KEY in .env.local or top up credits for AI extraction.',
-          );
-        } else if (/401|unauthorized|invalid x-api-key|authentication/i.test(msg)) {
-          warnings.push(
-            'AI provider rejected the configured API key; showing deterministic rules-only analysis instead.',
-          );
-        } else if (/no longer available|not found|404|model/i.test(msg)) {
-          warnings.push(
-            'Configured LLM_MODEL was rejected by the provider; showing deterministic rules-only analysis instead. Check LLM_MODEL in .env.local.',
-          );
-        } else {
-          warnings.push(
-            'AI service was unavailable; showing deterministic rules-only analysis instead.',
-          );
-        }
-      }
+      warnings.push(buildLlmFallbackWarning(llmOutcome));
     }
   }
 

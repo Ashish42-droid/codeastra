@@ -68,14 +68,14 @@ Copy `.env.example`, `backend/.env.example`, or `frontend/.env.example` to `.env
 # Backend multi-provider / multi-model AI extraction with automatic failover (optional; omit keys for rules-only mode)
 LLM_PROVIDER_ORDER=groq,openrouter,google,openai,anthropic
 GROQ_API_KEY=                 # or GROQ_API_KEYS=key1,key2 for round-robin rotation
-GROQ_MODEL=llama-3.3-70b-versatile
-# GROQ_MODELS=llama-3.3-70b-versatile,llama-3.1-8b-instant
+GROQ_MODEL=openai/gpt-oss-120b
+# GROQ_MODELS=openai/gpt-oss-120b,openai/gpt-oss-20b
 OPENROUTER_API_KEY=           # or OPENROUTER_API_KEYS=key1,key2
 OPENROUTER_MODEL=openai/gpt-4o-mini
-# OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.5-flash,meta-llama/llama-3.3-70b-instruct
+# OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-3.5-flash-lite,meta-llama/llama-3.3-70b-instruct
 # Optional direct fallbacks / legacy single-provider override:
 # GEMINI_API_KEY= / OPENAI_API_KEY= / ANTHROPIC_API_KEY=
-# LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash | LLM_API_KEY=
+# LLM_PROVIDER=google | LLM_MODEL=gemini-3.5-flash-lite | LLM_API_KEY=
 
 # Backend Redis store for durable rate limiting + 7-day /c/[token] sessions (optional; auto-falls back to memory)
 UPSTASH_REDIS_REST_URL=

@@ -14,9 +14,9 @@ const DEFAULT_PROVIDER_ORDER: readonly LlmProviderName[] = [
 ];
 
 const DEFAULT_MODELS: Record<LlmProviderName, string> = {
-  groq: 'llama-3.3-70b-versatile',
+  groq: 'openai/gpt-oss-120b',
   openrouter: 'openai/gpt-4o-mini',
-  google: 'gemini-3.5-flash',
+  google: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-haiku-4-5',
 };
@@ -57,6 +57,29 @@ function splitCsvList(raw: string | undefined): string[] {
 
 function uniqueNonEmpty(entries: readonly string[]): string[] {
   return Array.from(new Set(entries.map((entry) => entry.trim()).filter(Boolean)));
+}
+
+function inferProviderFromKey(apiKey: string | undefined): LlmProviderName | null {
+  const trimmed = apiKey?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.startsWith('AIza')) {
+    return 'google';
+  }
+  if (trimmed.startsWith('gsk_')) {
+    return 'groq';
+  }
+  if (trimmed.startsWith('sk-or-')) {
+    return 'openrouter';
+  }
+  if (trimmed.startsWith('sk-ant-')) {
+    return 'anthropic';
+  }
+  if (trimmed.startsWith('sk-')) {
+    return 'openai';
+  }
+  return 'anthropic';
 }
 
 function resolveKeysForProvider(
@@ -319,7 +342,7 @@ export function resolveLanguageModels(): ResolvedModelsResult {
 
   const orderedProviders = getProviderOrder();
   const effectiveSinglePrimary =
-    parsedSingleProvider ?? (process.env.LLM_API_KEY?.trim() ? 'anthropic' : null);
+    parsedSingleProvider ?? inferProviderFromKey(process.env.LLM_API_KEY);
 
   const healthyCandidates: LanguageModelCandidate[] = [];
   const cooledDownCandidates: LanguageModelCandidate[] = [];
@@ -398,8 +421,7 @@ export function getLlmConfigSummary(): LlmConfigSummary {
   }
 
   const orderedProviders = getProviderOrder();
-  const effectiveSinglePrimary =
-    parsedSingle ?? (process.env.LLM_API_KEY?.trim() ? 'anthropic' : null);
+  const effectiveSinglePrimary = parsedSingle ?? inferProviderFromKey(process.env.LLM_API_KEY);
 
   const configuredProviders: Array<{
     provider: LlmProviderName;

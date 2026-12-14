@@ -17,11 +17,18 @@ import {
 } from './provider';
 
 export const DEFAULT_LLM_TIMEOUT_MS = 25_000;
-export const DEFAULT_PER_PROVIDER_TIMEOUT_MS = 10_000;
+export const DEFAULT_PER_PROVIDER_TIMEOUT_MS = 15_000;
 export const DEFAULT_LLM_JSON_RETRIES = 1;
 
 export type LlmExtractFailureReason =
   'not-configured' | 'timeout' | 'invalid-json' | 'provider-error';
+
+export interface LlmCandidateFailure {
+  provider: string;
+  modelId: string;
+  reason: Exclude<LlmExtractFailureReason, 'not-configured'>;
+  message: string;
+}
 
 export type LlmExtractResult =
   | {
@@ -35,6 +42,7 @@ export type LlmExtractResult =
       ok: false;
       reason: LlmExtractFailureReason;
       message: string;
+      failures?: LlmCandidateFailure[];
     };
 
 export type StructuredCallFn = (args: {
@@ -91,7 +99,7 @@ function isAbortOrTimeoutError(err: unknown, timedOut: boolean): boolean {
 }
 
 function isCooldownWorthyError(message: string): boolean {
-  return /429|rate.?limit|quota|credit|billing|insufficient_quota|too many requests|overloaded|503|unavailable|not found|404|decommissioned/i.test(
+  return /429|rate.?limit|quota|credit|billing|insufficient_quota|too many requests|overloaded|503|unavailable|not found|404|decommissioned|does not exist|no longer available|not supported|unauthorized|401|invalid x-api-key/i.test(
     message,
   );
 }
@@ -273,16 +281,25 @@ export async function extractWithLlm(
       reason: 'timeout',
       message: `AI extraction timed out after ${totalTimeoutMs}ms.`,
     };
+  const failures: LlmCandidateFailure[] = [];
 
   let attemptedProviders = 0;
 
   for (const candidate of resolvedPool.candidates) {
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 10) {
+      const timeoutMsg = `AI extraction timed out after ${totalTimeoutMs}ms.`;
+      failures.push({
+        provider: candidate.provider,
+        modelId: candidate.modelId,
+        reason: 'timeout',
+        message: timeoutMsg,
+      });
       return {
         ok: false,
         reason: 'timeout',
-        message: `AI extraction timed out after ${totalTimeoutMs}ms.`,
+        message: timeoutMsg,
+        failures,
       };
     }
 
@@ -310,6 +327,12 @@ export async function extractWithLlm(
       };
     }
 
+    failures.push({
+      provider: candidate.provider,
+      modelId: candidate.modelId,
+      reason: attemptOutcome.reason,
+      message: attemptOutcome.message,
+    });
     lastFailure = attemptOutcome;
   }
 
@@ -317,5 +340,6 @@ export async function extractWithLlm(
     ok: false,
     reason: lastFailure.reason,
     message: lastFailure.message,
+    ...(failures.length > 0 ? { failures } : {}),
   };
 }

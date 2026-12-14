@@ -4,6 +4,7 @@ export {
   DEFAULT_PER_PROVIDER_TIMEOUT_MS,
   extractWithLlm,
   type ExtractOptions,
+  type LlmCandidateFailure,
   type LlmExtractFailureReason,
   type LlmExtractResult,
   type StructuredCallFn,

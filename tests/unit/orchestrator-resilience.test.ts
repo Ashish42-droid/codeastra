@@ -89,7 +89,7 @@ describe('LLM extraction, provider config & pipeline resilience', () => {
     expect(googleModel.ok).toBe(true);
     if (googleModel.ok) {
       expect(googleModel.provider).toBe('google');
-      expect(googleModel.modelId).toBe('gemini-3.5-flash');
+      expect(googleModel.modelId).toBe('gemini-3.5-flash-lite');
     }
 
     delete process.env.LLM_API_KEY;
@@ -99,8 +99,28 @@ describe('LLM extraction, provider config & pipeline resilience', () => {
     expect(geminiAlias.ok).toBe(true);
     if (geminiAlias.ok) {
       expect(geminiAlias.provider).toBe('google');
-      expect(geminiAlias.modelId).toBe('gemini-3.5-flash');
+      expect(geminiAlias.modelId).toBe('gemini-3.5-flash-lite');
     }
+
+    delete process.env.LLM_PROVIDER;
+    delete process.env.GEMINI_API_KEY;
+    process.env.LLM_API_KEY = 'AIzaSyTestGoogleKey';
+    const inferredGoogle = resolveLanguageModel();
+    expect(inferredGoogle.ok).toBe(true);
+    if (inferredGoogle.ok) {
+      expect(inferredGoogle.provider).toBe('google');
+      expect(inferredGoogle.modelId).toBe('gemini-3.5-flash-lite');
+    }
+
+    delete process.env.LLM_API_KEY;
+    process.env.GROQ_API_KEY = 'gsk_test_groq_key';
+    const defaultGroq = resolveLanguageModel();
+    expect(defaultGroq.ok).toBe(true);
+    if (defaultGroq.ok) {
+      expect(defaultGroq.provider).toBe('groq');
+      expect(defaultGroq.modelId).toBe('openai/gpt-oss-120b');
+    }
+    delete process.env.GROQ_API_KEY;
 
     process.env.LLM_PROVIDER = 'unknown-vendor';
     const unsupported = resolveLanguageModel();
@@ -402,6 +422,59 @@ describe('LLM extraction, provider config & pipeline resilience', () => {
     if (afterCooldown.ok) {
       expect(afterCooldown.candidates[0]?.provider).toBe('openrouter');
       expect(afterCooldown.candidates[0]?.modelId).toBe('google/gemini-2.5-flash');
+    }
+  });
+
+  it('preserves per-candidate failure details across multi-provider failover and formats accurate fallback warnings', async () => {
+    process.env.LLM_PROVIDER_ORDER = 'google,groq';
+    process.env.GEMINI_API_KEY = 'gem-key';
+    process.env.GROQ_API_KEY = 'gsk-key';
+    process.env.GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+    let callCount = 0;
+    const failingCall: StructuredCallFn = async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        throw new DOMException('Provider google timed out', 'AbortError');
+      }
+      throw new Error(
+        'The model `llama-3.3-70b-versatile` does not exist or you do not have access to it.',
+      );
+    };
+
+    const llmRes = await extractWithLlm('Build a modern website quickly', {
+      callModel: failingCall,
+      maxInvalidJsonRetries: 0,
+    });
+    expect(llmRes.ok).toBe(false);
+    if (!llmRes.ok) {
+      expect(llmRes.failures).toEqual([
+        expect.objectContaining({
+          provider: 'google',
+          modelId: 'gemini-3.5-flash-lite',
+          reason: 'timeout',
+        }),
+        expect.objectContaining({
+          provider: 'groq',
+          modelId: 'llama-3.3-70b-versatile',
+          reason: 'provider-error',
+        }),
+      ]);
+    }
+
+    const pipelineRes = await runAnalyzePipeline('Build a modern website quickly', {
+      extractor: async () => llmRes,
+    });
+    expect(pipelineRes.ok).toBe(true);
+    if (pipelineRes.ok) {
+      expect(pipelineRes.response.mode).toBe('rules-only');
+      expect(
+        pipelineRes.response.warnings.some(
+          (w) =>
+            w.includes('google/gemini-3.5-flash-lite: timed out') &&
+            w.includes('groq/llama-3.3-70b-versatile: model rejected/unavailable'),
+        ),
+      ).toBe(true);
     }
   });
 });
