@@ -192,7 +192,7 @@ export async function runAnalyzePipeline(
     }
   }
 
-  const merged = mergeFindings(ruleItems, verifiedLlmItems, vagueTerms);
+  const merged = mergeFindings(ruleItems, verifiedLlmItems, vagueTerms, canonicalText);
   emit?.({ type: 'stage', stage: 'gaps', message: 'Identifying missing decisions...' });
   const { items, decisions, overrides, feasibilityWarnings } = checkGaps(merged, chunks);
   warnings.push(...collectScopeWarnings(items));

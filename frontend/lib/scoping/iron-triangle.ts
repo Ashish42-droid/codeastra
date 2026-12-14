@@ -87,7 +87,7 @@ function suffixScale(rawSuffix: string | undefined): number {
   const s = rawSuffix.toLowerCase();
   if (s === 'k') return 1_000;
   if (s === 'm') return 1_000_000;
-  if (s === 'l' || s.startsWith('lakh')) return 100_000;
+  if (s === 'l' || s.startsWith('lakh') || s.startsWith('lac')) return 100_000;
   if (s === 'cr' || s.startsWith('crore')) return 10_000_000;
   return 1;
 }
@@ -115,7 +115,7 @@ export function parseNormalizedBudgetsUsd(text: string): {
 
   // Currency range (e.g. "$2,000 - $4,500", "Rs. 1.5L - 2.5L", "€2k–€4k")
   const rangePattern =
-    /(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*([\d,]+(?:\.\d{1,2})?)\s*(k|m|lakh?s?|crores?|cr|l)?\s*(?:-|–|—|to)\s*(?:USD|EUR|GBP|INR|Rs\.?|[$€£₹])?\s*([\d,]+(?:\.\d{1,2})?)\s*(k|m|lakh?s?|crores?|cr|l)?/gi;
+    /(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(k|m|lakh?s?|lacs?|crores?|cr|l)?\s*(?:-|–|—|to)\s*(?:USD|EUR|GBP|INR|Rs\.?|[$€£₹])?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(k|m|lakh?s?|lacs?|crores?|cr|l)?/gi;
 
   const occupiedSpans: Array<{ start: number; end: number }> = [];
 
@@ -136,7 +136,7 @@ export function parseNormalizedBudgetsUsd(text: string): {
   }
 
   const singlePrefixPattern =
-    /(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*([\d,]+(?:\.\d{1,2})?)\s*(k|m|lakh?s?|crores?|cr|l)?\b/gi;
+    /(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(k|m|lakh?s?|lacs?|crores?|cr|l)?\b/gi;
   for (const match of text.matchAll(singlePrefixPattern)) {
     const start = match.index ?? 0;
     const end = start + match[0].length;
@@ -148,7 +148,7 @@ export function parseNormalizedBudgetsUsd(text: string): {
   }
 
   const singleSuffixPattern =
-    /\b([\d,]+(?:\.\d{1,2})?)\s*(k|m|lakh?s?|crores?|cr|l)?\s*(USD|EUR|GBP|INR|dollars?|rupees?|bucks)\b/gi;
+    /\b(\d[\d,]*(?:\.\d{1,2})?)\s*(k|m|lakh?s?|lacs?|crores?|cr|l)?\s*(USD|EUR|GBP|INR|dollars?|rupees?|bucks)\b/gi;
   for (const match of text.matchAll(singleSuffixPattern)) {
     const start = match.index ?? 0;
     const end = start + match[0].length;
@@ -158,6 +158,22 @@ export function parseNormalizedBudgetsUsd(text: string): {
     const num = Number.parseFloat((match[1] ?? '').replace(/,/g, ''));
     const usd = Math.round(num * suffixScale(match[2]) * currencyRate(match[3] ?? 'USD'));
     pushAmount(usd);
+    occupiedSpans.push({ start, end });
+  }
+
+  // Standalone Indian magnitude suffixes without currency symbol/code (e.g. "2.5 Lakhs", "1.5 Cr")
+  const standaloneIndianSuffixPattern =
+    /\b(\d[\d,]*(?:\.\d{1,2})?)\s*(lakhs?|lacs?|crores?|cr)\b/gi;
+  for (const match of text.matchAll(standaloneIndianSuffixPattern)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (occupiedSpans.some((s) => start < s.end && s.start < end)) continue;
+    const after = text.slice(end, Math.min(text.length, end + 24));
+    if (/^\s*(?:users?|visitors?|customers?|views?|requests?|followers?)\b/i.test(after)) continue;
+    const num = Number.parseFloat((match[1] ?? '').replace(/,/g, ''));
+    const usd = Math.round(num * suffixScale(match[2]) * currencyRate('INR'));
+    pushAmount(usd);
+    occupiedSpans.push({ start, end });
   }
 
   return { minUsd, maxUsd };

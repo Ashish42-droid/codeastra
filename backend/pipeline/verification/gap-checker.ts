@@ -256,30 +256,42 @@ export function collectScopeWarnings(items: readonly VerifiedItem[]): string[] {
 function parseBudgetMicroThreshold(quote: string): { isMicro: boolean; quote: string } {
   const raw = quote.trim();
   const match =
-    /(?:(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*([\d,]+(?:\.\d{1,2})?)\s*([kKmM])?|([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|GBP|INR|dollars?|rupees?|bucks))/i.exec(
+    /(?:(USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(lakhs?|lacs?|crores?|cr|million|[kmL])?|(\d[\d,]*(?:\.\d{1,2})?)\s*(lakhs?|lacs?|crores?|cr|million|[kmL])?\s*(USD|EUR|GBP|INR|Rs\.?|dollars?|rupees?|bucks)?)/i.exec(
       raw,
     );
   if (!match) {
     return { isMicro: false, quote: raw };
   }
-  const currency = (match[1] ?? match[5] ?? '$').toUpperCase();
+  const suffixRaw = (match[3] ?? match[5] ?? '').toLowerCase();
+  const currency = (match[1] ?? match[6] ?? '').toUpperCase();
+  if (!currency && !suffixRaw) {
+    return { isMicro: false, quote: raw };
+  }
   const numStr = (match[2] ?? match[4] ?? '0').replace(/,/g, '');
   let amount = Number.parseFloat(numStr);
   if (!Number.isFinite(amount)) {
     return { isMicro: false, quote: raw };
   }
-  const suffix = match[3]?.toLowerCase();
-  if (suffix === 'k') {
-    amount *= 1000;
-  } else if (suffix === 'm') {
+  if (suffixRaw === 'k') {
+    amount *= 1_000;
+  } else if (suffixRaw === 'm' || suffixRaw === 'million') {
     amount *= 1_000_000;
+  } else if (suffixRaw === 'l' || suffixRaw.startsWith('lakh') || suffixRaw.startsWith('lac')) {
+    amount *= 100_000;
+  } else if (suffixRaw === 'cr' || suffixRaw.startsWith('crore')) {
+    amount *= 10_000_000;
   }
 
   const isInr =
     currency.startsWith('INR') ||
     currency.startsWith('RS') ||
     currency === '₹' ||
-    currency.startsWith('RUPEE');
+    currency.startsWith('RUPEE') ||
+    suffixRaw === 'l' ||
+    suffixRaw.startsWith('lakh') ||
+    suffixRaw.startsWith('lac') ||
+    suffixRaw === 'cr' ||
+    suffixRaw.startsWith('crore');
   const isMicro = isInr ? amount < 50_000 : amount < 1_500;
   return { isMicro, quote: raw };
 }

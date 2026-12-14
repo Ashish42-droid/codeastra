@@ -1,4 +1,5 @@
 import type { VagueTermHit, VerifiedItem } from '../../schemas/brief';
+import { isNegatedOrSpeculativeDecisionSpan } from './rule-engine';
 
 function spanOverlapRatio(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
   const overlap = Math.min(aEnd, bEnd) - Math.max(aStart, bStart);
@@ -30,6 +31,7 @@ export function mergeFindings(
   ruleItems: readonly VerifiedItem[],
   llmItems: readonly VerifiedItem[],
   vagueTerms: readonly VagueTermHit[],
+  sourceText?: string,
 ): VerifiedItem[] {
   const ruleUnclear: VerifiedItem[] = ruleItems
     .filter((item) => item.label === 'Unclear')
@@ -58,6 +60,18 @@ export function mergeFindings(
     const llmEnd = llmItem.end;
     if (llmStart === undefined || llmEnd === undefined) {
       merged.push(llmItem);
+      continue;
+    }
+
+    // Drop negated/rejected or speculative LLM Confirmed claims on budget/deadline spans
+    if (
+      sourceText &&
+      llmItem.label === 'Confirmed' &&
+      (llmItem.decisionKey === 'budget' ||
+        llmItem.decisionKey === 'deadline' ||
+        llmItem.category === 'date') &&
+      isNegatedOrSpeculativeDecisionSpan(sourceText, llmStart, llmEnd)
+    ) {
       continue;
     }
 

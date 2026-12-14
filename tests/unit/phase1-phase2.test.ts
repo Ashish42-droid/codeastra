@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { EXTRACTION_SYSTEM_PROMPT } from '@/backend/llm';
 import {
   buildDecoyMaskedText,
   runAnalyzePipeline,
   runDeterministicPipeline,
 } from '@/backend/pipeline';
+import { parseNormalizedBudgetsUsd } from '@/frontend/lib/scoping/iron-triangle';
 
 describe('Phase 1 & Phase 2: Provenance, Override Ledger, Decoy Shield, Feasibility & Revision Diff', () => {
   it('parses multi-turn threads, pins provenance offsets, and resolves chronological overrides without false contradiction penalties', () => {
@@ -460,6 +462,222 @@ describe('Phase 1 & Phase 2: Provenance, Override Ledger, Decoy Shield, Feasibil
       expect(res4.response.brief.fields.find((f) => f.key === 'budget')?.value).toContain(
         '₹1,20,000',
       );
+    }
+  });
+
+  it('prevents non-client speculative proposals and negated amounts from overriding confirmed client decisions', async () => {
+    const thread = [
+      '[10:00 AM] Client (Rohan - Founder): We need a B2B logistics web portal with live fleet tracking and automated invoicing. Our strict budget is ₹2,50,000 and launch date is June 15, 2027.',
+      '[10:15 AM] Junior Dev (Aman): Just thinking out loud—if we build a custom map engine from scratch, it might take until September 2027 and cost ₹6,00,000.',
+      '[10:20 AM] Client (Rohan - Founder): No, we cannot afford ₹6,00,000 or wait till September. Use Google Maps API so we stick to my ₹2,50,000 budget and June 15, 2027 deadline.',
+    ].join('\n');
+
+    const det = runDeterministicPipeline(thread);
+    expect(det.ok).toBe(true);
+    if (!det.ok) {
+      return;
+    }
+
+    expect(det.response.overrides).toHaveLength(0);
+    expect(det.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+      'confirmed',
+    );
+    expect(det.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+      'confirmed',
+    );
+    const detBudgetField = det.response.brief.fields.find((f) => f.key === 'budget');
+    const detDeadlineField = det.response.brief.fields.find((f) => f.key === 'deadline');
+    expect(detBudgetField?.value).toContain('₹2,50,000');
+    expect(detBudgetField?.value).not.toContain('₹6,00,000');
+    expect(detDeadlineField?.value).toContain('June 15, 2027');
+    expect(detDeadlineField?.value).not.toContain('September 2027');
+
+    // Even when a non-client speaker states a non-speculative estimate, it must not override the Client
+    const nonSpeculativeDev = [
+      '[10:00 AM] Client (Rohan - Founder): Strict budget is ₹2,50,000 and launch date is June 15, 2027.',
+      '[10:15 AM] Junior Dev (Aman): Custom map engine costs ₹6,00,000 and delivers September 15, 2027.',
+      '[10:20 AM] Client (Rohan - Founder): Reject ₹6,00,000 and stick to ₹2,50,000 and June 15, 2027.',
+    ].join('\n');
+    const devRes = runDeterministicPipeline(nonSpeculativeDev);
+    expect(devRes.ok).toBe(true);
+    if (devRes.ok) {
+      expect(devRes.response.overrides).toHaveLength(0);
+      expect(devRes.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      expect(devRes.response.brief.fields.find((f) => f.key === 'budget')?.value).toContain(
+        '₹2,50,000',
+      );
+      expect(devRes.response.brief.fields.find((f) => f.key === 'budget')?.value).not.toContain(
+        '₹6,00,000',
+      );
+      expect(devRes.response.brief.fields.find((f) => f.key === 'deadline')?.value).toContain(
+        'June 15, 2027',
+      );
+    }
+
+    // In AI mode, even if an LLM slips up and emits negated/speculative items, merge + overrides keep Client confirmed
+    const aiRes = await runAnalyzePipeline(thread, {
+      extractor: async () => ({
+        ok: true,
+        provider: 'google',
+        modelId: 'gemini-3.5-flash',
+        items: [
+          {
+            id: 'llm-client-budget',
+            category: 'constraint',
+            label: 'Confirmed',
+            summary: 'Client budget ₹2,50,000',
+            quote: '₹2,50,000',
+            decisionKey: 'budget',
+          },
+          {
+            id: 'llm-dev-spec-budget',
+            category: 'constraint',
+            label: 'Confirmed',
+            summary: 'Speculative dev cost ₹6,00,000',
+            quote: 'cost ₹6,00,000',
+            decisionKey: 'budget',
+          },
+          {
+            id: 'llm-negated-budget',
+            category: 'constraint',
+            label: 'Confirmed',
+            summary: 'Mentioned ₹6,00,000',
+            quote: '₹6,00,000',
+            decisionKey: 'budget',
+          },
+          {
+            id: 'llm-dev-spec-date',
+            category: 'date',
+            label: 'Confirmed',
+            summary: 'Speculative dev timeline September 2027',
+            quote: 'September 2027',
+            decisionKey: 'deadline',
+          },
+          {
+            id: 'llm-client-date',
+            category: 'date',
+            label: 'Confirmed',
+            summary: 'Target launch June 15, 2027',
+            quote: 'June 15, 2027',
+            decisionKey: 'deadline',
+          },
+        ],
+      }),
+    });
+    expect(aiRes.ok).toBe(true);
+    if (aiRes.ok) {
+      expect(aiRes.response.overrides).toHaveLength(0);
+      expect(aiRes.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      expect(aiRes.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+        'confirmed',
+      );
+      expect(aiRes.response.brief.fields.find((f) => f.key === 'budget')?.value).not.toContain(
+        '₹6,00,000',
+      );
+      expect(aiRes.response.brief.fields.find((f) => f.key === 'deadline')?.value).not.toContain(
+        'September 2027',
+      );
+    }
+
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/non-client/i);
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/negated|rejected/i);
+  });
+
+  it('extracts budgets without leading currency symbols (50K INR, 2.5 Lakhs, 50k, 2.5L, 1.5 Cr) and verifies exact quotes', async () => {
+    const req = [
+      '[01:00 PM] Client (Suresh): We are launching a D2C clothing brand.',
+      '[01:05 PM] Client (Suresh): Phase 1 MVP budget is 50k INR, and if Phase 1 succeeds, Phase 2 budget will be 2.5 Lakhs. Need 8 pages including cart and Razorpay. Deadline: 30/03/2027.',
+    ].join('\n');
+
+    const det = runDeterministicPipeline(req);
+    expect(det.ok).toBe(true);
+    if (!det.ok) {
+      return;
+    }
+
+    expect(det.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+      'confirmed',
+    );
+    expect(det.response.clarity.decisions.find((d) => d.key === 'deadline')?.status).toBe(
+      'confirmed',
+    );
+    expect(det.response.clarity.decisions.find((d) => d.key === 'scope_pages')?.status).toBe(
+      'confirmed',
+    );
+
+    const budgetField = det.response.brief.fields.find((f) => f.key === 'budget');
+    expect(budgetField?.quotes).toContain('50k INR');
+    expect(budgetField?.quotes).toContain('2.5 Lakhs');
+
+    // Micro-budget check: 20k INR (< 50,000 INR) on complex 15-screen portal must flag mismatch; 50k INR (>= 50,000) must not
+    const microInr = runDeterministicPipeline(
+      'Build a 15 screens e-commerce store with budget 20k INR.',
+    );
+    expect(microInr.ok).toBe(true);
+    if (microInr.ok) {
+      expect(microInr.response.feasibilityWarnings.map((w) => w.ruleId)).toContain(
+        'scope-budget-mismatch',
+      );
+    }
+
+    const sufficientInr = runDeterministicPipeline(
+      'Build a 15 screens e-commerce store with budget 50K INR and phase 2 budget 2.5 Lakhs.',
+    );
+    expect(sufficientInr.ok).toBe(true);
+    if (sufficientInr.ok) {
+      expect(sufficientInr.response.feasibilityWarnings.map((w) => w.ruleId)).not.toContain(
+        'scope-budget-mismatch',
+      );
+    }
+
+    // Iron triangle parser supports both 50k INR and standalone 2.5 Lakhs
+    const usdBounds = parseNormalizedBudgetsUsd(
+      'Phase 1 MVP budget is 50k INR, Phase 2 budget will be 2.5 Lakhs.',
+    );
+    expect(usdBounds.minUsd).toBe(600);
+    expect(usdBounds.maxUsd).toBe(3000);
+
+    // AI pipeline + quote verification passes verbatim "50K INR" and "2.5 Lakhs"
+    const aiText = 'Phase 1 MVP budget is 50K INR, Phase 2 budget is 2.5 Lakhs.';
+    const aiRes = await runAnalyzePipeline(aiText, {
+      extractor: async () => ({
+        ok: true,
+        provider: 'google',
+        modelId: 'gemini-3.5-flash',
+        items: [
+          {
+            id: 'llm-b1',
+            category: 'constraint',
+            label: 'Confirmed',
+            summary: 'Phase 1 budget 50K INR',
+            quote: '50K INR',
+            decisionKey: 'budget',
+          },
+          {
+            id: 'llm-b2',
+            category: 'constraint',
+            label: 'Confirmed',
+            summary: 'Phase 2 budget 2.5 Lakhs',
+            quote: '2.5 Lakhs',
+            decisionKey: 'budget',
+          },
+        ],
+      }),
+    });
+    expect(aiRes.ok).toBe(true);
+    if (aiRes.ok) {
+      expect(aiRes.response.downgradeCount).toBe(0);
+      expect(aiRes.response.clarity.decisions.find((d) => d.key === 'budget')?.status).toBe(
+        'confirmed',
+      );
+      const bItems = aiRes.response.items.filter(
+        (i) => i.decisionKey === 'budget' && i.label === 'Confirmed',
+      );
+      expect(bItems.map((i) => i.quote)).toEqual(expect.arrayContaining(['50K INR', '2.5 Lakhs']));
     }
   });
 });

@@ -48,4 +48,18 @@ describe('lexicon & rule-engine', () => {
     const result = runRuleEngine(text);
     expect(result.vagueTerms).toEqual([]);
   });
+
+  it('extracts shorthand/Indian budget formats in budget context while ignoring non-budget unit counts and negated amounts', () => {
+    const text =
+      'Website budget is 50k, phase 2 cap 2.5L, enterprise tier 1.5 Cr, expecting 100K users and 2 lakh visitors. Cannot afford ₹6,00,000.';
+    const result = runRuleEngine(text);
+    const budgetQuotes = result.ruleItems
+      .filter((i) => i.decisionKey === 'budget' && i.label === 'Confirmed')
+      .map((i) => i.quote);
+
+    expect(budgetQuotes).toEqual(expect.arrayContaining(['50k', '2.5L', '1.5 Cr']));
+    expect(budgetQuotes).not.toContain('100K');
+    expect(budgetQuotes).not.toContain('2 lakh');
+    expect(budgetQuotes).not.toContain('₹6,00,000');
+  });
 });

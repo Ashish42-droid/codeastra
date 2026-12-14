@@ -48,8 +48,169 @@ interface PatternSpec {
   regex: RegExp;
   category: Category;
   decisionKey?: KeyDecisionId;
-  summarize: (match: string) => string;
+  summarize: (match: string, context?: { text: string; start: number; end: number }) => string;
   decideKey?: (match: string) => KeyDecisionId | undefined;
+  isValidMatch?: (text: string, start: number, end: number, matchText: string) => boolean;
+}
+
+const CLAUSE_BREAK_CHARS = new Set(['\n', ';', '!', '?', '\u2014']);
+
+function isSentencePeriod(text: string, dotIdx: number): boolean {
+  const prev = dotIdx > 0 ? text[dotIdx - 1] : '';
+  const next = dotIdx + 1 < text.length ? text[dotIdx + 1] : '';
+  // Never treat decimal points (2.5) or "Rs." as a sentence boundary
+  if (/\d/.test(prev ?? '') && /\d/.test(next ?? '')) {
+    return false;
+  }
+  const preWord = text.slice(Math.max(0, dotIdx - 3), dotIdx + 1).toLowerCase();
+  if (preWord === 'rs.' || preWord.endsWith('e.g.') || preWord.endsWith('i.e.')) {
+    return false;
+  }
+  return dotIdx + 1 >= text.length || /\s/.test(next ?? '');
+}
+
+function findLocalClauseStart(text: string, pos: number): number {
+  let start = 0;
+  for (let i = pos - 1; i >= 0; i--) {
+    const ch = text[i]!;
+    if (CLAUSE_BREAK_CHARS.has(ch) || (ch === '.' && isSentencePeriod(text, i))) {
+      start = i + 1;
+      break;
+    }
+    if (ch === ':') {
+      const prev = i > 0 ? text[i - 1] : '';
+      const next = i + 1 < text.length ? text[i + 1] : '';
+      if (!(/\d/.test(prev ?? '') && /\d/.test(next ?? ''))) {
+        start = i + 1;
+        break;
+      }
+    }
+  }
+  const segment = text.slice(start, pos);
+  let bestPivotOffset = 0;
+  const pivotRe =
+    /(?:,\s*(?:but|instead|however|so|rather)\b|\b(?:but|instead|however|so)\s+(?:we\s+)?(?:stick|keep|use|go\s+with|budget|target|deadline)\b)/gi;
+  for (const m of segment.matchAll(pivotRe)) {
+    if (m.index !== undefined) {
+      bestPivotOffset = m.index + m[0].length;
+    }
+  }
+  return start + bestPivotOffset;
+}
+
+function findLocalClauseEnd(text: string, pos: number): number {
+  let end = text.length;
+  for (let i = pos; i < text.length; i++) {
+    const ch = text[i]!;
+    if (CLAUSE_BREAK_CHARS.has(ch) || (ch === '.' && isSentencePeriod(text, i))) {
+      end = i;
+      break;
+    }
+  }
+  const segment = text.slice(pos, end);
+  const pivotMatch = /,\s*(?:but|however|instead|so|and\s+(?:stick|use|keep))\b/i.exec(segment);
+  if (pivotMatch && pivotMatch.index !== undefined) {
+    return pos + pivotMatch.index;
+  }
+  return end;
+}
+
+const PRE_NEGATION_RE =
+  /\b(?:(?:cannot|can't|couldn't|unable\s+to|won't|will\s+not|wouldn't|would\s+not|don't|do\s+not|didn't|did\s+not)\s+(?:afford|pay|spend|approve|accept|meet|hit|wait|stretch|go\s+(?:up\s+)?to|exceed|do)|reject(?:ed|ing)?|declin(?:e|ed|ing)|refus(?:e|ed|ing)|rul(?:e|ed|ing)\s+out|drop(?:ped|ping)?|cancel(?:led|ed|ing)?|veto(?:ed)?|nix(?:ed)?|instead\s+of|rather\s+than|other\s+than|out\s+of\s+the\s+question|(?:not|never)\s+(?:by|on|until|till|before|for|at|around|above|over|₹|\$|€|£|\d|[A-Z][a-z]+\s+\d)|no\s+way\s+(?:we\s+can|to)\s+(?:afford|pay|meet|wait))\b/gi;
+
+const AFFIRMATION_AFTER_NEGATION_RE =
+  /\b(?:stick(?:ing)?\s+to|keep(?:ing)?\s+to|go(?:ing)?\s+with|confirm(?:ed|ing)?|approv(?:e|ed))\b/i;
+
+const POST_REJECTION_RE =
+  /^\s*(?:is|are|was|seems?|sounds?|looks?)?\s*(?:rejected|declined|ruled\s+out|too\s+(?:high|expensive|much|costly|late|slow)|out\s+of\s+budget|over\s+budget|not\s+possible|not\s+affordable|unaffordable|won't\s+work|doesn't\s+work|cannot\s+work|can't\s+afford)\b/i;
+
+const SPECULATIVE_SENTENCE_RE =
+  /\b(?:thinking\s+out\s+loud|just\s+thinking|hypothetically|what\s+if|suppose|imagine\s+if|for\s+instance|rough\s+(?:guess|ballpark)|wild\s+guess)\b/i;
+
+const SPECULATIVE_MODAL_RE =
+  /\b(?:might|could|may)\s+(?:take|cost|be|need|require|reach|push|run|stretch|slip|delay|end\s+up)\b/i;
+
+const CONDITIONAL_SPECULATION_RE =
+  /\bif\s+(?:we|you|they)\s+(?:build|built|choose|chose|go\s+with|add|added|use|used|want|wanted|include|included|do|did)\b[^.!?\n]*\b(?:might|could|would|may)\b/i;
+
+/**
+ * Returns true if a budget or deadline span sits inside a negated/rejected clause
+ * (e.g. "cannot afford ₹6,00,000") or a hypothetical/speculative estimate (e.g. "thinking out loud... might cost ₹6,00,000").
+ */
+export function isNegatedOrSpeculativeDecisionSpan(
+  text: string,
+  start: number,
+  end: number,
+): boolean {
+  const clauseStart = findLocalClauseStart(text, start);
+  const clauseEnd = findLocalClauseEnd(text, end);
+  const preClause = text.slice(clauseStart, start);
+  const postClause = text.slice(end, Math.min(clauseEnd, end + 60));
+
+  let lastNegationEnd = -1;
+  for (const m of preClause.matchAll(new RegExp(PRE_NEGATION_RE.source, PRE_NEGATION_RE.flags))) {
+    if (m.index !== undefined) {
+      lastNegationEnd = m.index + m[0].length;
+    }
+  }
+  if (lastNegationEnd !== -1) {
+    const afterNegation = preClause.slice(lastNegationEnd);
+    if (!AFFIRMATION_AFTER_NEGATION_RE.test(afterNegation)) {
+      return true;
+    }
+  }
+
+  if (POST_REJECTION_RE.test(postClause)) {
+    return true;
+  }
+
+  if (SPECULATIVE_MODAL_RE.test(preClause) || CONDITIONAL_SPECULATION_RE.test(preClause)) {
+    return true;
+  }
+
+  const lastSentenceBreak = Math.max(
+    text.lastIndexOf('\n', start - 1),
+    text.lastIndexOf('.', start - 1),
+    text.lastIndexOf('!', start - 1),
+    text.lastIndexOf('?', start - 1),
+  );
+  const sentenceStart = lastSentenceBreak === -1 ? 0 : lastSentenceBreak + 1;
+  const sentencePre = text.slice(sentenceStart, start);
+  if (SPECULATIVE_SENTENCE_RE.test(sentencePre)) {
+    return true;
+  }
+
+  return false;
+}
+
+const EXPLICIT_CURRENCY_MARKER_RE = /(?:USD|EUR|GBP|INR|Rs\.?|[$€£₹]|dollars?|rupees?|bucks)/i;
+
+const BUDGET_CONTEXT_CUE_RE =
+  /\b(?:budget|budgets|cost|costing|costs|price|pricing|fee|fees|spend|spending|cap|ceiling|allocated|allocate|allocation|quote|quoted|estimate|estimated|rate|charge|charges|pay|payment|paying|investment|retainer)\b/i;
+
+const NON_BUDGET_UNIT_AFTER_RE =
+  /^\s*(?:users?|visitors?|customers?|subscribers?|members?|downloads?|views?|clicks?|requests?|events?|rows?|records?|items?|products?|orders?|pages?|screens?|followers?|employees?|students?|patients?|meters?|km|gb|mb|kb|tb|liters?|litres?|kg|hrs?|hours?|lines?)\b/i;
+
+const PHASED_BUDGET_CONTEXT_RE =
+  /\b(?:phase\s*\d+|mvp|milestone|deposit|upfront|stage\s*\d+|tranche)\b/i;
+
+function isValidBudgetMatch(text: string, start: number, end: number, matchText: string): boolean {
+  if (isNegatedOrSpeculativeDecisionSpan(text, start, end)) {
+    return false;
+  }
+  if (EXPLICIT_CURRENCY_MARKER_RE.test(matchText)) {
+    return true;
+  }
+  const postSlice = text.slice(end, Math.min(text.length, end + 30));
+  if (NON_BUDGET_UNIT_AFTER_RE.test(postSlice)) {
+    return false;
+  }
+  const clauseStart = findLocalClauseStart(text, start);
+  const preContext = text.slice(Math.max(clauseStart, start - 75), start);
+  return (
+    BUDGET_CONTEXT_CUE_RE.test(preContext) ||
+    /^\s*(?:budget|total|cap|max|ceiling)\b/i.test(postSlice)
+  );
 }
 
 const CONFIRMED_PATTERNS: PatternSpec[] = [
@@ -67,17 +228,29 @@ const CONFIRMED_PATTERNS: PatternSpec[] = [
   },
   {
     regex:
-      /(?:(?:USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*[kKmM])?\b|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:USD|EUR|GBP|INR|dollars?|rupees?|bucks)\b)/gi,
+      /(?:(?:USD|EUR|GBP|INR|Rs\.?|[$€£₹])\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*(?:k|m|million|lakhs?|lacs?|crores?|cr|l))?\b|\b\d[\d,]*(?:\.\d{1,2})?(?:\s*(?:k|m|million|lakhs?|lacs?|crores?|cr|l))?\s*(?:USD|EUR|GBP|INR|Rs\.?|dollars?|rupees?|bucks)\b|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:lakhs?|lacs?|crores?|cr|million|[kmL])\b)/gi,
     category: 'constraint',
     decisionKey: 'budget',
-    summarize: (m) => `Budget figure mentioned: ${m}`,
+    summarize: (m, ctx) => {
+      if (ctx) {
+        const clauseStart = findLocalClauseStart(ctx.text, ctx.start);
+        const clausePre = ctx.text.slice(Math.max(clauseStart, ctx.start - 70), ctx.start);
+        const clausePost = ctx.text.slice(ctx.end, Math.min(ctx.text.length, ctx.end + 40));
+        if (PHASED_BUDGET_CONTEXT_RE.test(`${clausePre} ${m} ${clausePost}`)) {
+          return `Budget phase/milestone figure mentioned: ${m}`;
+        }
+      }
+      return `Budget figure mentioned: ${m}`;
+    },
+    isValidMatch: isValidBudgetMatch,
   },
   {
     regex:
-      /\b(?:(?:by|before|due|on|launch(?:ing)?(?:\s+on)?|deadline(?:\s+is)?)\s+(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?))|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?)|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
+      /\b(?:(?:by|before|due|on|launch(?:ing)?(?:\s+on)?|deadline(?:\s+is)?\s*:?|due\s*:)\s+(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?))|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?)|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
     category: 'date',
     decisionKey: 'deadline',
     summarize: (m) => `Target date or timeframe stated: ${m}`,
+    isValidMatch: (text, start, end) => !isNegatedOrSpeculativeDecisionSpan(text, start, end),
   },
   {
     regex: /\b(?:https?:\/\/[^\s<>()]+|www\.[^\s<>()]+)\b/gi,
@@ -414,10 +587,22 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
       if (overlapsAny(start, end, occupiedConfirmedSpans)) {
         continue;
       }
+      if (spec.isValidMatch && !spec.isValidMatch(text, start, end, quote)) {
+        continue;
+      }
       occupiedConfirmedSpans.push({ start, end });
       const resolvedKey = spec.decideKey ? spec.decideKey(quote) : spec.decisionKey;
 
-      const dedupKey = `Confirmed:${spec.category}:${quote.toLowerCase().trim()}`;
+      const matchingChunk =
+        chunks.length > 1
+          ? chunks.find((c) => c.globalStart <= start && end <= c.globalEnd)
+          : undefined;
+      const chunkScopePrefix =
+        matchingChunk &&
+        (matchingChunk.sourceType === 'thread' || matchingChunk.sourceType === 'follow_up')
+          ? `${matchingChunk.id}:`
+          : '';
+      const dedupKey = `${chunkScopePrefix}Confirmed:${spec.category}:${quote.toLowerCase().trim()}`;
       const existing = seenRuleByKey.get(dedupKey);
       if (existing) {
         existing.occurrenceCount = (existing.occurrenceCount ?? 1) + 1;
@@ -428,7 +613,7 @@ export function runRuleEngine(text: string, chunks: readonly SourceChunk[] = [])
         id: `rule-confirmed-${confirmedIdx++}`,
         category: spec.category,
         label: 'Confirmed',
-        summary: spec.summarize(quote),
+        summary: spec.summarize(quote, { text, start, end }),
         quote,
         start,
         end,

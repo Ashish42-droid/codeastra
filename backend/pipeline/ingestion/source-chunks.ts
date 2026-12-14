@@ -479,9 +479,39 @@ function compareChronology(
   return (a.start ?? 0) - (b.start ?? 0);
 }
 
+type SpeakerRole = 'client' | 'non_client' | 'neutral';
+
+const NON_CLIENT_SPEAKER_RE =
+  /\b(?:junior\s+dev|senior\s+dev|dev(?:eloper)?|engineer|programmer|coder|designer|architect|tech\s+lead|agency|vendor|contractor|freelancer|builder|consultant|estimator|sales|support|qa|tester|scrum\s+master)\b/i;
+
+const CLIENT_SPEAKER_RE =
+  /\b(?:client|customer|founder|co-?founder|owner|ceo|cto|coo|cfo|buyer|stakeholder|sponsor|product\s+owner)\b/i;
+
+function classifySpeakerRole(chunk: SourceChunk | undefined): SpeakerRole {
+  if (!chunk) {
+    return 'neutral';
+  }
+  if (chunk.sourceType === 'follow_up') {
+    return 'client';
+  }
+  const speaker = chunk.speaker?.trim();
+  if (!speaker) {
+    return 'neutral';
+  }
+  if (NON_CLIENT_SPEAKER_RE.test(speaker)) {
+    return 'non_client';
+  }
+  if (CLIENT_SPEAKER_RE.test(speaker)) {
+    return 'client';
+  }
+  return 'neutral';
+}
+
 /**
  * Resolves chronological overrides across distinct chunks/turns so newer confirmed decisions
  * supersede older claims on scalar decision keys instead of causing false contradiction penalties.
+ * Non-client speaker proposals (e.g. Junior Dev / Developer / Agency estimates) never override
+ * confirmed Client decisions.
  */
 export function resolveChronologicalOverrides(
   items: VerifiedItem[],
@@ -502,14 +532,37 @@ export function resolveChronologicalOverrides(
       continue;
     }
 
+    const clientConfirmed = slotConfirmed.filter(
+      (i) => classifySpeakerRole(i.sourceId ? chunkById.get(i.sourceId) : undefined) === 'client',
+    );
+    const nonClientConfirmed = slotConfirmed.filter(
+      (i) =>
+        classifySpeakerRole(i.sourceId ? chunkById.get(i.sourceId) : undefined) === 'non_client',
+    );
+
+    let activePool = slotConfirmed;
+    if (clientConfirmed.length > 0 && nonClientConfirmed.length > 0) {
+      const sortedClient = [...clientConfirmed].sort((a, b) => compareChronology(a, b, chunkById));
+      const latestClient = sortedClient[sortedClient.length - 1]!;
+      for (const devItem of nonClientConfirmed) {
+        devItem.supersededBy = latestClient.id;
+        devItem.verifier_note = `Non-client estimate "${devItem.quote ?? devItem.summary}" did not override confirmed client decision "${latestClient.quote ?? latestClient.summary}".`;
+      }
+      activePool = slotConfirmed.filter((i) => !i.supersededBy);
+    }
+
+    if (activePool.length < 2) {
+      continue;
+    }
+
     const distinctSourceIds = new Set(
-      slotConfirmed.map((i) => i.sourceId).filter((s): s is string => Boolean(s)),
+      activePool.map((i) => i.sourceId).filter((s): s is string => Boolean(s)),
     );
     if (distinctSourceIds.size < 2) {
       continue;
     }
 
-    const sorted = [...slotConfirmed].sort((a, b) => compareChronology(a, b, chunkById));
+    const sorted = [...activePool].sort((a, b) => compareChronology(a, b, chunkById));
     const latest = sorted[sorted.length - 1]!;
     const latestChunk = latest.sourceId ? chunkById.get(latest.sourceId) : undefined;
 

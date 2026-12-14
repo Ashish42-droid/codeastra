@@ -96,7 +96,7 @@ export function runDeterministicPipeline(
     canonicalText,
     chunks,
   );
-  const merged = mergeFindings(ruleItems, [], vagueTerms);
+  const merged = mergeFindings(ruleItems, [], vagueTerms, canonicalText);
   const { items, decisions, overrides, feasibilityWarnings } = checkGaps(merged, chunks);
   const warnings = [...guarded.warnings, ...collectScopeWarnings(items)];
   if (decoyMaskCount > 0) {
