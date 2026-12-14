@@ -51,7 +51,7 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
     for (const key of keys) {
       const chart = KEY_DECISION_OPTION_CHARTS[key];
       expect(chart).toBeDefined();
-      expect(chart.presets.length).toBeGreaterThanOrEqual(3);
+      expect(chart.presets.length).toBeGreaterThanOrEqual(5);
 
       for (const preset of chart.presets) {
         const combined = `[Original Request]\nBuild a website.\n\n[Client Clarification]\n- ${KEY_DECISION_LABELS[key]}: ${preset.templateText}`;
@@ -68,7 +68,20 @@ describe('Phase 3: Option Charts, Clarification Portal & Quote-Grounded Mileston
       }
     }
 
-    expect(VAGUE_STYLE_OPTION_CHART.presets.length).toBeGreaterThanOrEqual(3);
+    expect(VAGUE_STYLE_OPTION_CHART.presets.length).toBeGreaterThanOrEqual(5);
+    for (const stylePreset of VAGUE_STYLE_OPTION_CHART.presets) {
+      const styleCombined = `[Original Request]\nBuild a modern website.\n\n[Client Clarification]\n- Clarification: ${stylePreset.templateText}`;
+      const styleRun = runDeterministicPipeline(styleCombined);
+      expect(styleRun.ok).toBe(true);
+      if (styleRun.ok) {
+        expect(
+          styleRun.response.items.some(
+            (i) => i.label === 'Confirmed' && i.quote === stylePreset.templateText,
+          ),
+          `Style preset "${stylePreset.id}" should verify verbatim as Confirmed`,
+        ).toBe(true);
+      }
+    }
   });
 
   it('handles full clarify session lifecycle: create (7d TTL), fetch, multi-round submit with live clarity jump, sign-off, and revoke -> 404', async () => {

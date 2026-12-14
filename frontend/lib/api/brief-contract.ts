@@ -206,6 +206,13 @@ export interface DecoySummary {
   reasons: string[];
 }
 
+export interface ExtractionClassificationSummary {
+  complexityTier: 'trivial-vague' | 'standard' | 'complex-adversarial';
+  domainProfile:
+    'marketing-site' | 'saas-webapp' | 'ecommerce' | 'mobile-app' | 'booking-service' | 'general';
+  preferTier: 'fast' | 'balanced' | 'reasoning';
+}
+
 export interface AnalyzeResponse {
   items: VerifiedItem[];
   vagueTerms: VagueTermHit[];
@@ -221,6 +228,7 @@ export interface AnalyzeResponse {
   outOfScope?: string[] | undefined;
   decoySummary?: DecoySummary | undefined;
   decoySpans?: DecoySpan[] | undefined;
+  classification?: ExtractionClassificationSummary | undefined;
   revisionDiff?: ScopeRevisionDiff | undefined;
 }
 

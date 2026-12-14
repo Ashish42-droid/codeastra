@@ -271,6 +271,20 @@ export const DecoySummarySchema = z.object({
 });
 export type DecoySummary = z.infer<typeof DecoySummarySchema>;
 
+export const ExtractionClassificationSummarySchema = z.object({
+  complexityTier: z.enum(['trivial-vague', 'standard', 'complex-adversarial']),
+  domainProfile: z.enum([
+    'marketing-site',
+    'saas-webapp',
+    'ecommerce',
+    'mobile-app',
+    'booking-service',
+    'general',
+  ]),
+  preferTier: z.enum(['fast', 'balanced', 'reasoning']),
+});
+export type ExtractionClassificationSummary = z.infer<typeof ExtractionClassificationSummarySchema>;
+
 export const AnalyzeResponseSchema = z.object({
   items: z.array(VerifiedItemSchema),
   vagueTerms: z.array(VagueTermHitSchema),
@@ -286,6 +300,7 @@ export const AnalyzeResponseSchema = z.object({
   outOfScope: z.array(z.string()).optional(),
   decoySummary: DecoySummarySchema.optional(),
   decoySpans: z.array(DecoySpanSchema).optional(),
+  classification: ExtractionClassificationSummarySchema.optional(),
   revisionDiff: ScopeRevisionDiffSchema.optional(),
 });
 export type AnalyzeResponse = z.infer<typeof AnalyzeResponseSchema>;

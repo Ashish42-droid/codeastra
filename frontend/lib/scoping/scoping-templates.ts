@@ -2,7 +2,15 @@ import type { BriefField, ClientQuestion, KeyDecisionId } from '../api/brief-con
 import { parseEstimatedWeeks, parseNormalizedBudgetsUsd } from './iron-triangle';
 
 export interface StarterBlueprint {
-  id: 'marketing-website' | 'saas-mvp' | 'ecommerce-store' | 'booking-portal';
+  id:
+    | 'marketing-website'
+    | 'saas-mvp'
+    | 'ecommerce-store'
+    | 'booking-portal'
+    | 'portfolio-showcase'
+    | 'mobile-mvp'
+    | 'internal-ops-portal'
+    | 'course-event-launch';
   name: string;
   tagline: string;
   typicalPages: string;
@@ -144,6 +152,127 @@ export const STARTER_BLUEPRINTS: readonly StarterBlueprint[] = [
     },
     styleClarification:
       'Calm accessible contrast with clear 3-step appointment confirmation feedback',
+  },
+  {
+    id: 'portfolio-showcase',
+    name: 'Agency / Creator Portfolio',
+    tagline: 'Editorial case-study showcase for studios, consultants, or creators.',
+    typicalPages: '4 pages',
+    typicalTimeline: 'Within 3 weeks',
+    budgetFloor: '$1,800 – $3,000',
+    restrictions: [
+      'No user login accounts, gated paywalls, or e-commerce cart in v1.',
+      'Client delivers project case-study writeups and imagery before week 2.',
+    ],
+    draftAnswers: {
+      scope_pages: '4 pages: Home, Case Studies, Work Detail, Contact',
+      core_features: 'Keyword search bar, category filters, and CMS blog article listing',
+      content_provider:
+        'Client will supply URLs and text exported from the existing site for migration',
+      deadline: 'Target launch within 3 weeks from kickoff',
+      definition_of_done:
+        'Done when all views pass cross-browser mobile verification, page meta tags, and XML sitemap checks',
+      budget: 'Budget is $2,400 fixed cap',
+      audience: 'Target audience is B2B company buyers evaluating services and requesting demos',
+      platform_tech: 'Build with Next.js and TypeScript hosted on Vercel',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership:
+        '50% deposit upfront and 50% on launch with full Git repo and domain ownership transferred to client',
+    },
+    styleClarification:
+      'Use high-contrast light background, dark navy headings, and 3-column card grid',
+  },
+  {
+    id: 'mobile-mvp',
+    name: 'Mobile App MVP (iOS / Android)',
+    tagline: 'Focused mobile application release for Android and iOS devices.',
+    typicalPages: '7 screens',
+    typicalTimeline: 'Within 8 weeks',
+    budgetFloor: '$8,000 – $15,000',
+    restrictions: [
+      'No separate desktop admin suite or offline local database sync in v1.',
+      'Uses existing REST endpoints or hosted Supabase auth.',
+    ],
+    draftAnswers: {
+      scope_pages:
+        '7 screens: Onboarding, Login, Home Feed, Item Detail, Create Action, Notifications, Profile',
+      core_features: 'Email login, role permissions, searchable data table, and profile settings',
+      content_provider:
+        'Client will provide brand assets and draft notes; builder will edit screen copy',
+      deadline: 'Target launch within 8 weeks from kickoff',
+      definition_of_done:
+        'Done when client team completes live user-acceptance walkthrough on staging and signs off in portal',
+      budget: 'Budget is $11,000 maximum ceiling',
+      audience: 'Target audience is B2C local customers browsing and ordering from smartphones',
+      platform_tech: 'Build with React Native or Flutter for iOS and Android release builds',
+      revision_rounds:
+        'Weekly Loom walkthroughs plus 2 bundled revision rounds before final launch',
+      payment_ownership:
+        '33% kickoff, 33% mid-sprint staging, 34% launch splits with full Git repo transfer to client',
+    },
+    styleClarification:
+      'Use warm alabaster background, single-column mobile card stack, and high-contrast teal action buttons',
+  },
+  {
+    id: 'internal-ops-portal',
+    name: 'Internal Team Dashboard & CRM',
+    tagline: 'Role-scoped operations workspace for staff records and CSV reporting.',
+    typicalPages: '6 screens',
+    typicalTimeline: 'Within 6 weeks',
+    budgetFloor: '$5,000 – $9,000',
+    restrictions: [
+      'No public marketing pages or external Stripe customer checkout in v1.',
+      'CSV import/export only; live SAP/ERP webhook sync deferred to Phase 2.',
+    ],
+    draftAnswers: {
+      scope_pages: '6 screens: Login, Overview, Queue List, Record Detail, Audit Log, Settings',
+      core_features: 'Role-restricted admin view, status filters, and one-click CSV record export',
+      content_provider:
+        'Client will provide field definitions and sample CSV records before kickoff',
+      deadline: 'Target launch within 6 weeks from kickoff',
+      definition_of_done:
+        'Done when staging passes Lighthouse accessibility >= 90, zero console errors, and client approval',
+      budget: 'Budget is $7,000 fixed cap',
+      audience: 'Target audience is internal operations staff managing daily orders and reports',
+      platform_tech: 'Build with Next.js and TypeScript hosted on Vercel',
+      revision_rounds:
+        '1 consolidated revision round included per milestone before next phase starts',
+      payment_ownership:
+        '40% kickoff deposit, 30% staging sign-off, 30% launch with full IP ownership transfer',
+    },
+    styleClarification:
+      'Follow https://nextjs.org/docs navigation structure with dark slate typography and crisp 1px borders',
+  },
+  {
+    id: 'course-event-launch',
+    name: 'Event / Course Registration Site',
+    tagline: 'Cohort landing page, speaker syllabus, and online seat registration.',
+    typicalPages: '3 pages',
+    typicalTimeline: 'Within 2 weeks',
+    budgetFloor: '$1,200 – $2,200',
+    restrictions: [
+      'No hosted video streaming server or student community forum in v1.',
+      'Uses hosted checkout or seat form with automated confirmation email.',
+    ],
+    draftAnswers: {
+      scope_pages: '3 pages: Event Home, Syllabus, Seat Registration',
+      core_features: 'Contact and quote request form with email notifications and spam checks',
+      content_provider:
+        'Client will provide Home page copy in week 1 and remaining page copy in week 2',
+      deadline: 'Target launch within 2 weeks from kickoff',
+      definition_of_done:
+        'Done when all pages match approved Figma designs on mobile and desktop and form submissions deliver',
+      budget: 'Budget is $1,800 fixed cap',
+      audience:
+        'Target audience is enrolled course learners registering for cohorts on laptop and phone',
+      platform_tech:
+        'Build as static HTML and Next.js export deployed on Vercel with zero backend server maintenance',
+      revision_rounds: '2 revision rounds included; additional revisions billed separately',
+      payment_ownership:
+        '100% upfront payment for small sprint with full Git repo and domain ownership transferred to client',
+    },
+    styleClarification:
+      'Visual direction should follow https://stripe.com and https://linear.app typography',
   },
 ];
 

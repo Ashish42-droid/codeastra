@@ -1,4 +1,6 @@
+import { classifyExtractionInput } from '../llm/classifier';
 import {
+  DEFAULT_LLM_TIMEOUT_MS,
   extractWithLlm,
   type ExtractOptions,
   type LlmCandidateFailure,
@@ -205,6 +207,13 @@ export async function runAnalyzePipeline(
     vagueTerms,
   });
 
+  const classification = classifyExtractionInput(canonicalText, {
+    chunks,
+    decoyCount: decoyMaskCount,
+    vagueTermCount: vagueTerms.length,
+    warnings,
+  });
+
   let mode: 'ai' | 'rules-only' = 'rules-only';
   let downgradeCount = 0;
   let verifiedLlmItems: VerifiedItem[] = [];
@@ -216,16 +225,53 @@ export async function runAnalyzePipeline(
     emit?.({ type: 'stage', stage: 'llm', message: 'Extracting requirements...' });
     const extractor = options.extractor ?? extractWithLlm;
     const llmInputText = maskedText.replace(/^[ \t]+$/gm, '');
-    const llmOutcome = await extractor(
-      llmInputText,
-      options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {},
-    );
+    const llmTotalBudgetMs = options.timeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
+    const llmStartedAt = Date.now();
+    const llmOutcome = await extractor(llmInputText, {
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      classification,
+    });
 
     emit?.({ type: 'stage', stage: 'verify', message: 'Checking evidence quotes...' });
 
     if (llmOutcome.ok) {
       mode = 'ai';
-      const verification = verifyQuotes(canonicalText, llmOutcome.items, chunks, decoySpans);
+      let verification = verifyQuotes(canonicalText, llmOutcome.items, chunks, decoySpans);
+
+      // Self-correction retry (max 1) on complex-adversarial requests if >= 3 items paraphrased and budget remains
+      const remainingBudgetMs = llmTotalBudgetMs - (Date.now() - llmStartedAt);
+      if (
+        classification.complexityTier === 'complex-adversarial' &&
+        verification.downgradeCount >= 3 &&
+        remainingBudgetMs >= 10_000
+      ) {
+        const retryOutcome = await extractor(llmInputText, {
+          timeoutMs: remainingBudgetMs,
+          classification,
+          retryQuoteRepair: { downgradedCount: verification.downgradeCount },
+        });
+        if (retryOutcome.ok) {
+          const retryVerification = verifyQuotes(
+            canonicalText,
+            retryOutcome.items,
+            chunks,
+            decoySpans,
+          );
+          const countVerifiedQuotes = (itemsToScore: readonly VerifiedItem[]) =>
+            itemsToScore.filter((i) => i.label !== 'Missing').length;
+          const prevVerifiedCount = countVerifiedQuotes(verification.items);
+          const retryVerifiedCount = countVerifiedQuotes(retryVerification.items);
+
+          if (
+            retryVerifiedCount > prevVerifiedCount ||
+            (retryVerifiedCount === prevVerifiedCount &&
+              retryVerification.downgradeCount < verification.downgradeCount)
+          ) {
+            verification = retryVerification;
+          }
+        }
+      }
+
       verifiedLlmItems = verification.items;
       downgradeCount = verification.downgradeCount;
       if (downgradeCount > 0) {
@@ -284,12 +330,20 @@ export async function runAnalyzePipeline(
       reasons: decoyReasons,
     },
     decoySpans,
+    classification: {
+      complexityTier: classification.complexityTier,
+      domainProfile: classification.domainProfile,
+      preferTier: classification.recommendedBudget.preferTier,
+    },
     ...(revisionDiff ? { revisionDiff } : {}),
   };
 
-  // Log only non-PII counters (never log request text or user quotes)
+  // Log only non-PII counters & classification enums (never log request text, API keys, or user quotes)
   console.info('[briefready] analyze_complete', {
     mode,
+    complexityTier: classification.complexityTier,
+    domainProfile: classification.domainProfile,
+    preferTier: classification.recommendedBudget.preferTier,
     downgradeCount,
     confirmedDecisions: clarity.confirmed,
     warningsCount: warnings.length,

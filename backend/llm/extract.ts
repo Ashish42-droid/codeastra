@@ -7,13 +7,15 @@ import {
   type LanguageModel,
 } from 'ai';
 import { LlmExtractionResponseSchema, type LlmExtractionItem } from '../schemas/brief';
-import { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from './prompt';
+import type { ExtractionClassification } from './classifier';
+import { buildExtractionSystemPrompt, buildUserExtractionPrompt } from './prompt';
 import {
   markCandidateCooldown,
   resolveLanguageModel,
   resolveLanguageModels,
   type LanguageModelCandidate,
   type ResolvedModelsResult,
+  type ResolveModelsOptions,
 } from './provider';
 
 export const DEFAULT_LLM_TIMEOUT_MS = 25_000;
@@ -50,15 +52,28 @@ export type StructuredCallFn = (args: {
   system: string;
   prompt: string;
   abortSignal: AbortSignal;
+  temperature?: number | undefined;
+  topP?: number | undefined;
+  maxOutputTokens?: number | undefined;
 }) => Promise<unknown>;
 
-const defaultStructuredCall: StructuredCallFn = async ({ model, system, prompt, abortSignal }) => {
+const defaultStructuredCall: StructuredCallFn = async ({
+  model,
+  system,
+  prompt,
+  abortSignal,
+  temperature = 0,
+  topP = 1,
+  maxOutputTokens,
+}) => {
   const result = await generateText({
     model,
     output: Output.object({ schema: LlmExtractionResponseSchema }),
     system,
     prompt,
-    temperature: 0,
+    temperature,
+    topP,
+    ...(maxOutputTokens !== undefined ? { maxOutputTokens } : {}),
     maxRetries: 0,
     abortSignal,
   });
@@ -108,17 +123,22 @@ export interface ExtractOptions {
   timeoutMs?: number;
   perProviderTimeoutMs?: number;
   maxInvalidJsonRetries?: number;
+  classification?: ExtractionClassification | undefined;
+  retryQuoteRepair?: { downgradedCount: number } | undefined;
   callModel?: StructuredCallFn;
-  resolveModel?: typeof resolveLanguageModel;
-  resolveModels?: typeof resolveLanguageModels;
+  resolveModel?: (options?: ResolveModelsOptions) => ReturnType<typeof resolveLanguageModel>;
+  resolveModels?: (options?: ResolveModelsOptions) => ResolvedModelsResult;
 }
 
 function resolveCandidatePool(options: ExtractOptions): ResolvedModelsResult {
+  const preferTier = options.classification?.recommendedBudget.preferTier;
+  const resolveOpts: ResolveModelsOptions = preferTier ? { preferTier } : {};
+
   if (options.resolveModels) {
-    return options.resolveModels();
+    return options.resolveModels(resolveOpts);
   }
   if (options.resolveModel) {
-    const single = options.resolveModel();
+    const single = options.resolveModel(resolveOpts);
     if (!single.ok) {
       return single;
     }
@@ -134,14 +154,16 @@ function resolveCandidatePool(options: ExtractOptions): ResolvedModelsResult {
       ],
     };
   }
-  return resolveLanguageModels();
+  return resolveLanguageModels(resolveOpts);
 }
 
 async function runSingleCandidate(
   candidate: LanguageModelCandidate,
+  systemPrompt: string,
   userPrompt: string,
   budgetMs: number,
   maxRetries: number,
+  maxOutputTokens: number | undefined,
   callModel: StructuredCallFn,
 ): Promise<
   | {
@@ -176,9 +198,12 @@ async function runSingleCandidate(
       try {
         const rawOutput = await callModel({
           model: candidate.model,
-          system: EXTRACTION_SYSTEM_PROMPT,
+          system: systemPrompt,
           prompt: userPrompt,
           abortSignal: controller.signal,
+          temperature: 0,
+          topP: 1,
+          ...(maxOutputTokens !== undefined ? { maxOutputTokens } : {}),
         });
 
         const parsed = LlmExtractionResponseSchema.safeParse(rawOutput);
@@ -273,7 +298,13 @@ export async function extractWithLlm(
 
   const maxRetries = options.maxInvalidJsonRetries ?? DEFAULT_LLM_JSON_RETRIES;
   const callModel = options.callModel ?? defaultStructuredCall;
-  const userPrompt = buildUserExtractionPrompt(cleanedText);
+  const systemPrompt = buildExtractionSystemPrompt(options.classification);
+  const userPrompt = buildUserExtractionPrompt(
+    cleanedText,
+    options.classification,
+    options.retryQuoteRepair ? { retryQuoteRepair: options.retryQuoteRepair } : undefined,
+  );
+  const maxOutputTokens = options.classification?.recommendedBudget.maxOutputTokens;
   const deadline = Date.now() + totalTimeoutMs;
 
   let lastFailure: { reason: Exclude<LlmExtractFailureReason, 'not-configured'>; message: string } =
@@ -303,17 +334,22 @@ export async function extractWithLlm(
       };
     }
 
+    const tierProviderTimeout =
+      options.classification?.recommendedBudget.perProviderTimeoutMs ??
+      DEFAULT_PER_PROVIDER_TIMEOUT_MS;
     const perProviderCap =
       options.perProviderTimeoutMs ??
-      (resolvedPool.candidates.length > 1 ? DEFAULT_PER_PROVIDER_TIMEOUT_MS : totalTimeoutMs);
+      (resolvedPool.candidates.length > 1 ? tierProviderTimeout : totalTimeoutMs);
     const attemptBudgetMs = Math.min(remainingMs, perProviderCap);
     attemptedProviders += 1;
 
     const attemptOutcome = await runSingleCandidate(
       candidate,
+      systemPrompt,
       userPrompt,
       attemptBudgetMs,
       maxRetries,
+      maxOutputTokens,
       callModel,
     );
 

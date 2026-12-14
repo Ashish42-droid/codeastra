@@ -24,6 +24,19 @@ const FALLBACK_CUSTOM_CHART: OptionChartSpec = {
       hint: 'Clarify whether client or builder owns the item',
       templateText: 'Client will provide all final copy, logo, and photos before kickoff',
     },
+    {
+      id: 'custom-exclusion',
+      label: 'Explicit v1 Exclusion',
+      hint: 'Lock what stays outside v1 scope cleanly',
+      templateText: 'Out of scope for v1: native mobile apps and multilingual translation',
+    },
+    {
+      id: 'custom-acceptance',
+      label: 'Confirmed Acceptance Check',
+      hint: 'Define the concrete check that marks this item finished',
+      templateText:
+        'Done when staging link passes client walkthrough and zero console errors appear',
+    },
   ],
 };
 

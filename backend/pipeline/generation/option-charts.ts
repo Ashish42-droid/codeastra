@@ -32,6 +32,19 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         hint: 'Catalog, product detail, cart, checkout, orders, account',
         templateText: '6 views: Home, Catalog, Product Detail, Cart, Checkout, Order History',
       },
+      {
+        id: 'scope-portfolio',
+        label: 'Portfolio / Case-Study Site (4 pages)',
+        hint: 'Home, Selected Work, Case Study Detail, Contact',
+        templateText: '4 pages: Home, Case Studies, Work Detail, Contact',
+      },
+      {
+        id: 'scope-mobile-mvp',
+        label: 'Mobile App MVP (7 screens)',
+        hint: 'Onboarding, login, home feed, item detail, create action, alerts, profile',
+        templateText:
+          '7 screens: Onboarding, Login, Home Feed, Item Detail, Create Action, Notifications, Profile',
+      },
     ],
   },
   core_features: {
@@ -64,6 +77,18 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         hint: 'Online payment processing and receipt emails',
         templateText: 'Shopping cart, Stripe card checkout, and order receipt emails',
       },
+      {
+        id: 'feat-cms-search',
+        label: 'Search, Filters & CMS Blog',
+        hint: 'Tag/category filters, keyword search bar, and CMS articles',
+        templateText: 'Keyword search bar, category filters, and CMS blog article listing',
+      },
+      {
+        id: 'feat-admin-csv',
+        label: 'Admin CSV Export + Role Access',
+        hint: 'Staff login roles, filtered table view, and one-click CSV export',
+        templateText: 'Role-restricted admin view, status filters, and one-click CSV record export',
+      },
     ],
   },
   content_provider: {
@@ -92,6 +117,20 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         templateText:
           'Builder will write website copy and supply licensed stock photography as scoped',
       },
+      {
+        id: 'content-migrate',
+        label: 'Client Migrates Existing Site Content',
+        hint: 'Reuse current live website copy, PDFs, and verified photos',
+        templateText:
+          'Client will supply URLs and text exported from the existing site for migration',
+      },
+      {
+        id: 'content-phased',
+        label: 'Phased Content (Home Wk 1, Rest Wk 2)',
+        hint: 'Split asset handoff across two kickoff checkpoints',
+        templateText:
+          'Client will provide Home page copy in week 1 and remaining page copy in week 2',
+      },
     ],
   },
   deadline: {
@@ -117,6 +156,18 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         label: 'Within 8 Weeks (Phased)',
         hint: 'Milestone release for web apps & stores',
         templateText: 'Phase 1 staging within 4 weeks and full production launch within 8 weeks',
+      },
+      {
+        id: 'date-6w',
+        label: 'Within 6 Weeks',
+        hint: 'Balanced runway for portals, CMS builds, or booking flows',
+        templateText: 'Target launch within 6 weeks from kickoff',
+      },
+      {
+        id: 'date-fixed-event',
+        label: 'Fixed Event Launch (2026-09-15)',
+        hint: 'Hard calendar cutoff aligned to campaign or cohort date',
+        templateText: 'Target launch date is 2026-09-15 with staging review 7 days prior',
       },
     ],
   },
@@ -148,6 +199,20 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         templateText:
           'Done when signup, checkout, and admin workflows pass automated Playwright checks on the live domain',
       },
+      {
+        id: 'done-browser-seo',
+        label: 'Cross-Browser Mobile + SEO Checklist',
+        hint: 'Responsive layout checks, meta tags, Open Graph, and XML sitemap',
+        templateText:
+          'Done when all views pass cross-browser mobile verification, page meta tags, and XML sitemap checks',
+      },
+      {
+        id: 'done-uat',
+        label: 'Client UAT Sign-Off Walkthrough',
+        hint: 'Live staging review covering every agreed screen and form',
+        templateText:
+          'Done when client team completes live user-acceptance walkthrough on staging and signs off in portal',
+      },
     ],
   },
   budget: {
@@ -156,6 +221,12 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
     helperTip: 'Pick a realistic range or enter an exact currency ceiling.',
     customTemplate: 'Budget is $3,500 fixed ceiling',
     presets: [
+      {
+        id: 'budget-micro',
+        label: 'Micro-MVP ($800 – $1,500)',
+        hint: 'Tight landing page, waitlist, or single-flow sprint',
+        templateText: 'Budget is $1,200 fixed cap',
+      },
       {
         id: 'budget-starter',
         label: '$1,500 – $2,500',
@@ -173,6 +244,18 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         label: '$6,000 – $15,000',
         hint: 'Custom web app, auth, payments, or multi-role portal',
         templateText: 'Budget is $10,000 maximum ceiling',
+      },
+      {
+        id: 'budget-enterprise',
+        label: 'Enterprise / Multi-Phase ($15,000+)',
+        hint: 'Multi-role product, mobile companion, or integrations roadmap',
+        templateText: 'Budget is $18,000 multi-phase ceiling',
+      },
+      {
+        id: 'budget-inr',
+        label: 'INR Regional Tier (₹1,50,000)',
+        hint: 'Fixed Indian Rupee delivery cap (~$1,800 USD)',
+        templateText: 'Budget is ₹1,50,000 fixed cap',
       },
     ],
   },
@@ -203,6 +286,20 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         hint: 'Employees managing daily records and reports',
         templateText:
           'Target audience is internal operations staff managing daily orders and reports',
+      },
+      {
+        id: 'aud-students',
+        label: 'Students / Course Learners',
+        hint: 'Cohort participants registering and accessing lessons',
+        templateText:
+          'Target audience is enrolled course learners registering for cohorts on laptop and phone',
+      },
+      {
+        id: 'aud-saas-trial',
+        label: 'SaaS Self-Serve Trial Users',
+        hint: 'Solo founders or teams signing up without sales calls',
+        templateText:
+          'Target audience is SaaS self-serve trial users onboarding directly in browser',
       },
     ],
   },
@@ -236,6 +333,19 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         hint: 'Builder proposes best stack within budget',
         templateText: 'Builder may select Next.js or Webflow based on the confirmed budget',
       },
+      {
+        id: 'tech-mobile',
+        label: 'React Native / Flutter Mobile App',
+        hint: 'Cross-platform iOS & Android binary builds',
+        templateText: 'Build with React Native or Flutter for iOS and Android release builds',
+      },
+      {
+        id: 'tech-static',
+        label: 'Static HTML / Next.js Export',
+        hint: 'Zero server maintenance on edge CDN or Cloudflare Pages',
+        templateText:
+          'Build as static HTML and Next.js export deployed on Vercel with zero backend server maintenance',
+      },
     ],
   },
   revision_rounds: {
@@ -261,6 +371,19 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         label: '3 Revision Rounds',
         hint: 'Wireframe, visual design, and pre-launch checks',
         templateText: '3 revision rounds included across design and staging milestones',
+      },
+      {
+        id: 'rev-milestone',
+        label: 'Milestone-Based Sign-Off (1/Stage)',
+        hint: 'Each phase locks once signed off before starting next stage',
+        templateText:
+          '1 consolidated revision round included per milestone before next phase starts',
+      },
+      {
+        id: 'rev-loom-weekly',
+        label: 'Weekly Async Loom + 2 Polish Rounds',
+        hint: 'Weekly video demos plus 2 bundled refinement passes',
+        templateText: 'Weekly Loom walkthroughs plus 2 bundled revision rounds before final launch',
       },
     ],
   },
@@ -292,6 +415,20 @@ export const KEY_DECISION_OPTION_CHARTS: Record<KeyDecisionId, OptionChartSpec> 
         templateText:
           'Milestone invoices on Net-15 terms with client owning all hosting, domain, and Git accounts',
       },
+      {
+        id: 'pay-upfront',
+        label: '100% Upfront (Small Sprint <= $1,500)',
+        hint: 'Full prepayment for fixed micro-sprint + full repo ownership',
+        templateText:
+          '100% upfront payment for small sprint with full Git repo and domain ownership transferred to client',
+      },
+      {
+        id: 'pay-thirds',
+        label: '33% / 33% / 34% Weekly Splits',
+        hint: 'Kickoff, mid-sprint staging, launch + full Git repo transfer',
+        templateText:
+          '33% kickoff, 33% mid-sprint staging, 34% launch splits with full Git repo transfer to client',
+      },
     ],
   },
 };
@@ -322,6 +459,20 @@ export const VAGUE_STYLE_OPTION_CHART: OptionChartSpec = {
       hint: 'Light background, dark slate headings, card grid',
       templateText:
         'Use high-contrast light background, dark navy headings, and 3-column card grid',
+    },
+    {
+      id: 'style-docs',
+      label: 'Structured Documentation Grid',
+      hint: 'Crisp borders, monospace labels, left navigation sidebar',
+      templateText:
+        'Follow https://nextjs.org/docs navigation structure with dark slate typography and crisp 1px borders',
+    },
+    {
+      id: 'style-mobile-card',
+      label: 'Single-Column Mobile Cards',
+      hint: 'Large tap targets, stacked CTAs, neutral warm canvas',
+      templateText:
+        'Use warm alabaster background, single-column mobile card stack, and high-contrast teal action buttons',
     },
   ],
 };

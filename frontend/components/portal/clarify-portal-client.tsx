@@ -19,6 +19,7 @@ import { OptionChartSelector } from '@/components/workspace-tabs/option-chart-se
 import { IronTriangleMeter } from '@/components/ui/iron-triangle-meter';
 import { PriorityBadge } from '@/components/ui/status-badge';
 import { BriefReadyLogo } from '@/components/ui/brand-logo';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { describeFetchFailure, getClarifyEndpoint } from '@/lib/api/client';
 import { KEY_DECISION_LABELS, type ClarifySessionPublic } from '@/lib/api/brief-contract';
 import { evaluateDraftIronTriangle } from '@/lib/scoping/iron-triangle';
@@ -308,7 +309,8 @@ export function ClarifyPortalClient({ token }: ClarifyPortalClientProps) {
               brief.
             </p>
           </div>
-          <div className="text-right text-xs text-[#475569] dark:text-[#CBD5E1]">
+          <div className="flex flex-col items-end gap-2 text-right text-xs text-[#475569] dark:text-[#CBD5E1]">
+            <ThemeToggle />
             <p className="inline-flex items-center gap-1 font-medium">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Expires {new Date(session.expiresAt).toLocaleDateString()}

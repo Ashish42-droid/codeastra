@@ -2,8 +2,13 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import type { LanguageModel } from 'ai';
+import type { RoutingPreferTier } from './classifier';
 
 export type LlmProviderName = 'groq' | 'openrouter' | 'google' | 'openai' | 'anthropic';
+
+export interface ResolveModelsOptions {
+  preferTier?: RoutingPreferTier | undefined;
+}
 
 const DEFAULT_PROVIDER_ORDER: readonly LlmProviderName[] = [
   'groq',
@@ -199,7 +204,10 @@ function instantiateLanguageModel(
   }
 }
 
-function getProviderOrder(): LlmProviderName[] {
+function getProviderOrder(
+  preferTier: RoutingPreferTier = 'balanced',
+  inferredSingleProvider: LlmProviderName | null = null,
+): LlmProviderName[] {
   const explicitOrderRaw = process.env.LLM_PROVIDER_ORDER?.trim();
   const singlePrimary = parseProviderName(process.env.LLM_PROVIDER);
 
@@ -232,8 +240,71 @@ function getProviderOrder(): LlmProviderName[] {
     return combined;
   }
 
+  if (preferTier === 'fast') {
+    const prioritized: LlmProviderName[] = ['groq'];
+    if (inferredSingleProvider && !prioritized.includes(inferredSingleProvider)) {
+      prioritized.push(inferredSingleProvider);
+    }
+    prioritized.push('openrouter');
+    for (const fallback of DEFAULT_PROVIDER_ORDER) {
+      if (!prioritized.includes(fallback)) {
+        prioritized.push(fallback);
+      }
+    }
+    return prioritized;
+  }
+
+  if (preferTier === 'reasoning') {
+    const prioritized: LlmProviderName[] = [];
+    if (
+      inferredSingleProvider &&
+      (inferredSingleProvider === 'google' ||
+        inferredSingleProvider === 'openai' ||
+        inferredSingleProvider === 'anthropic')
+    ) {
+      prioritized.push(inferredSingleProvider);
+    }
+    for (const candidate of ['openrouter', 'groq', ...DEFAULT_PROVIDER_ORDER] as const) {
+      if (!prioritized.includes(candidate)) {
+        prioritized.push(candidate);
+      }
+    }
+    return prioritized;
+  }
+
   // Try all configured providers in default priority order.
   return [...DEFAULT_PROVIDER_ORDER];
+}
+
+const FAST_MODEL_RE =
+  /(?:^|[-/:])(?:.*-)?(?:lite|mini|8b|instant|haiku|nano|small|20b)(?:$|[-/:])/i;
+const REASONING_MODEL_RE =
+  /(?:120b|70b|pro|sonnet|opus|gpt-4o(?!-mini)|gemini-3\.5-flash(?!-lite)|gemini-2\.5-flash(?!-lite)|reasoning)/i;
+
+function modelTierRank(modelId: string, preferTier: RoutingPreferTier): number {
+  const isFast = FAST_MODEL_RE.test(modelId);
+  const isHeavy = REASONING_MODEL_RE.test(modelId);
+  if (preferTier === 'fast') {
+    if (isFast) return 0;
+    if (isHeavy) return 2;
+    return 1;
+  }
+  if (preferTier === 'reasoning') {
+    if (isHeavy) return 0;
+    if (isFast) return 2;
+    return 1;
+  }
+  return 0;
+}
+
+function sortModelsForTier(modelIds: readonly string[], preferTier: RoutingPreferTier): string[] {
+  if (preferTier === 'balanced' || modelIds.length <= 1) {
+    return [...modelIds];
+  }
+  return modelIds
+    .map((modelId, index) => ({ modelId, index, rank: modelTierRank(modelId, preferTier) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.modelId);
 }
 
 function rotateKeysRoundRobin(provider: LlmProviderName, keys: readonly string[]): string[] {
@@ -329,7 +400,8 @@ export type ResolvedModelsResult =
       message: string;
     };
 
-export function resolveLanguageModels(): ResolvedModelsResult {
+export function resolveLanguageModels(options: ResolveModelsOptions = {}): ResolvedModelsResult {
+  const preferTier = options.preferTier ?? 'balanced';
   const rawSingleProvider = process.env.LLM_PROVIDER?.trim();
   const parsedSingleProvider = parseProviderName(rawSingleProvider);
   if (rawSingleProvider && !parsedSingleProvider) {
@@ -340,9 +412,9 @@ export function resolveLanguageModels(): ResolvedModelsResult {
     };
   }
 
-  const orderedProviders = getProviderOrder();
-  const effectiveSinglePrimary =
-    parsedSingleProvider ?? inferProviderFromKey(process.env.LLM_API_KEY);
+  const inferredSinglePrimary = inferProviderFromKey(process.env.LLM_API_KEY);
+  const orderedProviders = getProviderOrder(preferTier, inferredSinglePrimary);
+  const effectiveSinglePrimary = parsedSingleProvider ?? inferredSinglePrimary;
 
   const healthyCandidates: LanguageModelCandidate[] = [];
   const cooledDownCandidates: LanguageModelCandidate[] = [];
@@ -353,7 +425,10 @@ export function resolveLanguageModels(): ResolvedModelsResult {
     if (keys.length === 0) {
       continue;
     }
-    const modelIds = resolveModelIdsForProvider(provider, effectiveSinglePrimary);
+    const modelIds = sortModelsForTier(
+      resolveModelIdsForProvider(provider, effectiveSinglePrimary),
+      preferTier,
+    );
     const rotatedKeys = rotateKeysRoundRobin(provider, keys);
 
     for (const modelId of modelIds) {
@@ -386,8 +461,8 @@ export function resolveLanguageModels(): ResolvedModelsResult {
   return { ok: true, candidates };
 }
 
-export function resolveLanguageModel(): ResolvedModelResult {
-  const resolved = resolveLanguageModels();
+export function resolveLanguageModel(options: ResolveModelsOptions = {}): ResolvedModelResult {
+  const resolved = resolveLanguageModels(options);
   if (!resolved.ok) {
     return resolved;
   }

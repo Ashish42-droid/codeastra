@@ -76,11 +76,73 @@ const SAMPLE_QUESTIONS: ClientQuestion[] = [
 ];
 
 describe('Starter Blueprints & Step-by-Step Chatbot Helpers', () => {
-  it('provides 4 distinct starter blueprints with explicit v1 restrictions', () => {
-    expect(STARTER_BLUEPRINTS).toHaveLength(4);
+  it('provides 8 distinct starter blueprints with explicit v1 restrictions', () => {
+    expect(STARTER_BLUEPRINTS).toHaveLength(8);
     for (const bp of STARTER_BLUEPRINTS) {
       expect(bp.restrictions.length).toBeGreaterThanOrEqual(2);
       expect(Object.keys(bp.draftAnswers).length).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('verifies every starter blueprint end-to-end through verifyQuotes without false Unclear downgrades', () => {
+    const initial = runDeterministicPipeline('Build a modern website quickly.');
+    expect(initial.ok).toBe(true);
+    if (!initial.ok) {
+      return;
+    }
+
+    for (const bp of STARTER_BLUEPRINTS) {
+      const drafts = applyBlueprintToQuestions(bp, initial.response.questions, {});
+      expect(drafts[EXCLUSIONS_DRAFT_KEY]).toContain(bp.restrictions[0]!);
+
+      const followUps = initial.response.questions
+        .filter((q) => (drafts[q.id] ?? '').trim().length > 0)
+        .map((q) => ({
+          id: q.id,
+          label: q.decisionKey ? KEY_DECISION_LABELS[q.decisionKey] : 'Clarification',
+          question: q.question,
+          answer: drafts[q.id]!,
+        }));
+      followUps.push({
+        id: 'custom-v1-exclusions',
+        label: 'v1 Scope Exclusions',
+        question: 'What is explicitly out of scope or restricted in v1?',
+        answer: drafts[EXCLUSIONS_DRAFT_KEY]!,
+      });
+
+      const combined = buildCombinedFollowUpRequest('Build a modern website quickly.', followUps);
+      const verified = runDeterministicPipeline(combined);
+      expect(verified.ok).toBe(true);
+      if (!verified.ok) {
+        continue;
+      }
+
+      const answeredDecisionKeys = initial.response.questions
+        .filter((q) => q.decisionKey && (drafts[q.id] ?? '').trim().length > 0)
+        .map((q) => q.decisionKey!);
+
+      expect(
+        verified.response.clarity.confirmed,
+        `Blueprint "${bp.id}" should confirm every answered key decision`,
+      ).toBeGreaterThanOrEqual(answeredDecisionKeys.length);
+      for (const dk of answeredDecisionKeys) {
+        const status = verified.response.clarity.decisions.find((d) => d.key === dk)?.status;
+        expect(
+          status,
+          `Blueprint "${bp.id}" key "${dk}" (${bp.draftAnswers[dk]}) should verify as confirmed`,
+        ).toBe('confirmed');
+      }
+      expect(verified.response.downgradeCount).toBe(0);
+      const followUpOffset = combined.indexOf('[Follow-up Answers]');
+      expect(
+        verified.response.items.filter(
+          (i) =>
+            !i.supersededBy &&
+            i.label === 'Unclear' &&
+            (Boolean(i.verifier_note) || (i.start !== undefined && i.start >= followUpOffset)),
+        ),
+        `Blueprint "${bp.id}" should not trigger Unclear downgrades on follow-up answers`,
+      ).toHaveLength(0);
     }
   });
 

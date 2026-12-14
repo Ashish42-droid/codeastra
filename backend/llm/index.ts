@@ -1,4 +1,14 @@
 export {
+  classifyExtractionInput,
+  type ClassifierContext,
+  type ComplexityTier,
+  type DomainProfile,
+  type ExtractionActiveSignals,
+  type ExtractionClassification,
+  type RecommendedExtractionBudget,
+  type RoutingPreferTier,
+} from './classifier';
+export {
   DEFAULT_LLM_JSON_RETRIES,
   DEFAULT_LLM_TIMEOUT_MS,
   DEFAULT_PER_PROVIDER_TIMEOUT_MS,
@@ -9,7 +19,12 @@ export {
   type LlmExtractResult,
   type StructuredCallFn,
 } from './extract';
-export { buildUserExtractionPrompt, EXTRACTION_SYSTEM_PROMPT } from './prompt';
+export {
+  buildExtractionSystemPrompt,
+  buildUserExtractionPrompt,
+  EXTRACTION_SYSTEM_PROMPT,
+  type UserPromptOptions,
+} from './prompt';
 export {
   getLlmConfigSummary,
   markCandidateCooldown,
@@ -22,4 +37,5 @@ export {
   type LlmProviderName,
   type ResolvedModelResult,
   type ResolvedModelsResult,
+  type ResolveModelsOptions,
 } from './provider';
